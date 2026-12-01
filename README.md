@@ -2,7 +2,9 @@
 
 日文學習網站。目前有五十音字卡（平假名／片假名、例詞、發音、不熟的字排行）。
 
-網址：https://jplt-study.scott-sh-lee.workers.dev
+網址：https://scott-jplt-study.com
+
+（https://jplt-study.scott-sh-lee.workers.dev 也還能用，但兩個網址的同步碼和本機紀錄是分開存的，請固定用正式網址。）
 
 ## 架構
 

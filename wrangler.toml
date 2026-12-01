@@ -4,6 +4,13 @@ main = "src/worker.js"
 compatibility_date = "2025-11-01"
 account_id = "9946dede036802fcd2a0b9cef8e13574"
 
+# 正式網址。Custom Domain 會自動建好 DNS 記錄和 HTTPS 憑證。
+# workers.dev 網址也保留：舊網址上建立的同步碼和本機紀錄存在那個網址底下，關掉就拿不回來。
+routes = [
+  { pattern = "scott-jplt-study.com", custom_domain = true }
+]
+workers_dev = true
+
 # public/ 底下的檔案直接當靜態網頁回應；其他路徑（/api/*）才進 src/worker.js
 [assets]
 directory = "./public"
