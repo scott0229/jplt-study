@@ -138,8 +138,17 @@ header{display:flex;flex-direction:column;gap:14px}
 .volume[data-off="true"]{opacity:.45}
 
 /* ---- row filters ---- */
-/* 底部設定區：同樣的分隔線 */
-.prefs{padding-top:18px;border-top:1px solid var(--rule)}
+/* 設定齒輪：第一排最右邊，高度跟平/片假名切換一樣的圓形按鈕；展開時用藍色表示 */
+.gear{
+  appearance:none;margin-left:auto;align-self:center;width:2rem;height:2rem;flex:none;
+  display:inline-grid;place-items:center;padding:0;
+  border:1px solid var(--rule-strong);border-radius:999px;
+  background:var(--card);color:var(--ink-soft);cursor:pointer;
+  transition:border-color .12s,color .12s,background .12s;
+}
+.gear:hover{color:var(--ink)}
+.gear:focus-visible{outline:2px solid var(--ai);outline-offset:2px}
+.gear[aria-expanded="true"]{border-color:var(--ai);background:var(--ai-wash);color:var(--ai)}
 /* 跟「不熟的字」上面那條分隔線同樣的線和間距 */
 .filters{display:flex;flex-direction:column;gap:10px;padding-top:18px;border-top:1px solid var(--rule)}
 .filters-head{
@@ -327,6 +336,33 @@ header{display:flex;flex-direction:column;gap:14px}
         <button id="script-hira" aria-pressed="true">平假名</button>
         <button id="script-kata" aria-pressed="false">片假名</button>
       </div>
+      <button class="gear" id="gear" type="button" aria-expanded="false" aria-controls="prefs" title="設定" aria-label="設定">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </button>
+    </div>
+    <!-- 不常調的設定：點右上角齒輪才出現 -->
+    <div class="modebar prefs" id="prefs" hidden>
+      <button class="soundbtn" id="sound" type="button" aria-pressed="true" title="翻牌時發音">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M11 5 6 9H2v6h4l5 4V5z"/>
+          <path class="wave" d="M15.5 8.5a5 5 0 0 1 0 7"/>
+          <path class="slash" d="M22 9l-6 6M16 9l6 6"/>
+        </svg>
+        發音
+      </button>
+      <label class="volume" id="volume-wrap" title="發音音量（在手機音量範圍內調整）">
+        <span>音量</span>
+        <input type="range" id="volume" min="0" max="100" step="5" value="100" aria-label="發音音量">
+      </label>
+      <button class="soundbtn" id="words" type="button" aria-pressed="true" title="顯示例詞">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 6h16M4 12h16M4 18h10"/>
+        </svg>
+        單詞
+      </button>
     </div>
   </header>
 
@@ -365,30 +401,6 @@ header{display:flex;flex-direction:column;gap:14px}
     </div>
     <ol class="weak-list" id="weak-list"></ol>
     <p class="weak-empty" id="weak-empty" hidden>還沒有不熟的字。翻牌後按「不熟」或往左滑，就會記在這裡。</p>
-  </section>
-
-  <!-- 不常調的設定放最底下 -->
-  <section class="prefs" aria-label="發音與例詞設定">
-    <div class="modebar">
-      <button class="soundbtn" id="sound" type="button" aria-pressed="true" title="翻牌時發音">
-        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M11 5 6 9H2v6h4l5 4V5z"/>
-          <path class="wave" d="M15.5 8.5a5 5 0 0 1 0 7"/>
-          <path class="slash" d="M22 9l-6 6M16 9l6 6"/>
-        </svg>
-        發音
-      </button>
-      <label class="volume" id="volume-wrap" title="發音音量（在手機音量範圍內調整）">
-        <span>音量</span>
-        <input type="range" id="volume" min="0" max="100" step="5" value="100" aria-label="發音音量">
-      </label>
-      <button class="soundbtn" id="words" type="button" aria-pressed="true" title="顯示例詞">
-        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M4 6h16M4 12h16M4 18h10"/>
-        </svg>
-        單詞
-      </button>
-    </div>
   </section>
 
 </div>
@@ -850,6 +862,8 @@ header{display:flex;flex-direction:column;gap:14px}
     wordsBtn:document.getElementById("words"),
     volume:document.getElementById("volume"),
     volumeWrap:document.getElementById("volume-wrap"),
+    gear:document.getElementById("gear"),
+    prefs:document.getElementById("prefs"),
     weakTitle:document.getElementById("weak-title"),
     weakList:document.getElementById("weak-list"),
     weakEmpty:document.getElementById("weak-empty")
@@ -1135,6 +1149,13 @@ header{display:flex;flex-direction:column;gap:14px}
   el.wordsBtn.addEventListener("click", function(){
     state.words = !state.words;
     save(); render();
+  });
+
+  // 齒輪：展開／收起 發音、音量、單詞
+  el.gear.addEventListener("click", function(){
+    var open = el.prefs.hidden;
+    el.prefs.hidden = !open;
+    el.gear.setAttribute("aria-expanded", open ? "true" : "false");
   });
 
   el.sound.addEventListener("click", function(){
