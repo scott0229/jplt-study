@@ -313,9 +313,8 @@ header{display:flex;flex-direction:column;gap:14px}
 .btn-right{background:var(--matcha-wash);border-color:var(--matcha);color:var(--matcha);font-weight:700}
 
 /* ---- 聽音：先發音，從四個字選一個 ---- */
-.listen{display:flex;flex-direction:column;align-items:center;gap:10px;color:var(--ai)}
+.listen{display:flex;flex-direction:column;align-items:center;color:var(--ai)}
 .listen-btn{width:5.5rem;height:5.5rem;border-radius:999px;background:var(--ai-wash);display:grid;place-items:center}
-.listen-hint{font-size:.8rem;color:var(--ink-faint)}
 .choices{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%;max-width:300px;margin-top:10px}
 .choice{
   appearance:none;
@@ -433,7 +432,6 @@ header{display:flex;flex-direction:column;gap:14px}
             <path d="M19 5a10 10 0 0 1 0 14"/>
           </svg>
         </span>
-        <span class="listen-hint">點一下再聽一次</span>
       </div>
       <div class="card-answer" id="cardanswer" hidden></div>
       <div class="card-words" id="cardwords" hidden></div>
