@@ -370,10 +370,10 @@ header{display:flex;flex-direction:column;gap:14px}
   <section class="filters">
     <div class="filters-head">
       <div class="presets">
-        <button data-preset="seion">清音 46</button>
-        <button data-preset="dakuon">濁音・半濁音 25</button>
-        <button data-preset="youon">拗音 33</button>
-        <button data-preset="all">全部 104</button>
+        <button data-preset="seion">清音</button>
+        <button data-preset="dakuon">濁音・半濁音</button>
+        <button data-preset="youon">拗音</button>
+        <button data-preset="all">全部</button>
         <button data-preset="weak" title="只練「不熟的字」排行裡的字">常忘字</button>
       </div>
     </div>
@@ -783,14 +783,6 @@ header{display:flex;flex-direction:column;gap:14px}
     return out;
   }
 
-  function weakCount(){
-    var n = 0;
-    ROWS.forEach(function(r){
-      r.cards.forEach(function(c){ if(mark(disp(c[0])).w > 0) n++; });
-    });
-    return n;
-  }
-
   function mark(kana){ return state.marks[kana] || {r:0,w:0}; }
 
   function shuffle(a){
@@ -908,7 +900,6 @@ header{display:flex;flex-direction:column;gap:14px}
     Array.prototype.forEach.call(document.querySelectorAll(".presets button"), function(b){
       if(b.dataset.preset === "weak"){
         b.setAttribute("aria-pressed", state.weak ? "true" : "false");
-        b.textContent = "常忘字 " + weakCount();
         return;
       }
       var want = presetRows(b.dataset.preset);
