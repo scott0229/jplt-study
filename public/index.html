@@ -592,13 +592,12 @@ header{display:flex;flex-direction:column;gap:14px}
         if(typeof d.sound === "boolean") state.sound = d.sound;
         if(typeof d.words === "boolean") state.words = d.words;
         if(typeof d.volume === "number" && d.volume >= 0 && d.volume <= 1) state.volume = d.volume;
-        if(Array.isArray(d.rows) && d.rows.length) state.rows = d.rows.filter(function(id){ return ROWS.some(function(r){return r.id===id;}); });
+        if(Array.isArray(d.rows)) state.rows = d.rows.filter(function(id){ return ROWS.some(function(r){return r.id===id;}); });
         if(d.marks && typeof d.marks === "object") state.marks = d.marks;
         if(typeof d.right === "number") state.right = d.right;
         if(typeof d.wrong === "number") state.wrong = d.wrong;
       }
     }catch(e){ /* 無痕視窗或封鎖 storage：照常運作 */ }
-    if(!state.rows.length) state.rows = ["a"];
   }
   function save(){
     try{
@@ -840,8 +839,7 @@ header{display:flex;flex-direction:column;gap:14px}
       b.addEventListener("click", function(){
         var i = state.rows.indexOf(r.id);
         if(i === -1) state.rows.push(r.id);
-        else if(state.rows.length > 1) state.rows.splice(i,1);
-        else return;                                  // 至少留一行，不然沒題目
+        else state.rows.splice(i,1);                  // 可以全部取消；沒選任何行時字卡會提示先選行
         save(); refill(); nextCard();
       });
       frag.appendChild(b);
@@ -875,9 +873,11 @@ header{display:flex;flex-direction:column;gap:14px}
     var c = state.current;
     if(!c){
       el.glyph.textContent = "—";
+      el.glyph.className = "glyph kana";
+      el.rowtag.hidden = true;
       el.cardanswer.hidden = true;
       el.cardwords.hidden = true;
-      el.answer.innerHTML = '<div class="placeholder">請至少選一行</div>';
+      el.answer.innerHTML = '<div class="placeholder">點上面的行，選要練習的字</div>';
       return;
     }
     el.glyph.textContent = disp(c.kana);
@@ -1127,7 +1127,8 @@ header{display:flex;flex-direction:column;gap:14px}
 
   Array.prototype.forEach.call(document.querySelectorAll(".presets button"), function(b){
     b.addEventListener("click", function(){
-      state.rows = presetRows(b.dataset.preset);
+      // 已經選著這一組時再點一次＝全部取消，方便重新挑行
+      state.rows = b.getAttribute("aria-pressed") === "true" ? [] : presetRows(b.dataset.preset);
       save(); refill(); nextCard();
     });
   });
