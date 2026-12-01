@@ -311,7 +311,6 @@ header{display:flex;flex-direction:column;gap:14px}
   border:1px solid var(--rule-strong);border-radius:5px;
   background:var(--card);color:var(--ink);
 }
-textarea.sync-input{width:100%;flex:none;resize:vertical;font-family:ui-monospace,Consolas,monospace;font-size:.75rem}
 .sync-input:focus-visible{outline:2px solid var(--ai);outline-offset:1px}
 .sbtn{
   appearance:none;font:inherit;font-size:.8rem;font-weight:500;
@@ -327,8 +326,6 @@ textarea.sync-input{width:100%;flex:none;resize:vertical;font-family:ui-monospac
   background:var(--card);color:var(--ink);user-select:all;overflow-wrap:anywhere;
 }
 .sync-ok{color:var(--matcha);font-weight:700}
-.sync-import summary{font-size:.8rem;color:var(--ink-faint);cursor:pointer}
-.sync-import[open] summary{margin-bottom:8px}
 
 @media (prefers-reduced-motion:reduce){
   *{transition:none!important;animation:none!important}
@@ -421,15 +418,6 @@ textarea.sync-input{width:100%;flex:none;resize:vertical;font-family:ui-monospac
         <button class="sbtn sbtn-quiet" id="sync-leave" type="button">這台裝置停止同步</button>
       </div>
     </div>
-    <details class="sync-import">
-      <summary>從舊版匯入紀錄</summary>
-      <div class="sync-body">
-        <p class="sync-text">在舊版字卡按「匯出紀錄」，把複製的文字貼在下面。</p>
-        <textarea class="sync-input" id="import-text" rows="3" spellcheck="false" aria-label="舊版匯出的紀錄"></textarea>
-        <div class="sync-row"><button class="sbtn" id="import-btn" type="button">匯入</button></div>
-        <p class="sync-text" id="import-msg" hidden></p>
-      </div>
-    </details>
   </section>
 
 </div>
@@ -812,10 +800,7 @@ textarea.sync-input{width:100%;flex:none;resize:vertical;font-family:ui-monospac
     syncStatus:document.getElementById("sync-status"),
     syncCode:document.getElementById("sync-code"),
     syncCopy:document.getElementById("sync-copy"),
-    syncLeave:document.getElementById("sync-leave"),
-    importText:document.getElementById("import-text"),
-    importBtn:document.getElementById("import-btn"),
-    importMsg:document.getElementById("import-msg")
+    syncLeave:document.getElementById("sync-leave")
   };
 
   function buildChips(){
@@ -1143,7 +1128,7 @@ textarea.sync-input{width:100%;flex:none;resize:vertical;font-family:ui-monospac
 
   function num(x){ x = Number(x); return isFinite(x) && x > 0 ? Math.floor(x) : 0; }
 
-  // 把伺服器（或匯入）的紀錄併進這台裝置；有變動就回傳 true
+  // 把伺服器的紀錄併進這台裝置；有變動就回傳 true
   function mergeRemote(remote){
     var changed = false, rm = remote && typeof remote.marks === "object" && remote.marks ? remote.marks : {};
     Object.keys(rm).forEach(function(k){
@@ -1289,21 +1274,6 @@ textarea.sync-input{width:100%;flex:none;resize:vertical;font-family:ui-monospac
     if(document.visibilityState === "visible") syncNow();
   });
   window.addEventListener("online", syncNow);
-
-  // 舊版（Artifact）匯出的紀錄：合併進來，跟同步一樣取較大的數字
-  el.importBtn.addEventListener("click", function(){
-    var data = null;
-    try{ data = JSON.parse(el.importText.value); }catch(e){}
-    el.importMsg.hidden = false;
-    if(!data || typeof data !== "object" || !data.marks || typeof data.marks !== "object"){
-      el.importMsg.textContent = "看不懂這段內容，請貼上舊版「匯出紀錄」複製的整段文字。";
-      return;
-    }
-    var changed = mergeRemote(data);
-    if(changed){ save(); render(); scheduleSync(); }
-    el.importText.value = "";
-    el.importMsg.textContent = changed ? "已匯入並合併。" : "沒有新的紀錄需要匯入。";
-  });
 
   /* ---------- 啟動 ---------- */
   load();
