@@ -21,12 +21,15 @@
 
 ## 開發與部署
 
+push 到 `main` 就會自動部署（Cloudflare Workers Builds，執行 `npx wrangler deploy`）。
+建置紀錄在 Cloudflare 後台：Workers 和 Pages → jplt-study → 部署。
+
 ```
 npm install
 npm run db:migrate:local   # 第一次：建立本機測試資料表
 npm run dev                # http://127.0.0.1:8787
-npm run deploy             # 部署到 Cloudflare
-npm run db:migrate         # 新增 migration 後套用到正式資料庫
+npm run deploy             # 不經過 GitHub，直接從本機部署
+npm run db:migrate         # 新增 migration 後套用到正式資料庫（自動部署不會跑這個）
 ```
 
 沒有任何 secret。`wrangler.toml` 裡的 D1 database_id 不是秘密。
