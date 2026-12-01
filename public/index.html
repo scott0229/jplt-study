@@ -767,6 +767,7 @@ header{display:flex;flex-direction:column;gap:14px}
   /* 用 Web Audio 播放才能調音量：iPhone 的 Safari 不讓網頁改 <audio> 的音量（volume 永遠是 1），
      所以音檔先解碼成 AudioBuffer，經過 GainNode（音量）再輸出。只能在手機音量範圍內調小。 */
   var actx = null, gainNode = null, bufferCache = {}, playing = null, speakSeq = 0;
+  var lastEnd = -Infinity;   // 上一個聲音在 actx 時間軸上結束的時間；換新的 actx 就重來
 
   function ensureAudio(){
     if(actx) return actx;
@@ -778,6 +779,7 @@ header{display:flex;flex-direction:column;gap:14px}
     }catch(e){}
     try{
       actx = new AC();
+      lastEnd = -Infinity;
       gainNode = actx.createGain();
       gainNode.gain.value = state.volume;
       gainNode.connect(actx.destination);
@@ -843,7 +845,12 @@ header{display:flex;flex-direction:column;gap:14px}
       var src = ctx.createBufferSource();
       src.buffer = buf;
       src.connect(gainNode);
-      src.start(0);
+      // 安靜一陣子之後，iPhone／藍牙耳機要一點時間把聲音輸出叫醒，第一個聲音的開頭會被吃掉：
+      // か 的 k 在音檔 0.12–0.18 秒，被吃掉就只剩 a。超過 1 秒沒出聲時先空 0.25 秒再播，讓被吃掉的是空白
+      var now = ctx.currentTime;
+      var when = now - lastEnd > 1 ? now + 0.25 : 0;
+      src.start(when);
+      lastEnd = Math.max(when, now) + buf.duration;
       playing = src;
     }, function(){
       if(my === speakSeq && ctx === actx) speakWithVoice(text, force);   // 檔案不存在、網路斷：退回內建語音
