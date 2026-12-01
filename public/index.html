@@ -728,13 +728,13 @@ header{display:flex;flex-direction:column;gap:14px}
     return actx;
   }
 
-  function loadBuffer(name){
+  function loadBuffer(name, ctx){
     if(!bufferCache[name]){
       bufferCache[name] = fetch("/audio/" + name).then(function(res){
         if(!res.ok) throw new Error("HTTP " + res.status);
         return res.arrayBuffer();
       }).then(function(data){
-        return new Promise(function(resolve, reject){ actx.decodeAudioData(data, resolve, reject); });
+        return new Promise(function(resolve, reject){ ctx.decodeAudioData(data, resolve, reject); });
       });
       bufferCache[name].catch(function(){ delete bufferCache[name]; });   // 失敗的不要記住，下次再試
     }
@@ -746,26 +746,43 @@ header{display:flex;flex-direction:column;gap:14px}
     if(gainNode) gainNode.gain.value = v;
   }
 
+  /* iPhone 主畫面 App 切到背景再回來，舊的 AudioContext 常常卡住：resume() 沒反應，
+     或狀態顯示 running 卻沒聲音，只有重開 App 才會好。所以離開畫面就把它關掉，
+     下次點擊時重建一個新的（等於重開 App 時做的事）。已解碼的音檔可以沿用。 */
+  function dropAudio(){
+    if(playing){ try{ playing.stop(); }catch(e){} playing = null; }
+    if(actx){
+      try{ var c = actx.close(); if(c && c.catch) c.catch(function(){}); }catch(e){}
+    }
+    actx = null; gainNode = null;
+  }
+  document.addEventListener("visibilitychange", function(){
+    if(document.visibilityState === "hidden") dropAudio();
+  });
+  window.addEventListener("pagehide", dropAudio);
+
   function speak(text){
     if(!state.sound) return;
     var my = ++speakSeq;
     try{ if(synth) synth.cancel(); }catch(e){}
     if(playing){ try{ playing.stop(); }catch(e){} playing = null; }
+    // 沒在畫面外也可能被打斷（來電、別的 App 搶走聲音）：interrupted／closed 的直接換新的
+    if(actx && (actx.state === "interrupted" || actx.state === "closed")) dropAudio();
     var ctx = ensureAudio();
     if(!ctx){ speakWithVoice(text); return; }
     if(ctx.state !== "running" && ctx.resume){    // 一定要在點擊當下呼叫；iPhone 切到背景回來會變 interrupted
       var r = ctx.resume();
       if(r && r.catch) r.catch(function(){});
     }
-    loadBuffer(audioName(text)).then(function(buf){
-      if(my !== speakSeq) return;                 // 已經換下一個字了
+    loadBuffer(audioName(text), ctx).then(function(buf){
+      if(my !== speakSeq || ctx !== actx) return; // 已經換下一個字了，或音訊已經重建
       var src = ctx.createBufferSource();
       src.buffer = buf;
       src.connect(gainNode);
       src.start(0);
       playing = src;
     }, function(){
-      if(my === speakSeq) speakWithVoice(text);   // 檔案不存在、網路斷：退回內建語音
+      if(my === speakSeq && ctx === actx) speakWithVoice(text);   // 檔案不存在、網路斷：退回內建語音
     });
   }
 
