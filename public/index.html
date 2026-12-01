@@ -138,17 +138,17 @@ header{display:flex;flex-direction:column;gap:14px}
 .volume[data-off="true"]{opacity:.45}
 
 /* ---- row filters ---- */
-/* 設定齒輪：第一排最右邊，高度跟平/片假名切換一樣的圓形按鈕；展開時用藍色表示 */
+/* 設定齒輪：第一排最右邊，只有圖示沒有外框；展開時圖示變藍色 */
 .gear{
   appearance:none;margin-left:auto;align-self:center;width:2rem;height:2rem;flex:none;
   display:inline-grid;place-items:center;padding:0;
-  border:1px solid var(--rule-strong);border-radius:999px;
-  background:var(--card);color:var(--ink-soft);cursor:pointer;
-  transition:border-color .12s,color .12s,background .12s;
+  border:0;border-radius:999px;background:none;
+  color:var(--ink-soft);cursor:pointer;
+  transition:color .12s;
 }
 .gear:hover{color:var(--ink)}
 .gear:focus-visible{outline:2px solid var(--ai);outline-offset:2px}
-.gear[aria-expanded="true"]{border-color:var(--ai);background:var(--ai-wash);color:var(--ai)}
+.gear[aria-expanded="true"]{color:var(--ai)}
 /* 跟「不熟的字」上面那條分隔線同樣的線和間距 */
 .filters{display:flex;flex-direction:column;gap:10px;padding-top:18px;border-top:1px solid var(--rule)}
 .filters-head{
