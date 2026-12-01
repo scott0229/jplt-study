@@ -312,6 +312,27 @@ header{display:flex;flex-direction:column;gap:14px}
 .btn-wrong{background:var(--shu-wash);border-color:var(--shu);color:var(--shu);font-weight:700}
 .btn-right{background:var(--matcha-wash);border-color:var(--matcha);color:var(--matcha);font-weight:700}
 
+/* ---- 聽音：先發音，從四個字選一個 ---- */
+.listen{display:flex;flex-direction:column;align-items:center;gap:10px;color:var(--ai)}
+.listen-btn{width:5.5rem;height:5.5rem;border-radius:999px;background:var(--ai-wash);display:grid;place-items:center}
+.listen-hint{font-size:.8rem;color:var(--ink-faint)}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;max-width:300px;margin-top:10px}
+.choice{
+  appearance:none;
+  font-family:var(--f-kana);font-size:2.2rem;font-weight:600;line-height:1;
+  padding:.4em 0;
+  border:1px solid var(--rule-strong);border-radius:5px;
+  background:var(--card);color:var(--ink);
+  cursor:pointer;touch-action:manipulation;
+  transition:border-color .12s,background .12s,color .12s,opacity .12s;
+}
+.choice:hover{border-color:var(--ink-faint)}
+.choice:focus-visible{outline:2px solid var(--ai);outline-offset:2px}
+.choice[data-state="right"]{border-color:var(--matcha);background:var(--matcha-wash);color:var(--matcha);box-shadow:inset 0 0 0 1px var(--matcha)}
+.choice[data-state="wrong"]{border-color:var(--shu);background:var(--shu-wash);color:var(--shu);box-shadow:inset 0 0 0 1px var(--shu)}
+.choice[data-state="dim"]{opacity:.4}
+.choice[data-state]{cursor:default}
+
 /* ---- 不熟的字：依不熟次數排序 ---- */
 .weak{display:flex;flex-direction:column;gap:10px;padding-top:18px;border-top:1px solid var(--rule)}
 .weak-head{display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap}
@@ -347,6 +368,10 @@ header{display:flex;flex-direction:column;gap:14px}
       <div class="seg" role="group" aria-label="假名種類">
         <button id="script-hira" aria-pressed="true">平假名</button>
         <button id="script-kata" aria-pressed="false">片假名</button>
+      </div>
+      <div class="seg" role="group" aria-label="練習方式">
+        <button id="mode-card" aria-pressed="true" title="看字卡想讀音">字卡</button>
+        <button id="mode-listen" aria-pressed="false" title="聽發音，從四個字選一個">聽音</button>
       </div>
       <button class="gear" id="gear" type="button" aria-expanded="false" aria-controls="prefs" title="設定" aria-label="設定">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
@@ -400,9 +425,21 @@ header{display:flex;flex-direction:column;gap:14px}
       <div class="guide-h"></div>
       <div class="card-rowtag" id="rowtag" hidden></div>
       <div class="glyph kana" id="glyph">あ</div>
+      <div class="listen" id="listen" hidden>
+        <span class="listen-btn">
+          <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M11 5 6 9H2v6h4l5 4V5z"/>
+            <path d="M15.5 8.5a5 5 0 0 1 0 7"/>
+            <path d="M19 5a10 10 0 0 1 0 14"/>
+          </svg>
+        </span>
+        <span class="listen-hint">點一下再聽一次</span>
+      </div>
       <div class="card-answer" id="cardanswer" hidden></div>
       <div class="card-words" id="cardwords" hidden></div>
     </div>
+
+    <div class="choices" id="choices" hidden></div>
 
     <div class="controls" id="controls">
       <button class="btn btn-primary" id="btn-reveal">下一張</button>
@@ -611,6 +648,8 @@ header{display:flex;flex-direction:column;gap:14px}
 
   var state = {
     script:"hira",                               // hira | kata
+    mode:"card",                                 // card＝字卡 | listen＝聽音（先發音，四選一）
+    choices:[], picked:null,                     // 聽音：這題的四個選項、選了哪個字
     sound:true, words:true,
     volume:1,                                    // 0–1，發音音量
     weak:false,                                  // true＝常忘字：只練不熟過的字，不看選了哪些行
@@ -628,6 +667,7 @@ header{display:flex;flex-direction:column;gap:14px}
       var d = JSON.parse(raw);
       if(d && typeof d === "object"){
         if(d.script === "kata" || d.script === "hira") state.script = d.script;
+        if(d.mode === "card" || d.mode === "listen") state.mode = d.mode;
         if(typeof d.sound === "boolean") state.sound = d.sound;
         if(typeof d.words === "boolean") state.words = d.words;
         if(typeof d.volume === "number" && d.volume >= 0 && d.volume <= 1) state.volume = d.volume;
@@ -642,7 +682,7 @@ header{display:flex;flex-direction:column;gap:14px}
   function save(){
     try{
       localStorage.setItem(KEY, JSON.stringify({
-        script:state.script, sound:state.sound, words:state.words, volume:state.volume, weak:state.weak,
+        script:state.script, mode:state.mode, sound:state.sound, words:state.words, volume:state.volume, weak:state.weak,
         rows:state.rows, marks:state.marks,
         right:state.right, wrong:state.wrong
       }));
@@ -696,8 +736,8 @@ header{display:flex;flex-direction:column;gap:14px}
   }
 
   // 備用：音檔載不到時，用瀏覽器內建的日文語音
-  function speakWithVoice(text){
-    if(!state.sound || !synth) return;
+  function speakWithVoice(text, force){
+    if((!state.sound && !force) || !synth) return;
     try{
       synth.cancel();
       var u = new SpeechSynthesisUtterance(text);
@@ -777,15 +817,16 @@ header{display:flex;flex-direction:column;gap:14px}
   });
   window.addEventListener("pagehide", dropAudio);
 
-  function speak(text){
-    if(!state.sound) return;
+  // force：聽音模式的題目一定要唸，不看「發音」開關
+  function speak(text, force){
+    if(!state.sound && !force) return;
     var my = ++speakSeq;
     try{ if(synth) synth.cancel(); }catch(e){}
     if(playing){ try{ playing.stop(); }catch(e){} playing = null; }
     // 沒在畫面外也可能被打斷（來電、別的 App 搶走聲音）：interrupted／closed 的直接換新的
     if(actx && (actx.state === "interrupted" || actx.state === "closed")) dropAudio();
     var ctx = ensureAudio();
-    if(!ctx){ speakWithVoice(text); return; }
+    if(!ctx){ speakWithVoice(text, force); return; }
     if(ctx.state !== "running" && ctx.resume){    // 一定要在點擊當下呼叫；iPhone 切到背景回來會變 interrupted
       var r = ctx.resume();
       if(r && r.catch) r.catch(function(){});
@@ -798,7 +839,7 @@ header{display:flex;flex-direction:column;gap:14px}
       src.start(0);
       playing = src;
     }, function(){
-      if(my === speakSeq && ctx === actx) speakWithVoice(text);   // 檔案不存在、網路斷：退回內建語音
+      if(my === speakSeq && ctx === actx) speakWithVoice(text, force);   // 檔案不存在、網路斷：退回內建語音
     });
   }
 
@@ -844,16 +885,59 @@ header{display:flex;flex-direction:column;gap:14px}
 
   function nextCard(){
     if(updateReady){ location.reload(); return; }   // 有新版本：趁換下一張時更新，不打斷正在看的這張
+    clearTimeout(quizTimer);
     if(!state.queue.length) refill();
     state.current = state.queue.shift() || null;
     state.revealed = false;
+    state.picked = null;
+    state.choices = state.current && state.mode === "listen" ? makeChoices(state.current) : [];
     if(state.current) state.seen++;
     render();
+    // 聽音：新題目自動唸一次。還沒點過畫面時瀏覽器不准出聲，等點喇叭再唸
+    if(state.current && state.mode === "listen" && touched) speak(state.current.kana, true);
+  }
+
+  /* ---------- 聽音：四個選項 ---------- */
+  var quizTimer = null, touched = false;
+  document.addEventListener("pointerdown", function(){ touched = true; }, true);
+  document.addEventListener("keydown", function(){ touched = true; }, true);
+
+  // 發音一樣的字不能同時當選項：じ／ぢ、ず／づ 羅馬字相同；を 單獨唸起來跟 お 一樣
+  function soundKey(c){ return c.kana === "を" ? "o" : c.romaji; }
+
+  // 答案＋三個發音不同的字：先從正在練的字裡挑，不夠再從同一組（清音／濁音／拗音），最後從全部補
+  function makeChoices(c){
+    var out = [c], used = {};
+    used[soundKey(c)] = true;
+    function take(pool){
+      shuffle(pool).forEach(function(x){
+        if(out.length < 4 && !used[soundKey(x)]){ used[soundKey(x)] = true; out.push(x); }
+      });
+    }
+    var all = [];
+    ROWS.forEach(function(r){
+      r.cards.forEach(function(x){ all.push({kana:x[0], romaji:x[1], note:x[2]||"", set:r.set}); });
+    });
+    take(activeCards());
+    take(all.filter(function(x){ return x.set === ROW_OF[c.kana].set; }));
+    take(all);
+    return shuffle(out);
+  }
+
+  // 選了一個：對的變綠、錯的變紅，記進熟練度；答對自動下一題，答錯等按「下一題」
+  function pick(c){
+    if(state.mode !== "listen" || !state.current || state.revealed) return;
+    var ok = c.kana === state.current.kana;
+    state.picked = c.kana;
+    state.revealed = true;
+    record(ok);
+    render();
+    if(ok) quizTimer = setTimeout(nextCard, 700);
+    else speak(state.current.kana, true);         // 答錯再唸一次正確的音
   }
 
   /* ---------- 計分 ---------- */
-  function grade(ok){
-    if(!state.current) return;
+  function record(ok){
     var k = cardKey(state.current);
     var m = state.marks[k] || {r:0,w:0};
     if(ok){ m.r++; state.right++; state.streak++; }
@@ -862,6 +946,11 @@ header{display:flex;flex-direction:column;gap:14px}
     state.lastKana = k;
     save();
     scheduleSync();
+  }
+
+  function grade(ok){
+    if(!state.current) return;
+    record(ok);
     nextCard();
   }
 
@@ -877,6 +966,10 @@ header{display:flex;flex-direction:column;gap:14px}
     chips:document.getElementById("chips"),
     card:document.getElementById("card"),
     glyph:document.getElementById("glyph"),
+    listen:document.getElementById("listen"),
+    choices:document.getElementById("choices"),
+    mCard:document.getElementById("mode-card"),
+    mListen:document.getElementById("mode-listen"),
     rowtag:document.getElementById("rowtag"),
     cardanswer:document.getElementById("cardanswer"),
     cardwords:document.getElementById("cardwords"),
@@ -945,6 +1038,12 @@ header{display:flex;flex-direction:column;gap:14px}
 
   function renderCard(){
     var c = state.current;
+    var asking = state.mode === "listen" && !state.revealed;   // 聽音還沒作答：只放喇叭，不露出字
+    el.card.setAttribute("aria-label", state.mode === "listen"
+      ? (asking ? "按一下再聽一次" : "按一下到下一題")
+      : "字卡，按一下顯示答案");
+    el.glyph.hidden = asking && !!c;
+    el.listen.hidden = !(asking && c);
     if(!c){
       el.glyph.textContent = "—";
       el.glyph.className = "glyph kana";
@@ -984,7 +1083,7 @@ header{display:flex;flex-direction:column;gap:14px}
       row.appendChild(k); row.appendChild(g);
       el.cardwords.appendChild(row);
     });
-    el.cardwords.hidden = !ws.length || !state.words;
+    el.cardwords.hidden = !ws.length || !state.words || asking;
 
     if(state.revealed){
       el.cardanswer.hidden = false;
@@ -999,9 +1098,36 @@ header{display:flex;flex-direction:column;gap:14px}
     }
   }
 
+  function renderChoices(){
+    el.choices.hidden = state.mode !== "listen" || !state.current;
+    el.choices.innerHTML = "";
+    if(el.choices.hidden) return;
+    state.choices.forEach(function(c){
+      var b = document.createElement("button");
+      b.className = "choice"; b.type = "button";
+      b.textContent = disp(c.kana);
+      if(state.revealed){
+        b.dataset.state = c.kana === state.current.kana ? "right" : (c.kana === state.picked ? "wrong" : "dim");
+      }
+      b.addEventListener("click", function(){ pick(c); });
+      el.choices.appendChild(b);
+    });
+  }
+
   function renderControls(){
     el.controls.innerHTML = "";
     if(!state.current) return;
+    if(state.mode === "listen"){
+      // 答錯才出現「下一題」；答對會自動換題
+      if(state.revealed && state.picked !== state.current.kana){
+        var n = document.createElement("button");
+        n.className = "btn btn-primary"; n.type = "button";
+        n.textContent = "下一題";
+        n.addEventListener("click", nextCard);
+        el.controls.appendChild(n);
+      }
+      return;
+    }
     if(!state.revealed){
       var b = document.createElement("button");
       b.className = "btn btn-primary";
@@ -1028,6 +1154,8 @@ header{display:flex;flex-direction:column;gap:14px}
   function renderScript(){
     el.sHira.setAttribute("aria-pressed", state.script === "hira" ? "true" : "false");
     el.sKata.setAttribute("aria-pressed", state.script === "kata" ? "true" : "false");
+    el.mCard.setAttribute("aria-pressed", state.mode === "card" ? "true" : "false");
+    el.mListen.setAttribute("aria-pressed", state.mode === "listen" ? "true" : "false");
     el.sound.setAttribute("aria-pressed", state.sound ? "true" : "false");
     el.sound.title = "翻牌時發音（點答案可重播）";
     var volPct = Math.round(state.volume * 100);
@@ -1074,7 +1202,7 @@ header{display:flex;flex-direction:column;gap:14px}
   }
 
   function render(){
-    renderChips(); renderPresets(); renderCard(); renderControls(); renderScript(); renderWeak();
+    renderChips(); renderPresets(); renderCard(); renderChoices(); renderControls(); renderScript(); renderWeak();
   }
 
   /* ---------- 事件 ---------- */
@@ -1103,7 +1231,7 @@ header{display:flex;flex-direction:column;gap:14px}
   }
 
   el.card.addEventListener("pointerdown", function(e){
-    if(!state.current) return;
+    if(!state.current || state.mode === "listen") return;   // 聽音靠選項作答，不用滑動
     // 這兩區是發音用的，不要變成拖曳起點
     if(e.target.closest && e.target.closest("#cardanswer, .card-word")) return;
     drag = {x:e.clientX, y:e.clientY, dx:0, moved:false, id:e.pointerId};
@@ -1146,12 +1274,21 @@ header{display:flex;flex-direction:column;gap:14px}
   el.card.addEventListener("pointerup", endDrag);
   el.card.addEventListener("pointercancel", endDrag);
 
+  // 聽音：還沒作答點卡片＝再聽一次；作答後點卡片＝下一題
+  function tapCard(){
+    if(state.mode === "listen"){
+      if(!state.current) return;
+      if(state.revealed) nextCard(); else speak(state.current.kana, true);
+      return;
+    }
+    if(state.revealed) commit(1); else reveal();
+  }
   el.card.addEventListener("click", function(){
     if(swallowClick){ swallowClick = false; return; }
-    if(state.revealed) commit(1); else reveal();
+    tapCard();
   });
   el.card.addEventListener("keydown", function(e){
-    if(e.key === "Enter"){ e.preventDefault(); if(state.revealed) commit(1); else reveal(); }
+    if(e.key === "Enter"){ e.preventDefault(); e.stopPropagation(); tapCard(); }
   });
 
   el.cardanswer.addEventListener("click", function(e){
@@ -1212,6 +1349,14 @@ header{display:flex;flex-direction:column;gap:14px}
   el.sHira.addEventListener("click", function(){ setScript("hira"); });
   el.sKata.addEventListener("click", function(){ setScript("kata"); });
 
+  // 字卡／聽音：切換後直接換一題（聽音會馬上唸）
+  function setMode(m){
+    if(state.mode === m) return;
+    state.mode = m; save(); nextCard();
+  }
+  el.mCard.addEventListener("click", function(){ setMode("card"); });
+  el.mListen.addEventListener("click", function(){ setMode("listen"); });
+
   Array.prototype.forEach.call(document.querySelectorAll(".presets button"), function(b){
     b.addEventListener("click", function(){
       // 已經選著這一組時再點一次＝全部取消，方便重新挑行
@@ -1231,6 +1376,13 @@ header{display:flex;flex-direction:column;gap:14px}
     if(e.metaKey || e.ctrlKey || e.altKey) return;
     var tag = (e.target && e.target.tagName) || "";
     if(tag === "INPUT" || tag === "TEXTAREA") return;
+
+    // 聽音：1–4 選選項，空白鍵 再聽一次／下一題
+    if(state.mode === "listen"){
+      if(e.code === "Space"){ e.preventDefault(); tapCard(); }
+      else if(/^[1-4]$/.test(e.key) && state.choices[+e.key - 1]){ e.preventDefault(); pick(state.choices[+e.key - 1]); }
+      return;
+    }
 
     if(e.code === "Space"){
       e.preventDefault();
