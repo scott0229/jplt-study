@@ -955,10 +955,8 @@ header{display:flex;flex-direction:column;gap:14px}
       el.cardanswer.hidden = false;
       el.cardanswer.textContent = c.romaji;
 
-      var m = mark(cardKey(c));
       var html = "";
       if(c.note) html += '<div class="note">' + disp(c.note) + "</div>";
-      if(m.r + m.w > 0) html += '<div class="note">這個字：記得 ' + m.r + " ・ 不熟 " + m.w + "</div>";
       el.answer.innerHTML = html;
     }else{
       el.cardanswer.hidden = true;
