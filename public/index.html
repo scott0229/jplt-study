@@ -138,7 +138,7 @@ header{display:flex;flex-direction:column;gap:14px}
 .volume[data-off="true"]{opacity:.45}
 
 /* ---- row filters ---- */
-/* 設定齒輪：第一排最右邊，只有圖示沒有外框；展開時圖示變藍色 */
+/* 設定按鈕（三個直立的點）：第一排最右邊，只有圖示沒有外框；展開時圖示變藍色 */
 .gear{
   appearance:none;margin-left:auto;align-self:center;width:2rem;height:2rem;flex:none;
   display:inline-grid;place-items:center;padding:0;
@@ -337,13 +337,14 @@ header{display:flex;flex-direction:column;gap:14px}
         <button id="script-kata" aria-pressed="false">片假名</button>
       </div>
       <button class="gear" id="gear" type="button" aria-expanded="false" aria-controls="prefs" title="設定" aria-label="設定">
-        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="3"/>
-          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+          <circle cx="12" cy="5" r="2"/>
+          <circle cx="12" cy="12" r="2"/>
+          <circle cx="12" cy="19" r="2"/>
         </svg>
       </button>
     </div>
-    <!-- 不常調的設定：點右上角齒輪才出現 -->
+    <!-- 不常調的設定：點右上角三個點才出現 -->
     <div class="modebar prefs" id="prefs" hidden>
       <button class="soundbtn" id="words" type="button" aria-pressed="true" title="在字卡上顯示例詞">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1151,7 +1152,7 @@ header{display:flex;flex-direction:column;gap:14px}
     save(); render();
   });
 
-  // 齒輪：展開／收起 發音、音量、單詞
+  // 右上角三個點：展開／收起 顯示單詞、發音、音量
   el.gear.addEventListener("click", function(){
     var open = el.prefs.hidden;
     el.prefs.hidden = !open;
