@@ -126,6 +126,17 @@ header{display:flex;flex-direction:column;gap:14px}
 .soundbtn[aria-pressed="false"] .wave{display:none}
 .soundbtn[aria-pressed="false"] .slash{display:inline}
 
+/* 音量：跟按鈕同樣的膠囊外框；發音關掉時變淡 */
+.volume{
+  display:inline-flex;align-items:center;gap:8px;
+  border:1px solid var(--rule-strong);border-radius:999px;
+  background:var(--card);color:var(--ink-soft);
+  font-size:.8rem;padding:.2em .9em;
+}
+.volume input{width:6.5em;margin:0;accent-color:var(--ai);cursor:pointer}
+.volume input:focus-visible{outline:2px solid var(--ai);outline-offset:3px}
+.volume[data-off="true"]{opacity:.45}
+
 /* ---- row filters ---- */
 .filters{display:flex;flex-direction:column;gap:10px}
 .filters-head{
@@ -320,6 +331,10 @@ header{display:flex;flex-direction:column;gap:14px}
         </svg>
         發音
       </button>
+      <label class="volume" id="volume-wrap" title="發音音量（在手機音量範圍內調整）">
+        <span>音量</span>
+        <input type="range" id="volume" min="0" max="100" step="5" value="100" aria-label="發音音量">
+      </label>
       <button class="soundbtn" id="words" type="button" aria-pressed="true" title="顯示例詞">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M4 6h16M4 12h16M4 18h10"/>
@@ -559,6 +574,7 @@ header{display:flex;flex-direction:column;gap:14px}
   var state = {
     script:"hira",                               // hira | kata
     sound:true, words:true,
+    volume:1,                                    // 0–1，發音音量
     rows:ROWS.filter(function(r){return r.set==="seion";}).map(function(r){return r.id;}),
     marks:{},                                    // kana -> {r:n,w:n}
     right:0, wrong:0, streak:0,
@@ -575,6 +591,7 @@ header{display:flex;flex-direction:column;gap:14px}
         if(d.script === "kata" || d.script === "hira") state.script = d.script;
         if(typeof d.sound === "boolean") state.sound = d.sound;
         if(typeof d.words === "boolean") state.words = d.words;
+        if(typeof d.volume === "number" && d.volume >= 0 && d.volume <= 1) state.volume = d.volume;
         if(Array.isArray(d.rows) && d.rows.length) state.rows = d.rows.filter(function(id){ return ROWS.some(function(r){return r.id===id;}); });
         if(d.marks && typeof d.marks === "object") state.marks = d.marks;
         if(typeof d.right === "number") state.right = d.right;
@@ -586,7 +603,7 @@ header{display:flex;flex-direction:column;gap:14px}
   function save(){
     try{
       localStorage.setItem(KEY, JSON.stringify({
-        script:state.script, sound:state.sound, words:state.words,
+        script:state.script, sound:state.sound, words:state.words, volume:state.volume,
         rows:state.rows, marks:state.marks,
         right:state.right, wrong:state.wrong
       }));
@@ -648,6 +665,7 @@ header{display:flex;flex-direction:column;gap:14px}
       u.lang = "ja-JP";
       u.rate = 1;          // 單音節拉慢反而更不自然，維持正常語速
       u.pitch = 1;
+      u.volume = state.volume;
       if(jaVoice) u.voice = jaVoice;
       synth.speak(u);
     }catch(e){}
@@ -660,30 +678,70 @@ header{display:flex;flex-direction:column;gap:14px}
     return Array.from(text).map(function(c){ return c.codePointAt(0).toString(16); }).join("-") + ".mp3";
   }
 
-  // 共用同一個 <audio>：iOS 要點擊過才准播放，重複使用同一個元素就不會被擋
-  var player = typeof Audio === "function" ? new Audio() : null;
-  var speakSeq = 0;
+  /* 用 Web Audio 播放才能調音量：iPhone 的 Safari 不讓網頁改 <audio> 的音量（volume 永遠是 1），
+     所以音檔先解碼成 AudioBuffer，經過 GainNode（音量）再輸出。只能在手機音量範圍內調小。 */
+  var actx = null, gainNode = null, bufferCache = {}, playing = null, speakSeq = 0;
+
+  function ensureAudio(){
+    if(actx) return actx;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC) return null;
+    try{
+      // iPhone：讓發音跟影片一樣，不受靜音開關影響（Safari 17 起支援，舊版沒有就略過）
+      if(navigator.audioSession) navigator.audioSession.type = "playback";
+    }catch(e){}
+    try{
+      actx = new AC();
+      gainNode = actx.createGain();
+      gainNode.gain.value = state.volume;
+      gainNode.connect(actx.destination);
+      // iPhone 要在點擊當下真的播出聲音才算解鎖：播一個只有 1 個取樣的空白聲音
+      var blank = actx.createBuffer(1, 1, 22050);
+      var s = actx.createBufferSource();
+      s.buffer = blank; s.connect(actx.destination); s.start(0);
+    }catch(e){ actx = null; gainNode = null; }
+    return actx;
+  }
+
+  function loadBuffer(name){
+    if(!bufferCache[name]){
+      bufferCache[name] = fetch("/audio/" + name).then(function(res){
+        if(!res.ok) throw new Error("HTTP " + res.status);
+        return res.arrayBuffer();
+      }).then(function(data){
+        return new Promise(function(resolve, reject){ actx.decodeAudioData(data, resolve, reject); });
+      });
+      bufferCache[name].catch(function(){ delete bufferCache[name]; });   // 失敗的不要記住，下次再試
+    }
+    return bufferCache[name];
+  }
+
+  function setVolume(v){
+    state.volume = v;
+    if(gainNode) gainNode.gain.value = v;
+  }
 
   function speak(text){
     if(!state.sound) return;
-    if(!player){ speakWithVoice(text); return; }
-    var my = ++speakSeq, fellBack = false;
-    function fallback(){
-      if(my !== speakSeq || fellBack) return;     // 已經換下一個字了，或已經退回過
-      fellBack = true;
-      speakWithVoice(text);
-    }
+    var my = ++speakSeq;
     try{ if(synth) synth.cancel(); }catch(e){}
-    try{
-      player.pause();
-      player.onerror = fallback;                   // 檔案不存在、網路斷
-      player.src = "/audio/" + audioName(text);
-      var p = player.play();
-      if(p && p.catch) p.catch(function(err){
-        if(err && err.name === "NotAllowedError") return;   // 瀏覽器擋自動播放：內建語音也會被擋，不用退回
-        fallback();
-      });
-    }catch(e){ fallback(); }
+    if(playing){ try{ playing.stop(); }catch(e){} playing = null; }
+    var ctx = ensureAudio();
+    if(!ctx){ speakWithVoice(text); return; }
+    if(ctx.state !== "running" && ctx.resume){    // 一定要在點擊當下呼叫；iPhone 切到背景回來會變 interrupted
+      var r = ctx.resume();
+      if(r && r.catch) r.catch(function(){});
+    }
+    loadBuffer(audioName(text)).then(function(buf){
+      if(my !== speakSeq) return;                 // 已經換下一個字了
+      var src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.connect(gainNode);
+      src.start(0);
+      playing = src;
+    }, function(){
+      if(my === speakSeq) speakWithVoice(text);   // 檔案不存在、網路斷：退回內建語音
+    });
   }
 
   /* ---------- 牌堆 ---------- */
@@ -764,6 +822,8 @@ header{display:flex;flex-direction:column;gap:14px}
     sKata:document.getElementById("script-kata"),
     sound:document.getElementById("sound"),
     wordsBtn:document.getElementById("words"),
+    volume:document.getElementById("volume"),
+    volumeWrap:document.getElementById("volume-wrap"),
     weakTitle:document.getElementById("weak-title"),
     weakList:document.getElementById("weak-list"),
     weakEmpty:document.getElementById("weak-empty")
@@ -896,6 +956,8 @@ header{display:flex;flex-direction:column;gap:14px}
     el.sKata.setAttribute("aria-pressed", state.script === "kata" ? "true" : "false");
     el.sound.setAttribute("aria-pressed", state.sound ? "true" : "false");
     el.sound.title = "翻牌時發音（點答案可重播）";
+    el.volume.value = Math.round(state.volume * 100);
+    el.volumeWrap.dataset.off = state.sound ? "false" : "true";
     el.wordsBtn.setAttribute("aria-pressed", state.words ? "true" : "false");
   }
 
@@ -1045,6 +1107,15 @@ header{display:flex;flex-direction:column;gap:14px}
     save(); render();
     // 開啟時立刻唸一次：給回饋，順便在這個點擊手勢裡解鎖 iOS 的音訊
     if(state.sound && state.revealed && state.current) speak(state.current.kana);
+  });
+
+  // 拖動時即時改音量；放開時存起來，並唸一個字讓你聽大小（還沒翻牌就不唸這張的答案）
+  el.volume.addEventListener("input", function(){ setVolume(el.volume.value / 100); });
+  el.volume.addEventListener("change", function(){
+    setVolume(el.volume.value / 100);
+    save();
+    var c = state.current;
+    speak(state.revealed && c ? c.kana : (c && c.kana === "あ" ? "い" : "あ"));
   });
 
   el.sHira.addEventListener("click", function(){
