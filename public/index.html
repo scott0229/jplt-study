@@ -298,35 +298,6 @@ header{display:flex;flex-direction:column;gap:14px}
 .weak-item .wy{color:var(--matcha);font-weight:700}
 .weak-empty{margin:0;font-size:.8rem;color:var(--ink-faint)}
 
-/* ---- 跨裝置同步 ---- */
-.sync{display:flex;flex-direction:column;gap:10px;padding-top:18px;border-top:1px solid var(--rule)}
-.sync h2{margin:0;font-size:.95rem;font-weight:700;color:var(--ink);letter-spacing:.02em}
-.sync-body{display:flex;flex-direction:column;gap:8px}
-.sync-text{margin:0;font-size:.8rem;color:var(--ink-soft);max-width:60ch}
-.sync-warn{color:var(--shu)}
-.sync-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.sync-input{
-  flex:1 1 14em;min-width:0;
-  font:inherit;font-size:.85rem;padding:.5em .7em;
-  border:1px solid var(--rule-strong);border-radius:5px;
-  background:var(--card);color:var(--ink);
-}
-.sync-input:focus-visible{outline:2px solid var(--ai);outline-offset:1px}
-.sbtn{
-  appearance:none;font:inherit;font-size:.8rem;font-weight:500;
-  padding:.5em 1em;border:1px solid var(--rule-strong);border-radius:5px;
-  background:var(--card);color:var(--ink);cursor:pointer;
-}
-.sbtn:focus-visible{outline:2px solid var(--ai);outline-offset:2px}
-.sbtn-main{background:var(--ink);color:var(--paper);border-color:var(--ink)}
-.sbtn-quiet{border-color:transparent;background:none;color:var(--ink-faint);padding-inline:0}
-.sync-code{
-  font-family:ui-monospace,Consolas,monospace;font-size:.9rem;letter-spacing:.04em;
-  padding:.45em .7em;border:1px dashed var(--rule-strong);border-radius:5px;
-  background:var(--card);color:var(--ink);user-select:all;overflow-wrap:anywhere;
-}
-.sync-ok{color:var(--matcha);font-weight:700}
-
 @media (prefers-reduced-motion:reduce){
   *{transition:none!important;animation:none!important}
 }
@@ -392,32 +363,6 @@ header{display:flex;flex-direction:column;gap:14px}
     </div>
     <ol class="weak-list" id="weak-list"></ol>
     <p class="weak-empty" id="weak-empty" hidden>還沒有不熟的字。翻牌後按「不熟」或往左滑，就會記在這裡。</p>
-  </section>
-
-  <section class="sync" aria-labelledby="sync-title">
-    <h2 id="sync-title">跨裝置同步</h2>
-    <div class="sync-body" id="sync-off">
-      <p class="sync-text">在第一台裝置按「建立同步碼」，再到其他裝置輸入同一組，熟練度就會合在一起。</p>
-      <div class="sync-row">
-        <button class="sbtn sbtn-main" id="sync-create" type="button">建立同步碼</button>
-      </div>
-      <form class="sync-row" id="sync-join">
-        <input class="sync-input" id="sync-input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="已經有同步碼？貼在這裡" aria-label="同步碼">
-        <button class="sbtn" type="submit">連結</button>
-      </form>
-      <p class="sync-text sync-warn" id="sync-hint" hidden></p>
-    </div>
-    <div class="sync-body" id="sync-on" hidden>
-      <p class="sync-text" id="sync-status"></p>
-      <div class="sync-row">
-        <code class="sync-code" id="sync-code"></code>
-        <button class="sbtn" id="sync-copy" type="button">複製</button>
-      </div>
-      <p class="sync-text">在其他裝置輸入這組同步碼就能共用紀錄。知道同步碼的人也能改你的紀錄，不要給別人。</p>
-      <div class="sync-row">
-        <button class="sbtn sbtn-quiet" id="sync-leave" type="button">這台裝置停止同步</button>
-      </div>
-    </div>
   </section>
 
 </div>
@@ -763,7 +708,6 @@ header{display:flex;flex-direction:column;gap:14px}
     state.marks[k] = m;
     state.lastKana = k;
     save();
-    scheduleSync();
     nextCard();
   }
 
@@ -790,17 +734,7 @@ header{display:flex;flex-direction:column;gap:14px}
     wordsBtn:document.getElementById("words"),
     weakTitle:document.getElementById("weak-title"),
     weakList:document.getElementById("weak-list"),
-    weakEmpty:document.getElementById("weak-empty"),
-    syncOff:document.getElementById("sync-off"),
-    syncOn:document.getElementById("sync-on"),
-    syncCreate:document.getElementById("sync-create"),
-    syncJoin:document.getElementById("sync-join"),
-    syncInput:document.getElementById("sync-input"),
-    syncHint:document.getElementById("sync-hint"),
-    syncStatus:document.getElementById("sync-status"),
-    syncCode:document.getElementById("sync-code"),
-    syncCopy:document.getElementById("sync-copy"),
-    syncLeave:document.getElementById("sync-leave")
+    weakEmpty:document.getElementById("weak-empty")
   };
 
   function buildChips(){
@@ -1113,176 +1047,11 @@ header{display:flex;flex-direction:column;gap:14px}
     }
   });
 
-  /* ---------- 跨裝置同步（同步碼） ----------
-     熟練度（每個字的記得/不熟、總數）送到 /api/progress，跟伺服器上的紀錄合併後拿回來。
-     平/片假名、選的行、發音和單詞開關留在各裝置，不同步。
-     合併規則：每個字的記得、不熟各取較大的數字，所以合併不會讓紀錄變少。
-     同步碼只存在這台裝置；伺服器只存它的雜湊。 */
-  var KNOWN = {};
-  function toKata(s){
-    return s.replace(/[ぁ-ゖ]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) + 0x60); });
-  }
-  ROWS.forEach(function(r){
-    r.cards.forEach(function(c){ KNOWN[c[0]] = true; KNOWN[toKata(c[0])] = true; });
-  });
-
-  function num(x){ x = Number(x); return isFinite(x) && x > 0 ? Math.floor(x) : 0; }
-
-  // 把伺服器的紀錄併進這台裝置；有變動就回傳 true
-  function mergeRemote(remote){
-    var changed = false, rm = remote && typeof remote.marks === "object" && remote.marks ? remote.marks : {};
-    Object.keys(rm).forEach(function(k){
-      if(!KNOWN[k] || !rm[k] || typeof rm[k] !== "object") return;
-      var a = state.marks[k] || {r:0,w:0};
-      var r = Math.max(a.r || 0, num(rm[k].r)), w = Math.max(a.w || 0, num(rm[k].w));
-      if(r !== (a.r || 0) || w !== (a.w || 0)){ state.marks[k] = {r:r, w:w}; changed = true; }
-    });
-    var rr = Math.max(state.right, num(remote && remote.right));
-    var rw = Math.max(state.wrong, num(remote && remote.wrong));
-    if(rr !== state.right || rw !== state.wrong){ state.right = rr; state.wrong = rw; changed = true; }
-    return changed;
-  }
-
-  var SYNC_KEY = "jplt-sync-code";
-  var CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";   // 32 個字，不含容易看錯的 I O 0 1
-  var sync = {code:null, busy:false, again:false, timer:null, status:""};
-
-  function normCode(s){
-    s = String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-    return /^[A-HJ-NP-Z2-9]{24}$/.test(s) ? s : "";
-  }
-  function loadCode(){
-    try{ return normCode(localStorage.getItem(SYNC_KEY)) || null; }catch(e){ return null; }
-  }
-  function storeCode(c){
-    try{ if(c) localStorage.setItem(SYNC_KEY, c); else localStorage.removeItem(SYNC_KEY); }catch(e){}
-  }
-  function newCode(){
-    var a = new Uint8Array(24), s = "";
-    crypto.getRandomValues(a);
-    for(var i = 0; i < a.length; i++) s += CODE_CHARS[a[i] & 31];
-    return s;
-  }
-  function showCode(c){ return c.replace(/(.{4})(?=.)/g, "$1-"); }
-
-  var STATUS = {
-    saving:"同步中…",
-    ok:"已同步",
-    offline:"連不上伺服器，紀錄先存在這台裝置，連上後會自動合併。",
-    bad:"這組同步碼不正確，請按「這台裝置停止同步」後重新輸入。"
-  };
-
-  function renderSync(){
-    var on = !!sync.code;
-    el.syncOff.hidden = on;
-    el.syncOn.hidden = !on;
-    if(!on) return;
-    el.syncCode.textContent = showCode(sync.code);
-    el.syncStatus.textContent = STATUS[sync.status] || "";
-    el.syncStatus.className = "sync-text" + (sync.status === "ok" ? " sync-ok" : sync.status === "bad" ? " sync-warn" : "");
-  }
-  function setSyncStatus(s){ sync.status = s; renderSync(); }
-
-  function syncNow(){
-    if(!sync.code) return;
-    if(sync.busy){ sync.again = true; return; }
-    clearTimeout(sync.timer);
-    sync.busy = true;
-    setSyncStatus("saving");
-    var code = sync.code;
-    fetch("/api/progress", {
-      method:"POST",
-      headers:{"Content-Type":"application/json", "Authorization":"Bearer " + code},
-      body:JSON.stringify({marks:state.marks, right:state.right, wrong:state.wrong})
-    }).then(function(res){
-      if(res.status === 401) throw {bad:true};
-      if(!res.ok) throw {bad:false};
-      return res.json();
-    }).then(function(data){
-      if(sync.code !== code) return;              // 同步途中換了同步碼：丟掉這次的結果
-      if(mergeRemote(data)){ save(); render(); }
-      setSyncStatus("ok");
-    }).catch(function(e){
-      if(sync.code !== code) return;
-      setSyncStatus(e && e.bad ? "bad" : "offline");
-    }).then(function(){
-      sync.busy = false;
-      if(sync.again){ sync.again = false; syncNow(); }
-    });
-  }
-
-  // 連續評分時合併成一次送出
-  function scheduleSync(){
-    if(!sync.code) return;
-    clearTimeout(sync.timer);
-    sync.timer = setTimeout(syncNow, 800);
-  }
-
-  function useCode(c){
-    sync.code = c;
-    storeCode(c);
-    setSyncStatus("");
-    syncNow();
-  }
-
-  el.syncCreate.addEventListener("click", function(){ useCode(newCode()); });
-
-  el.syncJoin.addEventListener("submit", function(e){
-    e.preventDefault();
-    var c = normCode(el.syncInput.value);
-    if(!c){
-      el.syncHint.textContent = "同步碼是 24 個英文字母和數字（中間的 - 可有可無），請再檢查一次。";
-      el.syncHint.hidden = false;
-      return;
-    }
-    el.syncHint.hidden = true;
-    el.syncInput.value = "";
-    useCode(c);
-  });
-
-  function selectCode(){
-    try{
-      var r = document.createRange();
-      r.selectNodeContents(el.syncCode);
-      var sel = window.getSelection();
-      sel.removeAllRanges(); sel.addRange(r);
-    }catch(e){}
-  }
-  el.syncCopy.addEventListener("click", function(){
-    var text = showCode(sync.code || "");
-    function done(){
-      el.syncCopy.textContent = "已複製";
-      setTimeout(function(){ el.syncCopy.textContent = "複製"; }, 1500);
-    }
-    if(navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(text).then(done, selectCode);
-    }else{
-      selectCode();
-    }
-  });
-
-  // 只是這台裝置不再同步；這台的紀錄和伺服器上的紀錄都還在
-  el.syncLeave.addEventListener("click", function(){
-    clearTimeout(sync.timer);
-    sync.code = null;
-    storeCode(null);
-    setSyncStatus("");
-  });
-
-  // 從另一台裝置切回來、或網路恢復時，拿最新的紀錄
-  document.addEventListener("visibilitychange", function(){
-    if(document.visibilityState === "visible") syncNow();
-  });
-  window.addEventListener("online", syncNow);
-
   /* ---------- 啟動 ---------- */
   load();
-  sync.code = loadCode();
   buildChips();
   refill();
   nextCard();
-  renderSync();
-  syncNow();
 })();
 </script>
 </body>

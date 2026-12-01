@@ -4,20 +4,17 @@
 
 網址：https://scott-jplt-study.com
 
-（https://jplt-study.scott-sh-lee.workers.dev 也還能用，但兩個網址的同步碼和本機紀錄是分開存的，請固定用正式網址。）
+（https://jplt-study.scott-sh-lee.workers.dev 也還能用，但兩個網址的紀錄是分開存的，請固定用正式網址。）
 
 ## 架構
 
 - `public/index.html`：整個字卡網頁（單一檔案）。由 Cloudflare Workers Assets 直接提供。
-- `src/worker.js`：只處理 `POST /api/progress`，把熟練度存進 D1。
-- `migrations/`：D1 資料表。
+- `src/worker.js`：`POST /api/progress`，舊的跨裝置同步 API。網頁已經不再使用。
+- `migrations/`：同步 API 用的 D1 資料表。
 
-## 跨裝置同步
+## 紀錄
 
-- 在第一台裝置按「建立同步碼」，到其他裝置輸入同一組同步碼。
-- 同步碼只存在各裝置的瀏覽器；資料庫只存它的 SHA-256，用來當那份紀錄的 id。
-- 合併規則：每個字的「記得」「不熟」次數各取較大值，所以合併不會讓紀錄變少。
-- 只同步熟練度。平／片假名、選的行、發音開關各裝置分開。
+熟練度、平／片假名、選的行、發音開關都只存在各裝置的瀏覽器（localStorage），不跨裝置同步。
 
 ## 開發與部署
 
