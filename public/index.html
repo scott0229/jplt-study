@@ -798,6 +798,7 @@ header{display:flex;flex-direction:column;gap:14px}
     state.marks[k] = m;
     state.lastKana = k;
     save();
+    scheduleSync();
     nextCard();
   }
 
@@ -1151,6 +1152,70 @@ header{display:flex;flex-direction:column;gap:14px}
     }
   });
 
+  /* ---------- 存到 D1（自動同步） ----------
+     熟練度（每個字的記得/不熟、總數）送到 /api/progress，跟 D1 裡的共用紀錄合併後拿回來，
+     所以電腦和手機看到同一份，不用登入也不用設定。
+     平/片假名、選的行、發音、單詞、音量這些設定還是各裝置分開。
+     合併規則：每個字的記得、不熟各取較大的數字，所以合併不會讓紀錄變少。
+     連不上時照常練習，紀錄先存在這台裝置，下次連上會自動合併。 */
+  var KNOWN = {};
+  function toKata(s){
+    return s.replace(/[ぁ-ゖ]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) + 0x60); });
+  }
+  ROWS.forEach(function(r){
+    r.cards.forEach(function(c){ KNOWN[c[0]] = true; KNOWN[toKata(c[0])] = true; });
+  });
+
+  function num(x){ x = Number(x); return isFinite(x) && x > 0 ? Math.floor(x) : 0; }
+
+  // 把 D1 的紀錄併進這台裝置；有變動就回傳 true
+  function mergeRemote(remote){
+    var changed = false, rm = remote && typeof remote.marks === "object" && remote.marks ? remote.marks : {};
+    Object.keys(rm).forEach(function(k){
+      if(!KNOWN[k] || !rm[k] || typeof rm[k] !== "object") return;
+      var a = state.marks[k] || {r:0,w:0};
+      var r = Math.max(a.r || 0, num(rm[k].r)), w = Math.max(a.w || 0, num(rm[k].w));
+      if(r !== (a.r || 0) || w !== (a.w || 0)){ state.marks[k] = {r:r, w:w}; changed = true; }
+    });
+    var rr = Math.max(state.right, num(remote && remote.right));
+    var rw = Math.max(state.wrong, num(remote && remote.wrong));
+    if(rr !== state.right || rw !== state.wrong){ state.right = rr; state.wrong = rw; changed = true; }
+    return changed;
+  }
+
+  var sync = {busy:false, again:false, timer:null};
+
+  function syncNow(){
+    if(typeof fetch !== "function") return;
+    if(sync.busy){ sync.again = true; return; }
+    clearTimeout(sync.timer);
+    sync.busy = true;
+    fetch("/api/progress", {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({marks:state.marks, right:state.right, wrong:state.wrong})
+    }).then(function(res){
+      return res.ok ? res.json() : null;
+    }).then(function(data){
+      if(data && mergeRemote(data)){ save(); render(); }
+    }).catch(function(){ /* 連不上：紀錄先留在這台，下次再合併 */ }).then(function(){
+      sync.busy = false;
+      if(sync.again){ sync.again = false; syncNow(); }
+    });
+  }
+
+  // 連續評分時合併成一次送出
+  function scheduleSync(){
+    clearTimeout(sync.timer);
+    sync.timer = setTimeout(syncNow, 800);
+  }
+
+  // 從另一台裝置切回來、或網路恢復時，拿最新的紀錄
+  document.addEventListener("visibilitychange", function(){
+    if(document.visibilityState === "visible") syncNow();
+  });
+  window.addEventListener("online", syncNow);
+
   /* ---------- 自動更新 ----------
      Worker 的 /api/version 回傳這次部署的版本號，Cloudflare 每次部署都會換。
      - 回到這個頁面時（切回 App、從背景叫出來、切回分頁）：有新版本就立刻重新整理。
@@ -1187,6 +1252,7 @@ header{display:flex;flex-direction:column;gap:14px}
   buildChips();
   refill();
   nextCard();
+  syncNow();
 })();
 </script>
 </body>

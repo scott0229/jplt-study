@@ -1,14 +1,16 @@
 // 靜態網頁（public/）由 Workers Assets 直接回應；這裡只處理 /api/*。
 //
-// POST /api/progress
-//   Authorization: Bearer <同步碼>
-//   body: {"marks":{"ほ":{"r":1,"w":3}}, "right":n, "wrong":n}
-//   → 跟資料庫裡的紀錄合併後回傳合併結果。
+// GET  /api/version   → {"id": 這次部署的版本號}，網頁用來判斷要不要自動重新整理。
+// POST /api/progress  → body {"marks":{"ほ":{"r":1,"w":3}}, "right":n, "wrong":n}
+//                       跟 D1 裡的紀錄合併後回傳合併結果。
+//
+// 這是單人網站：整個網站共用一份紀錄（id = "shared"），不需要登入或同步碼。
+// 代價是知道網址的人也能看到、改到這份紀錄；使用者 2026-12-01 選了這個做法。
 //
 // 合併規則：每個字的記得(r)、不熟(w)各取較大值，總數也取較大值。
-// 所以送舊資料上來不會讓紀錄變少，兩台裝置各自練習後也能合在一起。
+// 所以送舊資料上來不會讓紀錄變少，電腦和手機各自練習後也能合在一起。
 
-const CODE_RE = /^[A-HJ-NP-Z2-9]{24}$/;            // 24 碼，不含容易看錯的 I O 0 1
+const SHARED_ID = "shared";
 const KANA_KEY = /^[ぁ-ゖァ-ヶ]{1,3}$/; // 一個假名或拗音（平/片假名）
 const MAX_BODY = 64 * 1024;
 const MAX_KEYS = 400;                                 // 平假名＋片假名共 208 音，留餘裕
@@ -17,22 +19,20 @@ const MAX_COUNT = 1_000_000;
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    // 每次部署 Cloudflare 都會換一個版本號；網頁拿它判斷要不要自動重新整理
     if (url.pathname === "/api/version") return json({ id: env.CF_VERSION_METADATA?.id || null });
-    if (url.pathname === "/api/progress") return progress(request, env);
+    if (url.pathname === "/api/progress") return progress(request, env, url);
     if (url.pathname.startsWith("/api/")) return json({ error: "not_found" }, 404);
     return env.ASSETS.fetch(request);
   },
 };
 
-async function progress(request, env) {
+async function progress(request, env, url) {
   if (request.method !== "POST") {
     return json({ error: "method_not_allowed" }, 405, { Allow: "POST" });
   }
-
-  const auth = request.headers.get("Authorization") || "";
-  const code = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
-  if (!CODE_RE.test(code)) return json({ error: "bad_code" }, 401);
+  // 只收自己網頁送來的請求（擋掉別的網站在瀏覽器裡偷送；擋不了直接用程式送）
+  const origin = request.headers.get("Origin");
+  if (origin && origin !== url.origin) return json({ error: "forbidden" }, 403);
 
   const text = await request.text();
   if (text.length > MAX_BODY) return json({ error: "too_large" }, 413);
@@ -43,8 +43,7 @@ async function progress(request, env) {
     return json({ error: "bad_json" }, 400);
   }
 
-  const id = await sha256(code);
-  const row = await env.DB.prepare("SELECT data FROM progress WHERE id = ?1").bind(id).first();
+  const row = await env.DB.prepare("SELECT data FROM progress WHERE id = ?1").bind(SHARED_ID).first();
   const stored = row ? clean(safeParse(row.data)) : empty();
   const { merged, changed } = merge(stored, incoming);
 
@@ -53,7 +52,7 @@ async function progress(request, env) {
       "INSERT INTO progress (id, data, updated_at) VALUES (?1, ?2, ?3) " +
         "ON CONFLICT(id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at"
     )
-      .bind(id, JSON.stringify(merged), Date.now())
+      .bind(SHARED_ID, JSON.stringify(merged), Date.now())
       .run();
   }
   return json(merged);
@@ -102,11 +101,6 @@ function merge(stored, incoming) {
 
 function safeParse(s) {
   try { return JSON.parse(s); } catch { return null; }
-}
-
-async function sha256(s) {
-  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
-  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 function json(data, status = 200, headers = {}) {
