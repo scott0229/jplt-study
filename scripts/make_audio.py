@@ -75,6 +75,13 @@ def synthesize(key, text, voice, rate):
         sys.exit(f"Google TTS 回應 {e.code}：{detail}")
 
 
+# 個別換聲音的字：Neural2-B 的 き k 太弱、氣音太長，聽起來像 ひ；Chirp3-HD-Aoede 的 k 清楚。
+# 注意 Chirp3 每次產生的結果不一樣，有時只回一小段（約 0.25 秒、聽不到字）。
+# 目前的 き（304d.mp3）是聽過確認的版本，並剪掉開頭 0.36 秒空白（Aoede 前面空白比別的字長）；
+# 用 --force 重做會換掉它，重做後要再聽一次 き、對齊開頭空白。
+VOICE_FOR = {"き": "ja-JP-Chirp3-HD-Aoede"}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--voice", default="ja-JP-Neural2-B")
@@ -92,7 +99,7 @@ def main():
         if path.exists() and not args.force:
             skipped += 1
             continue
-        path.write_bytes(synthesize(key, t, args.voice, args.rate))
+        path.write_bytes(synthesize(key, t, VOICE_FOR.get(t, args.voice), args.rate))
         made += 1
     print(f"{len(texts)} 段：新生成 {made}，已存在略過 {skipped}（聲音 {args.voice}）")
 
