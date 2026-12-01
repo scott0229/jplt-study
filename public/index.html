@@ -930,7 +930,7 @@ header{display:flex;flex-direction:column;gap:14px}
     state.revealed = true;
     record(ok);
     render();
-    if(ok) quizTimer = setTimeout(nextCard, 700);
+    if(ok) quizTimer = setTimeout(nextCard, 1000);
     else speak(state.current.kana, true);         // 答錯再唸一次正確的音
   }
 
