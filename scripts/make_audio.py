@@ -75,11 +75,11 @@ def synthesize(key, text, voice, rate):
         sys.exit(f"Google TTS 回應 {e.code}：{detail}")
 
 
-# 個別換聲音的字（逐字聽過挑的）：Neural2-B 的 き k 太弱、氣音太長，聽起來像 ひ；か 也改用 Aoede。
+# 個別換聲音的字（逐字聽過挑的）：Neural2-B 的 き k 太弱、氣音太長，聽起來像 ひ；か、お 也改用 Aoede。
 # 注意 Chirp3 每次產生的結果不一樣，有時只回一小段（約 0.25 秒、聽不到字）。
-# 目前的 き（304d.mp3）、か（304b.mp3）是聽過確認的版本，並剪掉開頭多餘空白
-# （Aoede 前面空白約 0.4 秒，其他字約 0.1 秒）。用 --force 重做會換掉它們，重做後要再聽、再對齊開頭空白。
-VOICE_FOR = {"き": "ja-JP-Chirp3-HD-Aoede", "か": "ja-JP-Chirp3-HD-Aoede"}
+# 目前的 き（304d.mp3）、か（304b.mp3）、お（304a.mp3）是聽過確認的版本，並剪掉開頭多餘空白
+# （Aoede 前面空白 0.4–0.8 秒，其他字約 0.1 秒）。用 --force 重做會換掉它們，重做後要再聽、再對齊開頭空白。
+VOICE_FOR = {"き": "ja-JP-Chirp3-HD-Aoede", "か": "ja-JP-Chirp3-HD-Aoede", "お": "ja-JP-Chirp3-HD-Aoede"}
 
 
 def main():
