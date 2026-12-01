@@ -128,13 +128,25 @@ header{display:flex;flex-direction:column;gap:14px}
 
 /* 音量：跟按鈕同樣的膠囊外框；發音關掉時變淡 */
 .volume{
-  display:inline-flex;align-items:center;gap:8px;
+  display:inline-flex;align-items:center;gap:4px;
   border:1px solid var(--rule-strong);border-radius:999px;
   background:var(--card);color:var(--ink-soft);
-  font-size:.8rem;padding:.2em .9em;
+  font-size:.8rem;padding:.1em .3em .1em 1em;
 }
-.volume input{width:6.5em;margin:0;accent-color:var(--ai);cursor:pointer}
-.volume input:focus-visible{outline:2px solid var(--ai);outline-offset:3px}
+.volume span:first-child{margin-right:4px}
+/* − / + 按鈕：圓形、只有圖示；到最小或最大時變灰 */
+.vol-step{
+  appearance:none;border:0;background:none;padding:0;
+  width:1.6rem;height:1.6rem;border-radius:999px;
+  display:inline-grid;place-items:center;
+  font-family:inherit;font-size:1rem;line-height:1;color:var(--ai);
+  cursor:pointer;touch-action:manipulation;   /* 連按不會被 iPhone 當成雙擊放大 */
+  transition:background .12s,color .12s;
+}
+.vol-step:hover{background:var(--ai-wash)}
+.vol-step:disabled{color:var(--ink-faint);background:none;cursor:default}
+.vol-step:focus-visible{outline:2px solid var(--ai);outline-offset:1px}
+.vol-val{min-width:2.8em;text-align:center;color:var(--ink);font-variant-numeric:tabular-nums}
 .volume[data-off="true"]{opacity:.45}
 
 /* ---- row filters ---- */
@@ -360,10 +372,12 @@ header{display:flex;flex-direction:column;gap:14px}
         </svg>
         發音
       </button>
-      <label class="volume" id="volume-wrap" title="發音音量（在手機音量範圍內調整）">
+      <div class="volume" id="volume-wrap" title="發音音量（在手機音量範圍內調整）">
         <span>音量</span>
-        <input type="range" id="volume" min="0" max="100" step="5" value="100" aria-label="發音音量">
-      </label>
+        <button class="vol-step" id="vol-down" type="button" aria-label="音量調小">−</button>
+        <span class="vol-val" id="vol-val" aria-live="polite">100%</span>
+        <button class="vol-step" id="vol-up" type="button" aria-label="音量調大">+</button>
+      </div>
     </div>
   </header>
 
@@ -741,6 +755,8 @@ header{display:flex;flex-direction:column;gap:14px}
     return bufferCache[name];
   }
 
+  var VOL_MIN = 10;   // 音量最小 10%；要完全不出聲用「發音」開關
+
   function setVolume(v){
     state.volume = v;
     if(gainNode) gainNode.gain.value = v;
@@ -870,7 +886,9 @@ header{display:flex;flex-direction:column;gap:14px}
     sKata:document.getElementById("script-kata"),
     sound:document.getElementById("sound"),
     wordsBtn:document.getElementById("words"),
-    volume:document.getElementById("volume"),
+    volDown:document.getElementById("vol-down"),
+    volUp:document.getElementById("vol-up"),
+    volVal:document.getElementById("vol-val"),
     volumeWrap:document.getElementById("volume-wrap"),
     gear:document.getElementById("gear"),
     prefs:document.getElementById("prefs"),
@@ -1012,7 +1030,10 @@ header{display:flex;flex-direction:column;gap:14px}
     el.sKata.setAttribute("aria-pressed", state.script === "kata" ? "true" : "false");
     el.sound.setAttribute("aria-pressed", state.sound ? "true" : "false");
     el.sound.title = "翻牌時發音（點答案可重播）";
-    el.volume.value = Math.round(state.volume * 100);
+    var volPct = Math.round(state.volume * 100);
+    el.volVal.textContent = volPct + "%";
+    el.volDown.disabled = volPct <= VOL_MIN;
+    el.volUp.disabled = volPct >= 100;
     el.volumeWrap.dataset.off = state.sound ? "false" : "true";
     el.wordsBtn.setAttribute("aria-pressed", state.words ? "true" : "false");
   }
@@ -1172,14 +1193,16 @@ header{display:flex;flex-direction:column;gap:14px}
     if(state.sound && state.revealed && state.current) speak(state.current.kana);
   });
 
-  // 拖動時即時改音量；放開時存起來，並唸一個字讓你聽大小（還沒翻牌就不唸這張的答案）
-  el.volume.addEventListener("input", function(){ setVolume(el.volume.value / 100); });
-  el.volume.addEventListener("change", function(){
-    setVolume(el.volume.value / 100);
-    save();
+  // 音量 − / +：每按一次 10%，存起來並唸一個字讓你聽大小（還沒翻牌就不唸這張的答案）
+  function stepVolume(d){
+    var pct = Math.min(100, Math.max(VOL_MIN, Math.round(state.volume * 100) + d));
+    setVolume(pct / 100);
+    save(); render();
     var c = state.current;
     speak(state.revealed && c ? c.kana : (c && c.kana === "あ" ? "い" : "あ"));
-  });
+  }
+  el.volDown.addEventListener("click", function(){ stepVolume(-10); });
+  el.volUp.addEventListener("click", function(){ stepVolume(10); });
 
   // 平/片假名的熟練度分開記，常忘字模式切換時要重新發牌
   function setScript(s){
