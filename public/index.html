@@ -299,7 +299,6 @@ header{display:flex;flex-direction:column;gap:14px}
   padding:.3em .55em .35em;
   border:1px solid var(--rule);border-radius:5px;background:var(--card);
 }
-.weak-item.hot{border-color:var(--shu);background:var(--shu-wash)}
 /* 兩行：第一行 假名＋羅馬字，第二行 不熟＋記得 */
 .weak-top{display:flex;align-items:baseline;justify-content:center;gap:.35em;flex-wrap:wrap}
 .weak-stats{display:flex;justify-content:center;gap:.7em}
@@ -1007,7 +1006,7 @@ header{display:flex;flex-direction:column;gap:14px}
     var frag = document.createDocumentFragment();
     list.forEach(function(it){
       var li = document.createElement("li");
-      li.className = "weak-item" + (it.w > it.r ? " hot" : "");   // 跟 refill() 同一個條件：多放一張
+      li.className = "weak-item";
       var k = document.createElement("span"); k.className = "wk"; k.textContent = it.kana;
       var ro = document.createElement("span"); ro.className = "wr"; ro.textContent = it.romaji;
       var n = document.createElement("span"); n.className = "wn"; n.textContent = "不熟 " + it.w;
