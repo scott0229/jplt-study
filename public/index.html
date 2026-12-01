@@ -639,9 +639,8 @@ header{display:flex;flex-direction:column;gap:14px}
     }catch(e){}
   }
 
-  function noVoice(){ return !synth || (voicesReady && !jaVoice); }
-
-  function speak(text){
+  // 備用：音檔載不到時，用瀏覽器內建的日文語音
+  function speakWithVoice(text){
     if(!state.sound || !synth) return;
     try{
       synth.cancel();
@@ -652,6 +651,39 @@ header{display:flex;flex-direction:column;gap:14px}
       if(jaVoice) u.voice = jaVoice;
       synth.speak(u);
     }catch(e){}
+  }
+
+  /* 主要：播預先錄好的音檔（public/audio/，Google Cloud TTS ja-JP-Neural2-B，
+     用 scripts/make_audio.py 產生），每台裝置聽到的都一樣。
+     檔名是每個字的 Unicode 碼位，例如 ほし → 307b-3057.mp3，跟 make_audio.py 的 audio_name() 一致。 */
+  function audioName(text){
+    return Array.from(text).map(function(c){ return c.codePointAt(0).toString(16); }).join("-") + ".mp3";
+  }
+
+  // 共用同一個 <audio>：iOS 要點擊過才准播放，重複使用同一個元素就不會被擋
+  var player = typeof Audio === "function" ? new Audio() : null;
+  var speakSeq = 0;
+
+  function speak(text){
+    if(!state.sound) return;
+    if(!player){ speakWithVoice(text); return; }
+    var my = ++speakSeq, fellBack = false;
+    function fallback(){
+      if(my !== speakSeq || fellBack) return;     // 已經換下一個字了，或已經退回過
+      fellBack = true;
+      speakWithVoice(text);
+    }
+    try{ if(synth) synth.cancel(); }catch(e){}
+    try{
+      player.pause();
+      player.onerror = fallback;                   // 檔案不存在、網路斷
+      player.src = "/audio/" + audioName(text);
+      var p = player.play();
+      if(p && p.catch) p.catch(function(err){
+        if(err && err.name === "NotAllowedError") return;   // 瀏覽器擋自動播放：內建語音也會被擋，不用退回
+        fallback();
+      });
+    }catch(e){ fallback(); }
   }
 
   /* ---------- 牌堆 ---------- */
@@ -825,7 +857,6 @@ header{display:flex;flex-direction:column;gap:14px}
       var m = mark(cardKey(c));
       var html = "";
       if(c.note) html += '<div class="note">' + disp(c.note) + "</div>";
-      if(state.sound && noVoice()) html += '<div class="note">這台裝置沒安裝日文語音，發音可能不準或沒聲音</div>';
       if(m.r + m.w > 0) html += '<div class="note">這個字：記得 ' + m.r + " ・ 不熟 " + m.w + "</div>";
       el.answer.innerHTML = html;
     }else{
@@ -864,7 +895,7 @@ header{display:flex;flex-direction:column;gap:14px}
     el.sHira.setAttribute("aria-pressed", state.script === "hira" ? "true" : "false");
     el.sKata.setAttribute("aria-pressed", state.script === "kata" ? "true" : "false");
     el.sound.setAttribute("aria-pressed", state.sound ? "true" : "false");
-    el.sound.title = noVoice() ? "這台裝置找不到日文語音" : "翻牌時發音（點答案可重播）";
+    el.sound.title = "翻牌時發音（點答案可重播）";
     el.wordsBtn.setAttribute("aria-pressed", state.words ? "true" : "false");
   }
 

@@ -9,8 +9,22 @@
 ## 架構
 
 - `public/index.html`：整個字卡網頁（單一檔案）。由 Cloudflare Workers Assets 直接提供。
+- `public/audio/`：每個假名和例詞的發音 MP3（檔名是 Unicode 碼位，例如 ほし → `307b-3057.mp3`）。
+- `scripts/make_audio.py`：用 Google Cloud Text-to-Speech（`ja-JP-Neural2-B`）產生上面的音檔。
 - `src/worker.js`：`POST /api/progress`，舊的跨裝置同步 API。網頁已經不再使用。
 - `migrations/`：同步 API 用的 D1 資料表。
+
+## 發音
+
+網頁播 `public/audio/` 的音檔，所以 iPhone、Android、電腦聽到的都一樣。找不到音檔時才退回瀏覽器內建的日文語音。
+
+新增或修改例詞後，重新產生缺的音檔：
+
+```
+py scripts/make_audio.py        # 只產生還沒有的
+```
+
+需要 `.dev.vars` 裡有一行 `GOOGLE_TTS_KEY=...`（Google Cloud API 金鑰，限制只能用 Cloud Text-to-Speech API）。`.dev.vars` 不進 git。
 
 ## 紀錄
 
