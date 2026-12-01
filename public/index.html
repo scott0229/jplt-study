@@ -780,6 +780,7 @@ header{display:flex;flex-direction:column;gap:14px}
   }
 
   function nextCard(){
+    if(updateReady){ location.reload(); return; }   // 有新版本：趁換下一張時更新，不打斷正在看的這張
     if(!state.queue.length) refill();
     state.current = state.queue.shift() || null;
     state.revealed = false;
@@ -1150,7 +1151,38 @@ header{display:flex;flex-direction:column;gap:14px}
     }
   });
 
+  /* ---------- 自動更新 ----------
+     Worker 的 /api/version 回傳這次部署的版本號，Cloudflare 每次部署都會換。
+     - 回到這個頁面時（切回 App、從背景叫出來、切回分頁）：有新版本就立刻重新整理。
+     - 一直開著時：每分鐘檢查一次，有新版本先記著，等換下一張卡時才重新整理。
+     熟練度和設定在評分、切換當下就已經存好，重新整理不會掉資料。 */
+  var loadedVersion = null, updateReady = false, checkingVersion = false;
+
+  function checkVersion(reloadNow){
+    if(checkingVersion || typeof fetch !== "function") return;
+    checkingVersion = true;
+    fetch("/api/version", {cache:"no-store"}).then(function(res){
+      return res.ok ? res.json() : null;
+    }).then(function(d){
+      var v = d && d.id;
+      if(!v) return;
+      if(loadedVersion === null){ loadedVersion = v; return; }   // 第一次：記下目前的版本
+      if(v === loadedVersion) return;
+      if(reloadNow) location.reload();
+      else updateReady = true;
+    }).catch(function(){}).then(function(){ checkingVersion = false; });
+  }
+
+  document.addEventListener("visibilitychange", function(){
+    if(document.visibilityState === "visible") checkVersion(true);
+  });
+  window.addEventListener("focus", function(){ checkVersion(true); });
+  setInterval(function(){
+    if(document.visibilityState === "visible") checkVersion(false);
+  }, 60 * 1000);
+
   /* ---------- 啟動 ---------- */
+  checkVersion(false);
   load();
   buildChips();
   refill();

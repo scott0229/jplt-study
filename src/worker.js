@@ -17,6 +17,8 @@ const MAX_COUNT = 1_000_000;
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    // 每次部署 Cloudflare 都會換一個版本號；網頁拿它判斷要不要自動重新整理
+    if (url.pathname === "/api/version") return json({ id: env.CF_VERSION_METADATA?.id || null });
     if (url.pathname === "/api/progress") return progress(request, env);
     if (url.pathname.startsWith("/api/")) return json({ error: "not_found" }, 404);
     return env.ASSETS.fetch(request);
