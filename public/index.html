@@ -138,6 +138,8 @@ header{display:flex;flex-direction:column;gap:14px}
 .volume[data-off="true"]{opacity:.45}
 
 /* ---- row filters ---- */
+/* 底部設定區：同樣的分隔線 */
+.prefs{padding-top:18px;border-top:1px solid var(--rule)}
 /* 跟「不熟的字」上面那條分隔線同樣的線和間距 */
 .filters{display:flex;flex-direction:column;gap:10px;padding-top:18px;border-top:1px solid var(--rule)}
 .filters-head{
@@ -325,24 +327,6 @@ header{display:flex;flex-direction:column;gap:14px}
         <button id="script-hira" aria-pressed="true">平假名</button>
         <button id="script-kata" aria-pressed="false">片假名</button>
       </div>
-      <button class="soundbtn" id="sound" type="button" aria-pressed="true" title="翻牌時發音">
-        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M11 5 6 9H2v6h4l5 4V5z"/>
-          <path class="wave" d="M15.5 8.5a5 5 0 0 1 0 7"/>
-          <path class="slash" d="M22 9l-6 6M16 9l6 6"/>
-        </svg>
-        發音
-      </button>
-      <label class="volume" id="volume-wrap" title="發音音量（在手機音量範圍內調整）">
-        <span>音量</span>
-        <input type="range" id="volume" min="0" max="100" step="5" value="100" aria-label="發音音量">
-      </label>
-      <button class="soundbtn" id="words" type="button" aria-pressed="true" title="顯示例詞">
-        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M4 6h16M4 12h16M4 18h10"/>
-        </svg>
-        單詞
-      </button>
     </div>
   </header>
 
@@ -381,6 +365,30 @@ header{display:flex;flex-direction:column;gap:14px}
     </div>
     <ol class="weak-list" id="weak-list"></ol>
     <p class="weak-empty" id="weak-empty" hidden>還沒有不熟的字。翻牌後按「不熟」或往左滑，就會記在這裡。</p>
+  </section>
+
+  <!-- 不常調的設定放最底下 -->
+  <section class="prefs" aria-label="發音與例詞設定">
+    <div class="modebar">
+      <button class="soundbtn" id="sound" type="button" aria-pressed="true" title="翻牌時發音">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M11 5 6 9H2v6h4l5 4V5z"/>
+          <path class="wave" d="M15.5 8.5a5 5 0 0 1 0 7"/>
+          <path class="slash" d="M22 9l-6 6M16 9l6 6"/>
+        </svg>
+        發音
+      </button>
+      <label class="volume" id="volume-wrap" title="發音音量（在手機音量範圍內調整）">
+        <span>音量</span>
+        <input type="range" id="volume" min="0" max="100" step="5" value="100" aria-label="發音音量">
+      </label>
+      <button class="soundbtn" id="words" type="button" aria-pressed="true" title="顯示例詞">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 6h16M4 12h16M4 18h10"/>
+        </svg>
+        單詞
+      </button>
+    </div>
   </section>
 
 </div>
