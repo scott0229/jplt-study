@@ -1,0 +1,14 @@
+{
+  "name": "jplt-study",
+  "private": true,
+  "description": "日文學習：五十音字卡，熟練度用同步碼跨裝置同步（Cloudflare Workers + D1）",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:migrate": "wrangler d1 migrations apply jplt-study --remote",
+    "db:migrate:local": "wrangler d1 migrations apply jplt-study --local"
+  },
+  "devDependencies": {
+    "wrangler": "4.57.0"
+  }
+}
