@@ -368,6 +368,21 @@ header{display:flex;flex-direction:column;gap:14px}
 .weak-item:hover{border-color:var(--ink-faint)}
 .weak-item:active{opacity:.5}
 
+/* ---- 全部字卡：五十音表，每一行一列、同母音對齊，點一下發音 ---- */
+.allcards{display:flex;flex-direction:column;gap:10px;padding-top:18px;border-top:1px solid var(--rule)}
+.all-set{margin:6px 0 0;font-size:.78rem;font-weight:500;color:var(--ink-soft)}
+.all-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;max-width:26rem}
+.all-item{
+  display:flex;flex-direction:column;align-items:center;gap:2px;
+  padding:.35em 0 .3em;font:inherit;color:var(--ink);
+  border:1px solid var(--rule);border-radius:5px;background:var(--card);
+  cursor:pointer;transition:border-color .12s,opacity .12s;
+}
+.all-item:hover{border-color:var(--ink-faint)}
+.all-item:active{opacity:.5}
+.all-item .ak{font-family:var(--f-kana);font-size:1.5rem;font-weight:600;line-height:1.15}
+.all-item .ar{font-size:.78rem;color:var(--ink-soft);line-height:1.2}
+
 @media (prefers-reduced-motion:reduce){
   *{transition:none!important;animation:none!important}
 }
@@ -466,6 +481,14 @@ header{display:flex;flex-direction:column;gap:14px}
     </div>
     <ol class="weak-list" id="weak-list"></ol>
     <p class="weak-empty" id="weak-empty" hidden>還沒有不熟的字。翻牌後按「不熟」或往左滑，就會記在這裡。</p>
+  </section>
+
+  <section class="allcards" aria-labelledby="all-title">
+    <div class="weak-head">
+      <h2 id="all-title">全部字卡</h2>
+      <span class="weak-hint" id="all-hint"></span>
+    </div>
+    <div id="all-cards"></div>
   </section>
 
 </div>
@@ -1012,7 +1035,9 @@ header{display:flex;flex-direction:column;gap:14px}
     weakTitle:document.getElementById("weak-title"),
     weakList:document.getElementById("weak-list"),
     weakHint:document.getElementById("weak-hint"),
-    weakEmpty:document.getElementById("weak-empty")
+    weakEmpty:document.getElementById("weak-empty"),
+    allHint:document.getElementById("all-hint"),
+    allCards:document.getElementById("all-cards")
   };
 
   function buildChips(){
@@ -1229,8 +1254,37 @@ header{display:flex;flex-direction:column;gap:14px}
     el.weakList.appendChild(frag);
   }
 
+  // 全部字卡：清音、濁音・半濁音、拗音各一塊。清音／濁音照母音放欄（や ゆ よ、わ を 留空位），
+  // 拗音照順序放前三欄。內容只隨平/片假名改變，所以切換時才重畫。
+  function renderAll(){
+    if(el.allCards.dataset.script === state.script) return;
+    el.allCards.dataset.script = state.script;
+    var total = 0, frag = document.createDocumentFragment();
+    ["seion","dakuon","youon"].forEach(function(set){
+      var h = document.createElement("h3"); h.className = "all-set"; h.textContent = SET_NAME[set];
+      var grid = document.createElement("div"); grid.className = "all-grid";
+      ROWS.filter(function(r){ return r.set === set; }).forEach(function(r, ri){
+        r.cards.forEach(function(c, ci){
+          var b = document.createElement("button");
+          b.type = "button"; b.className = "all-item"; b.dataset.kana = c[0];
+          b.style.gridRow = String(ri + 1);
+          b.style.gridColumn = String(set === "youon" ? ci + 1 : Math.max(1, "aiueo".indexOf(c[1].slice(-1)) + 1));
+          var k = document.createElement("span"); k.className = "ak"; k.textContent = disp(c[0]);
+          var ro = document.createElement("span"); ro.className = "ar"; ro.textContent = c[1];
+          b.appendChild(k); b.appendChild(ro);
+          grid.appendChild(b);
+          total++;
+        });
+      });
+      frag.appendChild(h); frag.appendChild(grid);
+    });
+    el.allHint.textContent = "共 " + total + " 個，點擊字卡可聽發音";
+    el.allCards.innerHTML = "";
+    el.allCards.appendChild(frag);
+  }
+
   function render(){
-    renderChips(); renderPresets(); renderCard(); renderChoices(); renderControls(); renderScript(); renderWeak();
+    renderChips(); renderPresets(); renderCard(); renderChoices(); renderControls(); renderScript(); renderWeak(); renderAll();
   }
 
   /* ---------- 事件 ---------- */
@@ -1347,6 +1401,12 @@ header{display:flex;flex-direction:column;gap:14px}
     state.marks[k].c = state.marks[k].w || 0;
     if(state.weak) state.queue = state.queue.filter(function(c){ return cardKey(c) !== k; });
     save(); scheduleSync(); render();
+  });
+
+  // 全部字卡：點一下唸那個字（就算關了自動發音也唸，因為是自己點的）
+  el.allCards.addEventListener("click", function(e){
+    var b = e.target.closest && e.target.closest(".all-item");
+    if(b) speak(b.dataset.kana, true);
   });
 
   el.wordsBtn.addEventListener("click", function(){
