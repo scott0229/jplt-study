@@ -486,7 +486,6 @@ header{display:flex;flex-direction:column;gap:14px}
   <section class="allcards" aria-labelledby="all-title">
     <div class="weak-head">
       <h2 id="all-title">全部字卡</h2>
-      <span class="weak-hint" id="all-hint"></span>
     </div>
     <div id="all-cards"></div>
   </section>
@@ -1036,7 +1035,6 @@ header{display:flex;flex-direction:column;gap:14px}
     weakList:document.getElementById("weak-list"),
     weakHint:document.getElementById("weak-hint"),
     weakEmpty:document.getElementById("weak-empty"),
-    allHint:document.getElementById("all-hint"),
     allCards:document.getElementById("all-cards")
   };
 
@@ -1259,7 +1257,7 @@ header{display:flex;flex-direction:column;gap:14px}
   function renderAll(){
     if(el.allCards.dataset.script === state.script) return;
     el.allCards.dataset.script = state.script;
-    var total = 0, frag = document.createDocumentFragment();
+    var frag = document.createDocumentFragment();
     ["seion","dakuon","youon"].forEach(function(set){
       var h = document.createElement("h3"); h.className = "all-set"; h.textContent = SET_NAME[set];
       var grid = document.createElement("div"); grid.className = "all-grid";
@@ -1273,12 +1271,10 @@ header{display:flex;flex-direction:column;gap:14px}
           var ro = document.createElement("span"); ro.className = "ar"; ro.textContent = c[1];
           b.appendChild(k); b.appendChild(ro);
           grid.appendChild(b);
-          total++;
         });
       });
       frag.appendChild(h); frag.appendChild(grid);
     });
-    el.allHint.textContent = "共 " + total + " 個，點擊字卡可聽發音";
     el.allCards.innerHTML = "";
     el.allCards.appendChild(frag);
   }
