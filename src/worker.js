@@ -9,6 +9,7 @@
 //
 // 合併規則：每個字的記得(r)、不熟(w)各取較大值，總數也取較大值。
 // 所以送舊資料上來不會讓紀錄變少，電腦和手機各自練習後也能合在一起。
+// c＝從「不熟的字」移除時的 w（網頁只看 w − c），也取較大值、不超過 w，所以移除也能同步。
 
 const SHARED_ID = "shared";
 const KANA_KEY = /^[ぁ-ゖァ-ヶ]{1,3}$/; // 一個假名或拗音（平/片假名）
@@ -75,8 +76,8 @@ function clean(body) {
   for (const k of Object.keys(marks).slice(0, MAX_KEYS)) {
     const m = marks[k];
     if (!KANA_KEY.test(k) || !m || typeof m !== "object") continue;
-    const r = count(m.r), w = count(m.w);
-    if (r || w) out.marks[k] = { r, w };
+    const r = count(m.r), w = count(m.w), c = Math.min(count(m.c), w);
+    if (r || w) out.marks[k] = c ? { r, w, c } : { r, w };
   }
   out.right = count(body.right);
   out.wrong = count(body.wrong);
@@ -89,8 +90,9 @@ function merge(stored, incoming) {
   for (const [k, m] of Object.entries(incoming.marks)) {
     const a = merged.marks[k] || { r: 0, w: 0 };
     const r = Math.max(a.r, m.r), w = Math.max(a.w, m.w);
-    if (r !== a.r || w !== a.w) {
-      merged.marks[k] = { r, w };
+    const c = Math.min(w, Math.max(a.c || 0, m.c || 0));
+    if (r !== a.r || w !== a.w || c !== (a.c || 0)) {
+      merged.marks[k] = c ? { r, w, c } : { r, w };
       changed = true;
     }
   }

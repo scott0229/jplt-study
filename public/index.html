@@ -362,6 +362,11 @@ header{display:flex;flex-direction:column;gap:14px}
 .weak-item .wn{color:var(--shu);font-weight:700}
 .weak-item .wy{color:var(--matcha);font-weight:700}
 .weak-empty{margin:0;font-size:.8rem;color:var(--ink-faint)}
+.weak-hint{font-size:.75rem;color:var(--ink-faint)}
+/* 點一下移除：滑過時外框變深，提示可以點 */
+.weak-item{cursor:pointer;transition:border-color .12s,opacity .12s}
+.weak-item:hover{border-color:var(--ink-faint)}
+.weak-item:active{opacity:.5}
 
 @media (prefers-reduced-motion:reduce){
   *{transition:none!important;animation:none!important}
@@ -457,6 +462,7 @@ header{display:flex;flex-direction:column;gap:14px}
   <section class="weak" aria-labelledby="weak-title">
     <div class="weak-head">
       <h2 id="weak-title">不熟的平假名</h2>
+      <span class="weak-hint" id="weak-hint" hidden>點字卡可從清單移除</span>
     </div>
     <ol class="weak-list" id="weak-list"></ol>
     <p class="weak-empty" id="weak-empty" hidden>還沒有不熟的字。翻牌後按「不熟」或往左滑，就會記在這裡。</p>
@@ -865,13 +871,17 @@ header{display:flex;flex-direction:column;gap:14px}
       var rowOn = state.rows.indexOf(r.id) !== -1;
       r.cards.forEach(function(c){
         var card = {kana:c[0], romaji:c[1], note:c[2]||""};
-        if(state.weak ? mark(cardKey(card)).w > 0 : rowOn) out.push(card);
+        if(state.weak ? weakCount(mark(cardKey(card))) > 0 : rowOn) out.push(card);
       });
     });
     return out;
   }
 
   function mark(kana){ return state.marks[kana] || {r:0,w:0}; }
+
+  /* 「不熟的字」裡點掉的字：不把 w 歸零（同步時兩邊取較大值，歸零會被 D1 的舊數字蓋回來），
+     而是記下當時的 w 到 c。顯示和常忘字只看 w − c，之後再答錯就會重新出現。c 同步時也取較大值。 */
+  function weakCount(m){ return m ? Math.max(0, (m.w || 0) - (m.c || 0)) : 0; }
 
   function shuffle(a){
     for(var i=a.length-1;i>0;i--){
@@ -887,7 +897,7 @@ header{display:flex;flex-direction:column;gap:14px}
     cards.forEach(function(c){
       bag.push(c);
       var m = mark(cardKey(c));
-      if(m.w > m.r) bag.push(c);          // 不熟的字多放一張，會比較常出現
+      if(weakCount(m) > m.r) bag.push(c); // 不熟的字多放一張，會比較常出現
     });
     shuffle(bag);
     if(bag.length > 1 && state.lastKana && bag[0].kana === state.lastKana){
@@ -1001,6 +1011,7 @@ header{display:flex;flex-direction:column;gap:14px}
     prefs:document.getElementById("prefs"),
     weakTitle:document.getElementById("weak-title"),
     weakList:document.getElementById("weak-list"),
+    weakHint:document.getElementById("weak-hint"),
     weakEmpty:document.getElementById("weak-empty")
   };
 
@@ -1187,19 +1198,22 @@ header{display:flex;flex-direction:column;gap:14px}
       r.cards.forEach(function(c){
         var k = disp(c[0]);
         var m = state.marks[k];
-        if(m && m.w > 0) list.push({kana:k, romaji:c[1], w:m.w, r:m.r || 0, i:list.length});
+        if(weakCount(m) > 0) list.push({kana:k, romaji:c[1], w:weakCount(m), r:m.r || 0, i:list.length});
       });
     });
     list.sort(function(a,b){ return (b.w - a.w) || (a.r - b.r) || (a.i - b.i); });
 
     el.weakTitle.textContent = state.script === "kata" ? "不熟的片假名" : "不熟的平假名";
     el.weakEmpty.hidden = list.length > 0;
+    el.weakHint.hidden = !list.length;
     el.weakList.hidden = !list.length;
 
     var frag = document.createDocumentFragment();
     list.forEach(function(it){
       var li = document.createElement("li");
       li.className = "weak-item";
+      li.dataset.kana = it.kana;
+      li.title = "點一下從清單移除";
       var k = document.createElement("span"); k.className = "wk"; k.textContent = it.kana;
       var ro = document.createElement("span"); ro.className = "wr"; ro.textContent = it.romaji;
       var n = document.createElement("span"); n.className = "wn"; n.textContent = "不熟 " + it.w;
@@ -1325,6 +1339,16 @@ header{display:flex;flex-direction:column;gap:14px}
     litTimer = setTimeout(function(){ row.classList.remove("lit"); }, 450);
   });
 
+  // 「不熟的字」：點一下把那個字從清單和常忘字移除（之後再答錯會重新出現）
+  el.weakList.addEventListener("click", function(e){
+    var li = e.target.closest && e.target.closest(".weak-item");
+    var k = li && li.dataset.kana;
+    if(!k || !state.marks[k]) return;
+    state.marks[k].c = state.marks[k].w || 0;
+    if(state.weak) state.queue = state.queue.filter(function(c){ return cardKey(c) !== k; });
+    save(); scheduleSync(); render();
+  });
+
   el.wordsBtn.addEventListener("click", function(){
     state.words = !state.words;
     save(); render();
@@ -1433,7 +1457,11 @@ header{display:flex;flex-direction:column;gap:14px}
       if(!KNOWN[k] || !rm[k] || typeof rm[k] !== "object") return;
       var a = state.marks[k] || {r:0,w:0};
       var r = Math.max(a.r || 0, num(rm[k].r)), w = Math.max(a.w || 0, num(rm[k].w));
-      if(r !== (a.r || 0) || w !== (a.w || 0)){ state.marks[k] = {r:r, w:w}; changed = true; }
+      var c = Math.min(w, Math.max(a.c || 0, num(rm[k].c)));     // 移除時記下的 w，見 weakCount()
+      if(r !== (a.r || 0) || w !== (a.w || 0) || c !== (a.c || 0)){
+        state.marks[k] = c ? {r:r, w:w, c:c} : {r:r, w:w};
+        changed = true;
+      }
     });
     var rr = Math.max(state.right, num(remote && remote.right));
     var rw = Math.max(state.wrong, num(remote && remote.wrong));
