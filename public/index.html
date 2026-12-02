@@ -143,7 +143,7 @@ header{display:flex;flex-direction:column;gap:14px}
   cursor:pointer;touch-action:manipulation;   /* 連按不會被 iPhone 當成雙擊放大 */
   transition:background .12s,color .12s;
 }
-.vol-step:hover{background:var(--ai-wash)}
+@media (hover:hover){.vol-step:hover{background:var(--ai-wash)}}
 .vol-step:disabled{color:var(--ink-faint);background:none;cursor:default}
 .vol-step:focus-visible{outline:2px solid var(--ai);outline-offset:1px}
 .vol-val{min-width:2.8em;text-align:center;color:var(--ink);font-variant-numeric:tabular-nums}
@@ -158,7 +158,7 @@ header{display:flex;flex-direction:column;gap:14px}
   color:var(--ink-soft);cursor:pointer;
   transition:color .12s;
 }
-.gear:hover{color:var(--ink)}
+@media (hover:hover){.gear:hover{color:var(--ink)}}
 .gear:focus-visible{outline:2px solid var(--ai);outline-offset:2px}
 .gear[aria-expanded="true"]{color:var(--ai)}
 /* 第一排下面的分隔線：線上下的間距比其他分隔線稍窄（上 16px、下 14px） */
@@ -176,7 +176,7 @@ header{display:flex;flex-direction:column;gap:14px}
   padding:.3em .7em;border-radius:4px;cursor:pointer;
   transition:border-color .12s,color .12s,background .12s;
 }
-.presets button:hover{border-color:var(--ink-faint);color:var(--ink)}
+@media (hover:hover){.presets button:hover{border-color:var(--ink-faint);color:var(--ink)}}
 .presets button[aria-pressed="true"]{font-weight:700}
 .presets button[data-preset="seion"][aria-pressed="true"]{border-color:var(--ai);background:var(--ai-wash);color:var(--ai)}
 .presets button[data-preset="dakuon"][aria-pressed="true"]{border-color:var(--shu);background:var(--shu-wash);color:var(--shu)}
@@ -199,7 +199,7 @@ header{display:flex;flex-direction:column;gap:14px}
   cursor:pointer;
   transition:border-color .12s,color .12s,background .12s;
 }
-.chip:hover{border-color:var(--ink-faint)}
+@media (hover:hover){.chip:hover{border-color:var(--ink-faint)}}
 .chip[aria-pressed="true"]{
   border-color:var(--ai);
   color:var(--ink);
@@ -306,7 +306,7 @@ header{display:flex;flex-direction:column;gap:14px}
   border:1px solid transparent;
   transition:filter .12s;
 }
-.btn:hover{filter:brightness(1.06)}
+@media (hover:hover){.btn:hover{filter:brightness(1.06)}}
 .btn:focus-visible{outline:2px solid var(--ai);outline-offset:2px}
 .btn-primary{background:var(--ink);color:var(--paper)}
 .btn-wrong{background:var(--shu-wash);border-color:var(--shu);color:var(--shu);font-weight:700}
@@ -325,7 +325,8 @@ header{display:flex;flex-direction:column;gap:14px}
   cursor:pointer;touch-action:manipulation;
   transition:border-color .12s,background .12s,color .12s,opacity .12s;
 }
-.choice:hover{border-color:var(--ink-faint)}
+/* 滑過變色只給有滑鼠的裝置：手機點完後 hover 會黏在手指最後的位置，換題後同位置的新按鈕也會被加框 */
+@media (hover:hover){.choice:hover{border-color:var(--ink-faint)}}
 .choice:focus-visible{outline:2px solid var(--ai);outline-offset:2px}
 .choice[data-state="right"]{border-color:var(--matcha);background:var(--matcha-wash);color:var(--matcha);box-shadow:inset 0 0 0 1px var(--matcha)}
 .choice[data-state="wrong"]{border-color:var(--shu);background:var(--shu-wash);color:var(--shu);box-shadow:inset 0 0 0 1px var(--shu)}
@@ -365,7 +366,7 @@ header{display:flex;flex-direction:column;gap:14px}
 .weak-hint{font-size:.75rem;color:var(--ink-faint)}
 /* 點一下移除：滑過時外框變深，提示可以點 */
 .weak-item{cursor:pointer;transition:border-color .12s,opacity .12s}
-.weak-item:hover{border-color:var(--ink-faint)}
+@media (hover:hover){.weak-item:hover{border-color:var(--ink-faint)}}
 .weak-item:active{opacity:.5}
 
 /* ---- 全部字卡：五十音表，每一行一列、同母音對齊，點一下發音 ---- */
@@ -379,7 +380,7 @@ header{display:flex;flex-direction:column;gap:14px}
   border:1px solid var(--rule);border-radius:5px;background:var(--card);
   cursor:pointer;transition:border-color .12s,opacity .12s;
 }
-.all-item:hover{border-color:var(--ink-faint)}
+@media (hover:hover){.all-item:hover{border-color:var(--ink-faint)}}
 .all-item:active{opacity:.5}
 .all-item .ak{font-family:var(--f-kana);font-size:1.5rem;font-weight:600;line-height:1.15}
 .all-item .ar{font-size:.78rem;color:var(--ink-soft);line-height:1.2}
