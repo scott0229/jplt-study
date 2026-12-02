@@ -2,7 +2,7 @@
 
 日文學習網站。目前有五十音字卡（平假名／片假名、例詞、發音、不熟的字排行），和「聽音」測驗（先發音，從四個字選一個）。
 
-網址：https://scott-jplt-study.com
+網址：https://jplt.scottlee.app
 
 （https://jplt-study.scott-sh-lee.workers.dev 也還能用。熟練度兩邊共用，但設定是分開存的，請固定用正式網址。）
 
