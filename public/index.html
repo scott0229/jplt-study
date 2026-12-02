@@ -1395,6 +1395,7 @@ header{display:flex;flex-direction:column;gap:14px}
     var li = e.target.closest && e.target.closest(".weak-item");
     var k = li && li.dataset.kana;
     if(!k || !state.marks[k]) return;
+    if(!confirm("把「" + k + "」從常忘字移除？")) return;   // 先確認，按「取消」就不動
     state.marks[k].c = state.marks[k].w || 0;
     if(state.weak) state.queue = state.queue.filter(function(c){ return cardKey(c) !== k; });
     save(); scheduleSync(); render();
