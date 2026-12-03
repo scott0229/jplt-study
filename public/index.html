@@ -148,7 +148,7 @@ header{display:flex;flex-direction:column;gap:14px}
 .vol-step:focus-visible{outline:2px solid var(--ai);outline-offset:1px}
 .vol-val{min-width:2.8em;text-align:center;color:var(--ink);font-variant-numeric:tabular-nums}
 .volume[data-off="true"]{opacity:.45}
-/* 重新計數：在 不熟／下一張 那排下方，錯誤次數／總次數 */
+/* 測驗結果：在 不熟／下一張 那排下方，錯誤次數／總次數 */
 #reset-count{margin-top:6px}
 .count-val{color:var(--ink);font-variant-numeric:tabular-nums}
 
@@ -477,7 +477,7 @@ header{display:flex;flex-direction:column;gap:14px}
       <button class="btn btn-primary" id="btn-reveal">下一張</button>
     </div>
     <button class="soundbtn" id="reset-count" type="button" title="答錯次數／總作答次數，點一下可歸零">
-      重新計數 <span class="count-val" id="count-val">0/0</span>
+      測驗結果 <span class="count-val" id="count-val">0/0</span>
     </button>
     <div class="answer" id="answer"></div>
   </section>
@@ -699,7 +699,7 @@ header{display:flex;flex-direction:column;gap:14px}
     rows:ROWS.filter(function(r){return r.set==="seion";}).map(function(r){return r.id;}),
     marks:{},                                    // kana -> {r:n,w:n}
     right:0, wrong:0, streak:0,
-    rightBase:0, wrongBase:0,                    // 按「重新計數」當下的 right／wrong；畫面顯示的是之後多出來的次數
+    rightBase:0, wrongBase:0,                    // 把「測驗結果」歸零當下的 right／wrong；畫面顯示的是之後多出來的次數
     seen:0,
     queue:[], current:null, revealed:false, lastKana:null
   };
@@ -1414,10 +1414,10 @@ header{display:flex;flex-direction:column;gap:14px}
     save(); scheduleSync(); render();
   });
 
-  // 重新計數：先確認。不直接把 right／wrong 歸零（同步取較大值會被蓋回去），而是記下現在的數字當起點
+  // 測驗結果：點一下先確認再歸零。不直接把 right／wrong 歸零（同步取較大值會被蓋回去），而是記下現在的數字當起點
   el.resetCount.addEventListener("click", function(){
     var w = state.wrong - state.wrongBase, n = state.right - state.rightBase + w;
-    if(!confirm("要重新計數嗎？目前答錯 " + w + " 次／共 " + n + " 次，會歸零重算。")) return;
+    if(!confirm("要把測驗結果歸零嗎？目前答錯 " + w + " 次／共 " + n + " 次。")) return;
     state.rightBase = state.right;
     state.wrongBase = state.wrong;
     save(); scheduleSync(); render();
@@ -1546,7 +1546,7 @@ header{display:flex;flex-direction:column;gap:14px}
     var rr = Math.max(state.right, num(remote && remote.right));
     var rw = Math.max(state.wrong, num(remote && remote.wrong));
     if(rr !== state.right || rw !== state.wrong){ state.right = rr; state.wrong = rw; changed = true; }
-    // 重新計數的起點也取較大值，所以在一台按了，另一台同步後也會歸零
+    // 測驗結果歸零的起點也取較大值，所以在一台按了，另一台同步後也會歸零
     var br = Math.min(state.right, Math.max(state.rightBase, num(remote && remote.rightBase)));
     var bw = Math.min(state.wrong, Math.max(state.wrongBase, num(remote && remote.wrongBase)));
     if(br !== state.rightBase || bw !== state.wrongBase){ state.rightBase = br; state.wrongBase = bw; changed = true; }

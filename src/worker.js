@@ -10,7 +10,7 @@
 // 合併規則：每個字的記得(r)、不熟(w)各取較大值，總數也取較大值。
 // 所以送舊資料上來不會讓紀錄變少，電腦和手機各自練習後也能合在一起。
 // c＝從「不熟的字」移除時的 w（網頁只看 w − c），也取較大值、不超過 w，所以移除也能同步。
-// rightBase／wrongBase＝按「重新計數」當下的 right／wrong（網頁顯示 wrong − wrongBase ／ 總數），
+// rightBase／wrongBase＝把「測驗結果」歸零當下的 right／wrong（網頁顯示 wrong − wrongBase ／ 總數），
 // 同樣取較大值、不超過 right／wrong，所以歸零也能同步。
 
 const SHARED_ID = "shared";
