@@ -220,7 +220,7 @@ header{display:flex;flex-direction:column;gap:14px}
   position:relative;
   width:100%;
   max-width:300px;
-  aspect-ratio:1;
+  aspect-ratio:15/14;                 /* 比正方形矮一點（300 寬 → 280 高） */
   max-height:46vh;
   background:var(--card);
   border:1px solid var(--rule-strong);
@@ -351,27 +351,26 @@ header{display:flex;flex-direction:column;gap:14px}
 .weak{display:flex;flex-direction:column;gap:10px;padding-top:18px;border-top:1px solid var(--rule)}
 .weak-head{display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap}
 .weak-head h2{margin:0;font-size:.95rem;font-weight:700;color:var(--ink);letter-spacing:.02em}
-/* 格子依內容寬度排列、不撐滿整排，字的大小不變 */
-.weak-list{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+/* 一列一個字：名次、假名＋羅馬字，最右邊 ✗ 不熟＋✓ 記得 */
+.weak-list{list-style:none;margin:0;padding:0;max-width:26rem}
 .weak-item{
-  display:flex;flex-direction:column;align-items:center;gap:5px;min-width:5.6rem;
-  padding:.3em .55em .35em;
-  border:1px solid var(--rule);border-radius:5px;background:var(--card);
+  display:flex;align-items:center;gap:.7em;
+  padding:.25em .3em;border-bottom:1px solid var(--rule);
 }
-/* 兩行：第一行 假名＋羅馬字，第二行 不熟＋記得 */
-.weak-top{display:flex;align-items:baseline;justify-content:center;gap:.35em;flex-wrap:wrap}
-.weak-stats{display:flex;justify-content:center;gap:.7em}
-.weak-item .wk{font-family:var(--f-kana);font-size:1.7rem;font-weight:600;line-height:1.15;color:var(--ink)}
-.weak-item .wr{font-size:1.05rem;font-weight:500;color:var(--ink-soft);line-height:1.3}
+.weak-top{display:flex;align-items:baseline;gap:.6em;flex:1;min-width:0}
+.weak-stats{display:flex;gap:.9em;flex:none}
+.weak-item .wi{font-size:.72rem;color:var(--ink-faint);font-variant-numeric:tabular-nums;min-width:1.6em;text-align:right;flex:none}
+.weak-item .wk{font-family:var(--f-kana);font-size:1.5rem;font-weight:600;line-height:1.25;color:var(--ink);min-width:2em}
+.weak-item .wr{font-size:.95rem;font-weight:500;color:var(--ink-soft)}
 .weak-item .wn,
-.weak-item .wy{font-size:.72rem;line-height:1.35;font-variant-numeric:tabular-nums;white-space:nowrap}
+.weak-item .wy{font-size:.8rem;font-variant-numeric:tabular-nums;white-space:nowrap;min-width:2.8em}
 .weak-item .wn{color:var(--shu);font-weight:700}
 .weak-item .wy{color:var(--matcha);font-weight:700}
 .weak-empty{margin:0;font-size:.8rem;color:var(--ink-faint)}
 .weak-hint{font-size:.75rem;color:var(--ink-faint)}
-/* 點一下移除：滑過時外框變深，提示可以點 */
-.weak-item{cursor:pointer;transition:border-color .12s,opacity .12s}
-@media (hover:hover){.weak-item:hover{border-color:var(--ink-faint)}}
+/* 點一下移除：滑過時底色變深，提示可以點 */
+.weak-item{cursor:pointer;transition:background .12s,opacity .12s}
+@media (hover:hover){.weak-item:hover{background:var(--card)}}
 .weak-item:active{opacity:.5}
 
 /* ---- 全部字卡：五十音表，每一行一列、同母音對齊，點一下發音 ---- */
@@ -495,7 +494,7 @@ header{display:flex;flex-direction:column;gap:14px}
   <section class="weak" aria-labelledby="weak-title">
     <div class="weak-head">
       <h2 id="weak-title">常忘字</h2>
-      <span class="weak-hint" id="weak-hint" hidden>點擊字卡可從清單移除</span>
+      <span class="weak-hint" id="weak-hint" hidden>點一下可從清單移除</span>
     </div>
     <ol class="weak-list" id="weak-list"></ol>
     <p class="weak-empty" id="weak-empty" hidden>還沒有不熟的字。翻牌後按「不熟」或往左滑，就會記在這裡。</p>
@@ -1258,20 +1257,21 @@ header{display:flex;flex-direction:column;gap:14px}
     el.weakList.hidden = !list.length;
 
     var frag = document.createDocumentFragment();
-    list.forEach(function(it){
+    list.forEach(function(it, i){
       var li = document.createElement("li");
       li.className = "weak-item";
       li.dataset.kana = it.kana;
       li.title = "點一下從清單移除";
+      var no = document.createElement("span"); no.className = "wi"; no.textContent = i + 1;
       var k = document.createElement("span"); k.className = "wk"; k.textContent = it.kana;
       var ro = document.createElement("span"); ro.className = "wr"; ro.textContent = it.romaji;
-      var n = document.createElement("span"); n.className = "wn"; n.textContent = "不熟 " + it.w;
-      var y = document.createElement("span"); y.className = "wy"; y.textContent = "記得 " + it.r;
+      var n = document.createElement("span"); n.className = "wn"; n.textContent = "✗︎ " + it.w;   // ✗ 不熟次數
+      var y = document.createElement("span"); y.className = "wy"; y.textContent = "✓︎ " + it.r;   // ✓ 記得次數
       var top = document.createElement("div"); top.className = "weak-top";
       top.appendChild(k); top.appendChild(ro);
       var stats = document.createElement("div"); stats.className = "weak-stats";
       stats.appendChild(n); stats.appendChild(y);
-      li.appendChild(top); li.appendChild(stats);
+      li.appendChild(no); li.appendChild(top); li.appendChild(stats);
       frag.appendChild(li);
     });
     el.weakList.innerHTML = "";
