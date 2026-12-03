@@ -10,6 +10,8 @@
 // 合併規則：每個字的記得(r)、不熟(w)各取較大值，總數也取較大值。
 // 所以送舊資料上來不會讓紀錄變少，電腦和手機各自練習後也能合在一起。
 // c＝從「不熟的字」移除時的 w（網頁只看 w − c），也取較大值、不超過 w，所以移除也能同步。
+// rightBase／wrongBase＝按「重新計數」當下的 right／wrong（網頁顯示 wrong − wrongBase ／ 總數），
+// 同樣取較大值、不超過 right／wrong，所以歸零也能同步。
 
 const SHARED_ID = "shared";
 const KANA_KEY = /^[ぁ-ゖァ-ヶ]{1,3}$/; // 一個假名或拗音（平/片假名）
@@ -60,7 +62,7 @@ async function progress(request, env, url) {
 }
 
 function empty() {
-  return { marks: {}, right: 0, wrong: 0 };
+  return { marks: {}, right: 0, wrong: 0, rightBase: 0, wrongBase: 0 };
 }
 
 function count(x) {
@@ -81,11 +83,16 @@ function clean(body) {
   }
   out.right = count(body.right);
   out.wrong = count(body.wrong);
+  out.rightBase = Math.min(count(body.rightBase), out.right);
+  out.wrongBase = Math.min(count(body.wrongBase), out.wrong);
   return out;
 }
 
 function merge(stored, incoming) {
-  const merged = { marks: { ...stored.marks }, right: stored.right, wrong: stored.wrong };
+  const merged = {
+    marks: { ...stored.marks },
+    right: stored.right, wrong: stored.wrong, rightBase: stored.rightBase, wrongBase: stored.wrongBase,
+  };
   let changed = false;
   for (const [k, m] of Object.entries(incoming.marks)) {
     const a = merged.marks[k] || { r: 0, w: 0 };
@@ -98,6 +105,9 @@ function merge(stored, incoming) {
   }
   if (incoming.right > merged.right) { merged.right = incoming.right; changed = true; }
   if (incoming.wrong > merged.wrong) { merged.wrong = incoming.wrong; changed = true; }
+  const rb = Math.min(merged.right, Math.max(merged.rightBase, incoming.rightBase));
+  const wb = Math.min(merged.wrong, Math.max(merged.wrongBase, incoming.wrongBase));
+  if (rb !== merged.rightBase || wb !== merged.wrongBase) { merged.rightBase = rb; merged.wrongBase = wb; changed = true; }
   return { merged, changed };
 }
 

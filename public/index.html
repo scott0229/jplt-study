@@ -148,6 +148,8 @@ header{display:flex;flex-direction:column;gap:14px}
 .vol-step:focus-visible{outline:2px solid var(--ai);outline-offset:1px}
 .vol-val{min-width:2.8em;text-align:center;color:var(--ink);font-variant-numeric:tabular-nums}
 .volume[data-off="true"]{opacity:.45}
+/* 重新計數：錯誤次數／總次數 */
+.count-val{color:var(--ink);font-variant-numeric:tabular-nums}
 
 /* ---- row filters ---- */
 /* 設定按鈕（三個直立的點）：第一排最右邊，只有圖示沒有外框；展開時圖示變藍色 */
@@ -433,6 +435,9 @@ header{display:flex;flex-direction:column;gap:14px}
         <span class="vol-val" id="vol-val" aria-live="polite">100%</span>
         <button class="vol-step" id="vol-up" type="button" aria-label="音量調大">+</button>
       </div>
+      <button class="soundbtn" id="reset-count" type="button" title="答錯次數／總作答次數，點一下可歸零">
+        重新計數 <span class="count-val" id="count-val">0/0</span>
+      </button>
     </div>
   </header>
 
@@ -693,6 +698,7 @@ header{display:flex;flex-direction:column;gap:14px}
     rows:ROWS.filter(function(r){return r.set==="seion";}).map(function(r){return r.id;}),
     marks:{},                                    // kana -> {r:n,w:n}
     right:0, wrong:0, streak:0,
+    rightBase:0, wrongBase:0,                    // 按「重新計數」當下的 right／wrong；畫面顯示的是之後多出來的次數
     seen:0,
     queue:[], current:null, revealed:false, lastKana:null
   };
@@ -713,6 +719,8 @@ header{display:flex;flex-direction:column;gap:14px}
         if(d.marks && typeof d.marks === "object") state.marks = d.marks;
         if(typeof d.right === "number") state.right = d.right;
         if(typeof d.wrong === "number") state.wrong = d.wrong;
+        if(typeof d.rightBase === "number") state.rightBase = Math.min(d.rightBase, state.right);
+        if(typeof d.wrongBase === "number") state.wrongBase = Math.min(d.wrongBase, state.wrong);
       }
     }catch(e){ /* 無痕視窗或封鎖 storage：照常運作 */ }
   }
@@ -721,7 +729,7 @@ header{display:flex;flex-direction:column;gap:14px}
       localStorage.setItem(KEY, JSON.stringify({
         script:state.script, mode:state.mode, sound:state.sound, words:state.words, volume:state.volume, weak:state.weak,
         rows:state.rows, marks:state.marks,
-        right:state.right, wrong:state.wrong
+        right:state.right, wrong:state.wrong, rightBase:state.rightBase, wrongBase:state.wrongBase
       }));
     }catch(e){}
   }
@@ -1037,7 +1045,9 @@ header{display:flex;flex-direction:column;gap:14px}
     weakList:document.getElementById("weak-list"),
     weakHint:document.getElementById("weak-hint"),
     weakEmpty:document.getElementById("weak-empty"),
-    allCards:document.getElementById("all-cards")
+    allCards:document.getElementById("all-cards"),
+    resetCount:document.getElementById("reset-count"),
+    countVal:document.getElementById("count-val")
   };
 
   function buildChips(){
@@ -1214,6 +1224,7 @@ header{display:flex;flex-direction:column;gap:14px}
     el.volUp.disabled = volPct >= 100;
     el.volumeWrap.dataset.off = state.sound ? "false" : "true";
     el.wordsBtn.setAttribute("aria-pressed", state.words ? "true" : "false");
+    el.countVal.textContent = (state.wrong - state.wrongBase) + "/" + (state.right - state.rightBase + state.wrong - state.wrongBase);
   }
 
   // 只列目前平/片假名的紀錄（兩者分開計），不熟次數多的排前面；同次數時記得少的排前面
@@ -1402,6 +1413,15 @@ header{display:flex;flex-direction:column;gap:14px}
     save(); scheduleSync(); render();
   });
 
+  // 重新計數：先確認。不直接把 right／wrong 歸零（同步取較大值會被蓋回去），而是記下現在的數字當起點
+  el.resetCount.addEventListener("click", function(){
+    var w = state.wrong - state.wrongBase, n = state.right - state.rightBase + w;
+    if(!confirm("要重新計數嗎？目前答錯 " + w + " 次／共 " + n + " 次，會歸零重算。")) return;
+    state.rightBase = state.right;
+    state.wrongBase = state.wrong;
+    save(); scheduleSync(); render();
+  });
+
   // 全部字卡：點一下唸那個字（就算關了自動發音也唸，因為是自己點的）
   el.allCards.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest(".all-item");
@@ -1525,6 +1545,10 @@ header{display:flex;flex-direction:column;gap:14px}
     var rr = Math.max(state.right, num(remote && remote.right));
     var rw = Math.max(state.wrong, num(remote && remote.wrong));
     if(rr !== state.right || rw !== state.wrong){ state.right = rr; state.wrong = rw; changed = true; }
+    // 重新計數的起點也取較大值，所以在一台按了，另一台同步後也會歸零
+    var br = Math.min(state.right, Math.max(state.rightBase, num(remote && remote.rightBase)));
+    var bw = Math.min(state.wrong, Math.max(state.wrongBase, num(remote && remote.wrongBase)));
+    if(br !== state.rightBase || bw !== state.wrongBase){ state.rightBase = br; state.wrongBase = bw; changed = true; }
     return changed;
   }
 
@@ -1538,7 +1562,7 @@ header{display:flex;flex-direction:column;gap:14px}
     fetch("/api/progress", {
       method:"POST",
       headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({marks:state.marks, right:state.right, wrong:state.wrong})
+      body:JSON.stringify({marks:state.marks, right:state.right, wrong:state.wrong, rightBase:state.rightBase, wrongBase:state.wrongBase})
     }).then(function(res){
       return res.ok ? res.json() : null;
     }).then(function(data){
