@@ -148,9 +148,11 @@ header{display:flex;flex-direction:column;gap:14px}
 .vol-step:focus-visible{outline:2px solid var(--ai);outline-offset:1px}
 .vol-val{min-width:2.8em;text-align:center;color:var(--ink);font-variant-numeric:tabular-nums}
 .volume[data-off="true"]{opacity:.45}
-/* 測驗結果：在 不熟／下一張 那排下方，錯誤次數／總次數 */
+/* 測驗結果：在 不熟／下一張 那排下方，✗ 答錯 / ✓ 答對 */
 #reset-count{margin-top:6px}
 .count-val{color:var(--ink);font-variant-numeric:tabular-nums}
+.count-x{color:var(--shu);font-weight:700}
+.count-v{color:var(--matcha);font-weight:700}
 
 /* ---- row filters ---- */
 /* 設定按鈕（三個直立的點）：第一排最右邊，只有圖示沒有外框；展開時圖示變藍色 */
@@ -482,8 +484,10 @@ header{display:flex;flex-direction:column;gap:14px}
     <div class="controls" id="controls">
       <button class="btn btn-primary" id="btn-reveal">下一張</button>
     </div>
-    <button class="soundbtn" id="reset-count" type="button" title="答錯次數／總作答次數，點一下可歸零">
-      測驗結果 <span class="count-val" id="count-val">0/0</span>
+    <button class="soundbtn" id="reset-count" type="button" title="答錯次數／答對次數，點一下可歸零">
+      <span class="count-x">&#x2717;&#xFE0E;</span><span class="count-val" id="count-wrong">0</span>
+      /
+      <span class="count-v">&#x2713;&#xFE0E;</span><span class="count-val" id="count-right">0</span>
     </button>
     <div class="answer" id="answer"></div>
   </section>
@@ -1054,7 +1058,8 @@ header{display:flex;flex-direction:column;gap:14px}
     weakEmpty:document.getElementById("weak-empty"),
     allCards:document.getElementById("all-cards"),
     resetCount:document.getElementById("reset-count"),
-    countVal:document.getElementById("count-val")
+    countWrong:document.getElementById("count-wrong"),
+    countRight:document.getElementById("count-right")
   };
 
   function buildChips(){
@@ -1231,7 +1236,8 @@ header{display:flex;flex-direction:column;gap:14px}
     el.volUp.disabled = volPct >= 100;
     el.volumeWrap.dataset.off = state.sound ? "false" : "true";
     el.wordsBtn.setAttribute("aria-pressed", state.words ? "true" : "false");
-    el.countVal.textContent = (state.wrong - state.wrongBase) + "/" + (state.right - state.rightBase + state.wrong - state.wrongBase);
+    el.countWrong.textContent = state.wrong - state.wrongBase;
+    el.countRight.textContent = state.right - state.rightBase;
   }
 
   // 只列目前平/片假名的紀錄（兩者分開計），不熟次數多的排前面；同次數時記得少的排前面
@@ -1423,7 +1429,7 @@ header{display:flex;flex-direction:column;gap:14px}
   // 測驗結果：點一下先確認再歸零。不直接把 right／wrong 歸零（同步取較大值會被蓋回去），而是記下現在的數字當起點
   el.resetCount.addEventListener("click", function(){
     var w = state.wrong - state.wrongBase, n = state.right - state.rightBase + w;
-    if(!confirm("要把測驗結果歸零嗎？目前答錯 " + w + " 次／共 " + n + " 次。")) return;
+    if(!confirm("要把測驗結果歸零嗎？目前答錯 " + w + " 次、答對 " + (n - w) + " 次。")) return;
     state.rightBase = state.right;
     state.wrongBase = state.wrong;
     save(); scheduleSync(); render();
