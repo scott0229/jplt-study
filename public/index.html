@@ -151,6 +151,11 @@ header{display:flex;flex-direction:column;gap:14px}
 /* 測驗結果：在 不熟／下一張 那排下方，錯誤次數／總次數 */
 #reset-count{margin-top:6px}
 .count-val{color:var(--ink);font-variant-numeric:tabular-nums}
+/* 手機（觸控螢幕）：同樣 12.8px 在手機上實際尺寸比電腦螢幕小很多，iPhone 畫字又比 Windows 細，
+   所以這幾種小按鈕在手機上放大、加粗。電腦不變。 */
+@media (hover:none) and (pointer:coarse){
+  .seg button,.soundbtn,.volume{font-size:.92rem;font-weight:500}
+}
 
 /* ---- row filters ---- */
 /* 設定按鈕（三個直立的點）：第一排最右邊，只有圖示沒有外框；展開時圖示變藍色 */
