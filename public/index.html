@@ -151,11 +151,6 @@ header{display:flex;flex-direction:column;gap:14px}
 /* 測驗結果：在 不熟／下一張 那排下方，錯誤次數／總次數 */
 #reset-count{margin-top:6px}
 .count-val{color:var(--ink);font-variant-numeric:tabular-nums}
-/* 手機（觸控螢幕）：同樣 12.8px 在手機上實際尺寸比電腦螢幕小很多，iPhone 畫字又比 Windows 細，
-   所以這幾種小按鈕在手機上放大、加粗。電腦不變。 */
-@media (hover:none) and (pointer:coarse){
-  .seg button,.soundbtn,.volume{font-size:.85rem;font-weight:500}
-}
 
 /* ---- row filters ---- */
 /* 設定按鈕（三個直立的點）：第一排最右邊，只有圖示沒有外框；展開時圖示變藍色 */
@@ -392,6 +387,12 @@ header{display:flex;flex-direction:column;gap:14px}
 .all-item:active{opacity:.5}
 .all-item .ak{font-family:var(--f-kana);font-size:1.5rem;font-weight:600;line-height:1.15}
 .all-item .ar{font-size:.78rem;color:var(--ink-soft);line-height:1.2}
+
+/* 手機（觸控螢幕）：同樣 12.8px 在手機上實際尺寸比電腦螢幕小很多，iPhone 畫字又比 Windows 細，
+   所以這幾種小按鈕在手機上放大、加粗。電腦不變。放在最後，才蓋得過上面各自的設定。 */
+@media (hover:none) and (pointer:coarse){
+  .seg button,.soundbtn,.volume,.presets button{font-size:.85rem;font-weight:500}
+}
 
 @media (prefers-reduced-motion:reduce){
   *{transition:none!important;animation:none!important}
