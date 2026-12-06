@@ -173,7 +173,7 @@ header{display:flex;flex-direction:column;gap:14px}
   display:flex;align-items:center;gap:10px;flex-wrap:wrap;
 }
 .presets{display:flex;gap:6px;flex-wrap:wrap}
-.presets button{
+.presets button,.weakchip{
   appearance:none;
   border:1px solid var(--rule-strong);
   background:var(--card);
@@ -182,13 +182,16 @@ header{display:flex;flex-direction:column;gap:14px}
   padding:.3em .7em;border-radius:4px;cursor:pointer;
   transition:border-color .12s,color .12s,background .12s;
 }
-@media (hover:hover){.presets button:hover{border-color:var(--ink-faint);color:var(--ink)}}
-.presets button[aria-pressed="true"]{font-weight:700}
+@media (hover:hover){.presets button:hover,.weakchip:hover{border-color:var(--ink-faint);color:var(--ink)}}
+.presets button[aria-pressed="true"],.weakchip[aria-pressed="true"]{font-weight:700}
 .presets button[data-preset="seion"][aria-pressed="true"]{border-color:var(--ai);background:var(--ai-wash);color:var(--ai)}
 .presets button[data-preset="dakuon"][aria-pressed="true"]{border-color:var(--shu);background:var(--shu-wash);color:var(--shu)}
 .presets button[data-preset="youon"][aria-pressed="true"]{border-color:var(--matcha);background:var(--matcha-wash);color:var(--matcha)}
 .presets button[data-preset="all"][aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:var(--paper)}
-.presets button[data-preset="weak"][aria-pressed="true"]{border-color:var(--shu);background:var(--shu-wash);color:var(--shu)}
+/* 加強練習：在下面清單的標題列最右邊（跟 eng-study 一樣），只練清單裡的字，再點一次回到選行 */
+.weak-head .weakchip{margin-left:auto;align-self:center}
+.weakchip[aria-pressed="true"]{border-color:var(--shu);background:var(--shu-wash);color:var(--shu)}
+.weakchip .cnt{margin-left:.4em;font-variant-numeric:tabular-nums}
 
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{
@@ -394,7 +397,7 @@ header{display:flex;flex-direction:column;gap:14px}
 /* 手機（觸控螢幕）：同樣 12.8px 在手機上實際尺寸比電腦螢幕小很多，iPhone 畫字又比 Windows 細，
    所以這幾種小按鈕在手機上放大、加粗。電腦不變。放在最後，才蓋得過上面各自的設定。 */
 @media (hover:none) and (pointer:coarse){
-  .seg button,.soundbtn,.volume,.presets button{font-size:.85rem;font-weight:500}
+  .seg button,.soundbtn,.volume,.presets button,.weakchip{font-size:.85rem;font-weight:500}
 }
 
 @media (prefers-reduced-motion:reduce){
@@ -455,7 +458,6 @@ header{display:flex;flex-direction:column;gap:14px}
         <button data-preset="dakuon">濁音・半濁音</button>
         <button data-preset="youon">拗音</button>
         <button data-preset="all">全部</button>
-        <button data-preset="weak" title="只練下面「常忘字」清單裡的字">常忘字</button>
       </div>
     </div>
     <div class="chips" id="chips"></div>
@@ -496,8 +498,9 @@ header{display:flex;flex-direction:column;gap:14px}
 
   <section class="weak" aria-labelledby="weak-title">
     <div class="weak-head">
-      <h2 id="weak-title">常忘字</h2>
+      <h2 id="weak-title">加強練習</h2>
       <span class="weak-hint" id="weak-hint" hidden>點一下可從清單移除</span>
+      <button class="weakchip" id="weak-toggle" type="button" aria-pressed="false" title="只練這個清單裡的字，再點一次回到選行">加強練習<span class="cnt" id="weak-cnt">0</span></button>
     </div>
     <ol class="weak-list" id="weak-list"></ol>
     <p class="weak-empty" id="weak-empty" hidden>還沒有不熟的字。翻牌後按「不熟」或往左滑，就會記在這裡。</p>
@@ -707,7 +710,7 @@ header{display:flex;flex-direction:column;gap:14px}
     choices:[], picked:null,                     // 聽音：這題的四個選項、選了哪個字
     sound:true, words:true,
     volume:1,                                    // 0–1，發音音量
-    weak:false,                                  // true＝常忘字：只練不熟過的字，不看選了哪些行
+    weak:false,                                  // true＝加強練習：只練不熟過的字，不看選了哪些行
     rows:ROWS.filter(function(r){return r.set==="seion";}).map(function(r){return r.id;}),
     marks:{},                                    // kana -> {r:n,w:n}
     right:0, wrong:0, streak:0,
@@ -909,7 +912,7 @@ header{display:flex;flex-direction:column;gap:14px}
   }
 
   /* ---------- 牌堆 ---------- */
-  // 常忘字模式：所有行裡按過「不熟」的字（跟下面「不熟的字」排行同一批）；一般模式：選了的行
+  // 加強練習模式：所有行裡按過「不熟」的字（跟下面「不熟的字」排行同一批）；一般模式：選了的行
   function activeCards(){
     var out = [];
     ROWS.forEach(function(r){
@@ -925,7 +928,7 @@ header{display:flex;flex-direction:column;gap:14px}
   function mark(kana){ return state.marks[kana] || {r:0,w:0}; }
 
   /* 「不熟的字」裡點掉的字：不把 w 歸零（同步時兩邊取較大值，歸零會被 D1 的舊數字蓋回來），
-     而是記下當時的 w 到 c。顯示和常忘字只看 w − c，之後再答錯就會重新出現。c 同步時也取較大值。 */
+     而是記下當時的 w 到 c。顯示和加強練習只看 w − c，之後再答錯就會重新出現。c 同步時也取較大值。 */
   function weakCount(m){ return m ? Math.max(0, (m.w || 0) - (m.c || 0)) : 0; }
 
   function shuffle(a){
@@ -1055,6 +1058,8 @@ header{display:flex;flex-direction:column;gap:14px}
     gear:document.getElementById("gear"),
     prefs:document.getElementById("prefs"),
     weakTitle:document.getElementById("weak-title"),
+    weakToggle:document.getElementById("weak-toggle"),
+    weakCnt:document.getElementById("weak-cnt"),
     weakList:document.getElementById("weak-list"),
     weakHint:document.getElementById("weak-hint"),
     weakEmpty:document.getElementById("weak-empty"),
@@ -1075,7 +1080,7 @@ header{display:flex;flex-direction:column;gap:14px}
       b.dataset.row = r.id;
       b.dataset.set = r.set;
       b.addEventListener("click", function(){
-        if(state.weak){ state.weak = false; state.rows = []; }   // 從常忘字切回選行：從這一行開始
+        if(state.weak){ state.weak = false; state.rows = []; }   // 從加強練習切回選行：從這一行開始
         var i = state.rows.indexOf(r.id);
         if(i === -1) state.rows.push(r.id);
         else state.rows.splice(i,1);                  // 可以全部取消；沒選任何行時字卡會提示先選行
@@ -1102,14 +1107,11 @@ header{display:flex;flex-direction:column;gap:14px}
 
   function renderPresets(){
     Array.prototype.forEach.call(document.querySelectorAll(".presets button"), function(b){
-      if(b.dataset.preset === "weak"){
-        b.setAttribute("aria-pressed", state.weak ? "true" : "false");
-        return;
-      }
       var want = presetRows(b.dataset.preset);
       var same = !state.weak && want.length === state.rows.length && want.every(function(id){ return state.rows.indexOf(id) !== -1; });
       b.setAttribute("aria-pressed", same ? "true" : "false");
     });
+    el.weakToggle.setAttribute("aria-pressed", state.weak ? "true" : "false");
   }
 
   function renderCard(){
@@ -1127,7 +1129,7 @@ header{display:flex;flex-direction:column;gap:14px}
       el.cardanswer.hidden = true;
       el.cardwords.hidden = true;
       el.answer.innerHTML = state.weak
-        ? '<div class="placeholder">還沒有常忘字。練習時按「不熟」的字會加進來</div>'
+        ? '<div class="placeholder">加強練習清單是空的。練習時按「不熟」的字會加進來</div>'
         : '<div class="placeholder">點上面的行，選要練習的字</div>';
       return;
     }
@@ -1259,7 +1261,8 @@ header{display:flex;flex-direction:column;gap:14px}
     });
     list.sort(function(a,b){ return (b.w - a.w) || (a.r - b.r) || (a.i - b.i); });
 
-    el.weakTitle.textContent = "常忘字";
+    el.weakTitle.textContent = "加強練習";
+    el.weakCnt.textContent = list.length;
     el.weakEmpty.hidden = list.length > 0;
     el.weakHint.hidden = !list.length;
     el.weakList.hidden = !list.length;
@@ -1423,12 +1426,12 @@ header{display:flex;flex-direction:column;gap:14px}
     litTimer = setTimeout(function(){ row.classList.remove("lit"); }, 450);
   });
 
-  // 「不熟的字」：點一下把那個字從清單和常忘字移除（之後再答錯會重新出現）
+  // 「不熟的字」：點一下把那個字從清單和加強練習移除（之後再答錯會重新出現）
   el.weakList.addEventListener("click", function(e){
     var li = e.target.closest && e.target.closest(".weak-item");
     var k = li && li.dataset.kana;
     if(!k || !state.marks[k]) return;
-    if(!confirm("把「" + k + "」從常忘字移除？")) return;   // 先確認，按「取消」就不動
+    if(!confirm("把「" + k + "」從加強練習移除？")) return;   // 先確認，按「取消」就不動
     state.marks[k].c = state.marks[k].w || 0;
     if(state.weak) state.queue = state.queue.filter(function(c){ return cardKey(c) !== k; });
     save(); scheduleSync(); render();
@@ -1479,7 +1482,7 @@ header{display:flex;flex-direction:column;gap:14px}
   el.volDown.addEventListener("click", function(){ stepVolume(-10); });
   el.volUp.addEventListener("click", function(){ stepVolume(10); });
 
-  // 平/片假名的熟練度分開記，常忘字模式切換時要重新發牌
+  // 平/片假名的熟練度分開記，加強練習模式切換時要重新發牌
   function setScript(s){
     state.script = s; state.revealed = false; save();
     if(state.weak){ refill(); nextCard(); } else render();
@@ -1499,15 +1502,17 @@ header{display:flex;flex-direction:column;gap:14px}
     b.addEventListener("click", function(){
       // 已經選著這一組時再點一次＝全部取消，方便重新挑行
       var on = b.getAttribute("aria-pressed") === "true";
-      if(b.dataset.preset === "weak"){
-        state.weak = !on;
-        state.rows = [];
-      }else{
-        state.weak = false;
-        state.rows = on ? [] : presetRows(b.dataset.preset);
-      }
+      state.weak = false;
+      state.rows = on ? [] : presetRows(b.dataset.preset);
       save(); refill(); nextCard();
     });
+  });
+
+  // 加強練習（清單標題列右邊）：只練清單裡的字；再點一次回到選行（沒有選行，點上面的行重新挑）
+  el.weakToggle.addEventListener("click", function(){
+    state.weak = !state.weak;
+    state.rows = [];
+    save(); refill(); nextCard();
   });
 
   document.addEventListener("keydown", function(e){
@@ -1589,7 +1594,7 @@ header{display:flex;flex-direction:column;gap:14px}
     }).then(function(data){
       if(data && mergeRemote(data)){
         save();
-        // 常忘字模式原本沒牌、同步後有了：直接發牌
+        // 加強練習模式原本沒牌、同步後有了：直接發牌
         if(state.weak && !state.current){ refill(); nextCard(); } else render();
       }
     }).catch(function(){ /* 連不上：紀錄先留在這台，下次再合併 */ }).then(function(){
