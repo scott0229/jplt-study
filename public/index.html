@@ -273,8 +273,19 @@ header{display:flex;flex-direction:column;gap:14px}
 .card:focus-visible{outline:2px solid var(--ai);outline-offset:3px}
 .guide-v{position:absolute;left:50%;top:9%;bottom:9%;border-left:1px dashed var(--rule);pointer-events:none}
 .guide-h{position:absolute;top:50%;left:9%;right:9%;border-top:1px dashed var(--rule);pointer-events:none}
+/* 左上角的愛心（跟 eng-study 一樣）：空心＝不在加強練習，實心＝在加強練習；點一下切換 */
+.card-heart{
+  appearance:none;position:absolute;top:8px;left:8px;z-index:1;
+  width:2.2rem;height:2.2rem;padding:0;border:0;border-radius:6px;background:none;
+  display:grid;place-items:center;color:var(--ink-faint);cursor:pointer;
+  touch-action:manipulation;transition:color .12s;
+}
+@media (hover:hover){.card-heart:hover{color:var(--ink)}}
+.card-heart[aria-pressed="true"]{color:var(--shu)}
+.card-heart[aria-pressed="true"] svg{fill:currentColor}
+.card-heart:focus-visible{outline:2px solid var(--ai);outline-offset:1px}
 .card-rowtag{
-  position:absolute;top:12px;left:14px;
+  position:absolute;top:12px;left:calc(8px + 2.2rem + 4px);   /* 在愛心右邊 */
   font-size:1rem;font-weight:600;letter-spacing:.04em;
   color:var(--ink-soft);
   font-family:var(--f-kana);
@@ -513,6 +524,11 @@ header{display:flex;flex-direction:column;gap:14px}
       <button class="card-next" id="card-next" type="button" title="下一題" aria-label="下一題" hidden>
         <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M9 5l7 7-7 7"/>
+        </svg>
+      </button>
+      <button class="card-heart" id="card-heart" type="button" aria-pressed="false" title="加入加強練習" aria-label="加入加強練習" hidden>
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 20.5s-7.5-4.6-9.3-9.3C1.4 7.8 3.6 4.5 7 4.5c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 3.4 0 5.6 3.3 4.3 6.7C19.5 15.9 12 20.5 12 20.5z"/>
         </svg>
       </button>
       <div class="card-rowtag" id="rowtag" hidden></div>
@@ -978,7 +994,7 @@ header{display:flex;flex-direction:column;gap:14px}
       var rowOn = state.rows.indexOf(r.id) !== -1;
       r.cards.forEach(function(c){
         var card = {kana:c[0], romaji:c[1], note:c[2]||""};
-        if(state.weak ? weakCount(mark(cardKey(card))) > 0 : rowOn) out.push(card);
+        if(state.weak ? inList(state.marks[cardKey(card)]) : rowOn) out.push(card);
       });
     });
     return out;
@@ -989,6 +1005,10 @@ header{display:flex;flex-direction:column;gap:14px}
   /* 加強練習清單裡移除的字：不把 w 歸零（✗ 次數要留著），而是記下當時的 w 到 c。
      清單和加強練習只看 w − c，之後再答錯就會重新出現。 */
   function weakCount(m){ return m ? Math.max(0, (m.w || 0) - (m.c || 0)) : 0; }
+  // 在加強練習清單裡：答錯過（w − c > 0），或按卡片左上角的愛心加進來的（f）
+  function inList(m){ return !!m && (weakCount(m) > 0 || !!m.f); }
+  // 從清單拿掉：✗ 次數留著（記到 c），愛心的標記也拿掉；之後再答錯會重新出現
+  function unlist(k){ var m = state.marks[k]; if(m){ m.c = m.w || 0; delete m.f; } }
 
   function shuffle(a){
     for(var i=a.length-1;i>0;i--){
@@ -1016,7 +1036,7 @@ header{display:flex;flex-direction:column;gap:14px}
 
   function nextCard(){
     clearTimeout(quizTimer);
-    if(histPos === -1 && state.current && state.mode === "listen" && !histSkip) pushPast();   // 聽音：答過的、跳過的都存
+    if(histPos === -1 && state.current && !histSkip) pushPast();   // 答過的、跳過的都存，按 < 可以回去看
     histSkip = false;
     if(updateReady){ location.reload(); return; }   // 有新版本：趁換下一張時更新（紀錄已經存進 sessionStorage）
     if(!state.queue.length) refill();
@@ -1030,9 +1050,10 @@ header{display:flex;flex-direction:column;gap:14px}
     if(state.current && state.mode === "listen" && touched) speak(state.current.kana, true);
   }
 
-  /* ---------- 聽音：< > 換題、回去看前面的題目（跟 eng-study 一樣） ----------
-     換下一題時，把那一題（題目、選項、選了哪個）存進 past；按 > 跳過沒答的也存，往回看時直接標出正確答案。
-     按 < 往回看（只能看，不能重答），按 > 往後；回到最後就接回原本正在做的那一題。
+  /* ---------- 卡片左右的 < >：換題、回去看前面的題目（字卡和聽音都有，跟 eng-study 一樣） ----------
+     換下一題時，把那一題（題目、選項、選了哪個）存進 past；按 > 跳過沒答的也存，往回看時直接翻開／標出正確答案。
+     > ：字卡還沒翻＝跳過（不計分）、翻開後＝記得；聽音＝下一題（還沒作答＝跳過）。
+     按 < 往回看（只能看，不能重新作答或評分），按 > 往後；回到最後就接回原本正在做的那一題。
      紀錄存在 sessionStorage，重新整理（包括有新版本時的自動更新）後還能往回看。
      換模式、平/片假名、選的行、加強練習時清空。 */
   var past = [], histPos = -1, liveSnap = null, HIST_MAX = 200, histSkip = false;
@@ -1051,19 +1072,19 @@ header{display:flex;flex-direction:column;gap:14px}
   }
   function saveHist(){
     try{
-      sessionStorage.setItem(HKEY, JSON.stringify(past.map(function(sn){
+      sessionStorage.setItem(HKEY, JSON.stringify({mode:state.mode, items:past.map(function(sn){
         return {c:sn.current.kana, ch:sn.choices.map(function(x){ return x.kana; }), p:sn.picked};
-      })));
+      })}));
     }catch(e){}
   }
   function loadHist(){
     try{
       var d = JSON.parse(sessionStorage.getItem(HKEY) || "null");
-      if(!Array.isArray(d)) return;
-      past = d.map(function(it){
+      if(!d || d.mode !== state.mode || !Array.isArray(d.items)) return;   // 別的模式的紀錄不要
+      past = d.items.map(function(it){
         var cur = CARD_BY_KANA[it.c];
-        var ch = (it.ch || []).map(function(k){ return CARD_BY_KANA[k]; });
-        if(!cur || !ch.length || ch.some(function(x){ return !x; })) return null;
+        var ch = (it.ch || []).map(function(k){ return CARD_BY_KANA[k]; });   // 字卡沒有選項＝空的
+        if(!cur || ch.some(function(x){ return !x; })) return null;
         return {current:cur, choices:ch, picked:it.p || null, revealed:true};
       }).filter(Boolean).slice(-HIST_MAX);
     }catch(e){ past = []; }
@@ -1079,8 +1100,9 @@ header{display:flex;flex-direction:column;gap:14px}
     saveHist();
   }
   function goBack(){
-    if(state.mode !== "listen" || !past.length || histPos === 0) return;
+    if(!past.length || histPos === 0) return;
     clearTimeout(quizTimer);             // 答對後的自動換題先停住
+    resetCard();
     if(histPos === -1){ liveSnap = snap(); histPos = past.length - 1; }
     else histPos--;
     applySnap(past[histPos]);
@@ -1091,7 +1113,9 @@ header{display:flex;flex-direction:column;gap:14px}
       else{ histPos = -1; var l = liveSnap; liveSnap = null; applySnap(l); }
       return;
     }
-    nextCard();
+    if(!state.current) return;
+    if(state.mode === "card" && state.revealed) commit(1);   // 字卡翻開後按 >＝記得（原本綠色的「下一張」）
+    else skip();                                            // 還沒翻／聽音：換下一題（沒作答＝跳過，不計分）
   }
 
   /* ---------- 聽音：四個選項 ---------- */
@@ -1163,6 +1187,7 @@ header{display:flex;flex-direction:column;gap:14px}
     card:document.getElementById("card"),
     cardPrev:document.getElementById("card-prev"),
     cardNext:document.getElementById("card-next"),
+    cardHeart:document.getElementById("card-heart"),
     glyph:document.getElementById("glyph"),
     listen:document.getElementById("listen"),
     choices:document.getElementById("choices"),
@@ -1244,8 +1269,14 @@ header{display:flex;flex-direction:column;gap:14px}
     var c = state.current;
     var asking = state.mode === "listen" && !state.revealed;   // 聽音還沒作答：只放喇叭，不露出字
     el.card.setAttribute("aria-label", state.mode === "listen" ? "按一下再聽一次" : "字卡，按一下顯示答案");
-    el.cardNext.hidden = el.cardPrev.hidden = state.mode !== "listen" || !c;   // < > 只在聽音
+    el.cardNext.hidden = el.cardPrev.hidden = el.cardHeart.hidden = !c;
     el.cardPrev.disabled = !past.length || histPos === 0;
+    if(c){
+      var hearted = inList(state.marks[cardKey(c)]);
+      el.cardHeart.setAttribute("aria-pressed", hearted ? "true" : "false");
+      el.cardHeart.title = hearted ? "已在加強練習，點一下移除" : "加入加強練習";
+      el.cardHeart.setAttribute("aria-label", el.cardHeart.title);
+    }
     el.glyph.hidden = asking && !!c;
     el.listen.hidden = !(asking && c);
     if(!c){
@@ -1322,27 +1353,13 @@ header{display:flex;flex-direction:column;gap:14px}
     el.controls.innerHTML = "";
     if(!state.current) return;
     if(state.mode === "listen") return;      // 聽音沒有按鈕：換題用卡片左右的 < >，答對也會自動換題
-    if(!state.revealed){
-      var b = document.createElement("button");
-      b.className = "btn btn-primary";
-      b.type = "button";
-      b.textContent = "下一張";
-      b.addEventListener("click", skip);
-      el.controls.appendChild(b);
-    }else{
-      var w = document.createElement("button");
-      w.className = "btn btn-wrong"; w.type = "button";
-      w.textContent = "不熟";
-      w.addEventListener("click", function(){ commit(-1); });
-
-      var r = document.createElement("button");
-      r.className = "btn btn-right"; r.type = "button";
-      r.textContent = "下一張";               // 按下一張＝當作記得
-      r.addEventListener("click", function(){ commit(1); });
-
-      el.controls.appendChild(w);
-      el.controls.appendChild(r);
-    }
+    // 字卡：換題用卡片左右的 < >（翻開後按 >＝記得）。只在翻開後、而且不是在看舊題目時留「不熟」
+    if(!state.revealed || histPos !== -1) return;
+    var w = document.createElement("button");
+    w.className = "btn btn-wrong"; w.type = "button";
+    w.textContent = "不熟";
+    w.addEventListener("click", function(){ commit(-1); });
+    el.controls.appendChild(w);
   }
 
   function renderScript(){
@@ -1372,7 +1389,7 @@ header{display:flex;flex-direction:column;gap:14px}
       r.cards.forEach(function(c){
         var k = disp(c[0]);
         var m = state.marks[k];
-        if(weakCount(m) > 0) list.push({kana:k, say:c[0], romaji:c[1], w:weakCount(m), r:m.r || 0, i:list.length});
+        if(inList(m)) list.push({kana:k, say:c[0], romaji:c[1], w:weakCount(m), r:m.r || 0, i:list.length});
       });
     });
     list.sort(function(a,b){ return (b.w - a.w) || (a.r - b.r) || (a.i - b.i); });
@@ -1454,7 +1471,7 @@ header{display:flex;flex-direction:column;gap:14px}
 
   // 所有計分入口都走這裡：滑動、按鈕、鍵盤
   function commit(dir){
-    if(!state.current) return;
+    if(!state.current || histPos !== -1) return;   // 往回看舊題目時不能評分
     if(!state.revealed) reveal();
     resetCard();
     grade(dir > 0);
@@ -1468,9 +1485,9 @@ header{display:flex;flex-direction:column;gap:14px}
   }
 
   el.card.addEventListener("pointerdown", function(e){
-    if(!state.current || state.mode === "listen") return;   // 聽音靠選項作答，不用滑動
-    // 這兩區是發音用的，不要變成拖曳起點
-    if(e.target.closest && e.target.closest("#cardanswer, .card-word")) return;
+    if(!state.current || state.mode === "listen" || histPos !== -1) return;   // 聽音靠選項作答；看舊題目時不能滑動評分
+    // 發音區和卡片上的按鈕（< > 愛心）不要變成拖曳起點，不然 click 會被卡片搶走
+    if(e.target.closest && e.target.closest("#cardanswer, .card-word, button")) return;
     drag = {x:e.clientX, y:e.clientY, dx:0, moved:false, id:e.pointerId};
     try{ el.card.setPointerCapture(e.pointerId); }catch(err){}
   });
@@ -1511,25 +1528,23 @@ header{display:flex;flex-direction:column;gap:14px}
   el.card.addEventListener("pointerup", endDrag);
   el.card.addEventListener("pointercancel", endDrag);
 
-  // 聽音：點卡片一律是再聽一次，不會換題（換題用左右的 < >）
+  // 點卡片不會換題（換題用左右的 < >）：聽音＝再聽一次；字卡還沒翻＝翻開，翻開後＝再聽一次
   function tapCard(){
-    if(state.mode === "listen"){
-      if(state.current) speak(state.current.kana, true);
-      return;
-    }
-    if(state.revealed) commit(1); else reveal();
+    if(!state.current) return;
+    if(state.mode === "card" && !state.revealed){ reveal(); return; }
+    speak(state.current.kana, true);
   }
   el.card.addEventListener("click", function(){
     if(swallowClick){ swallowClick = false; return; }
     tapCard();
   });
   el.card.addEventListener("keydown", function(e){
-    if(e.key === "Enter"){ e.preventDefault(); e.stopPropagation(); if(state.mode === "listen") listenKey(); else tapCard(); }
+    if(e.key === "Enter"){ e.preventDefault(); e.stopPropagation(); spaceKey(); }
   });
-  // 聽音的空白鍵／Enter：作答前＝再聽一次，作答後＝下一題
-  function listenKey(){
+  // 空白鍵／Enter：作答前＝聽音再聽一次／字卡翻開，作答（翻開）後＝跟按 > 一樣
+  function spaceKey(){
     if(!state.current) return;
-    if(state.revealed) goNext(); else speak(state.current.kana, true);
+    if(state.revealed) goNext(); else tapCard();
   }
   // 卡片左右的 < >：不要讓卡片本身的「再聽一次」也跟著觸發
   el.cardNext.addEventListener("click", function(e){
@@ -1539,6 +1554,22 @@ header{display:flex;flex-direction:column;gap:14px}
   el.cardPrev.addEventListener("click", function(e){
     e.stopPropagation();
     goBack();
+  });
+  // 左上角的愛心：加進／移出加強練習（不算作答，看舊題目時也可以按）
+  el.cardHeart.addEventListener("click", function(e){
+    e.stopPropagation();
+    var c = state.current;
+    if(!c) return;
+    var k = cardKey(c);
+    if(inList(state.marks[k])){
+      unlist(k);
+      if(state.weak) state.queue = state.queue.filter(function(x){ return cardKey(x) !== k; });
+    }else{
+      var m = state.marks[k] || {r:0, w:0};
+      m.f = 1;
+      state.marks[k] = m;
+    }
+    save(); render();
   });
 
   el.cardanswer.addEventListener("click", function(e){
@@ -1618,7 +1649,7 @@ header{display:flex;flex-direction:column;gap:14px}
     if(!k) return;
     if(e.target.closest(".wdel")){
       if(!state.marks[k]) return;
-      state.marks[k].c = state.marks[k].w || 0;   // 從清單拿掉（✗ 次數留著），之後再答錯會重新出現
+      unlist(k);                                  // 從清單拿掉（✗ 次數留著），之後再答錯會重新出現
       if(state.weak) state.queue = state.queue.filter(function(c){ return cardKey(c) !== k; });
       save(); render();
       return;
@@ -1631,11 +1662,11 @@ header{display:flex;flex-direction:column;gap:14px}
   el.weakClear.addEventListener("click", function(){
     var ks = [];
     ROWS.forEach(function(r){
-      r.cards.forEach(function(c){ var k = disp(c[0]); if(weakCount(state.marks[k]) > 0) ks.push(k); });
+      r.cards.forEach(function(c){ var k = disp(c[0]); if(inList(state.marks[k])) ks.push(k); });
     });
     if(!ks.length) return;
     if(!confirm("要把加強練習的 " + ks.length + " 個字全部刪除嗎？")) return;
-    ks.forEach(function(k){ state.marks[k].c = state.marks[k].w || 0; });
+    ks.forEach(unlist);
     save();
     if(state.weak){ state.queue = []; nextCard(); } else render();
   });
@@ -1729,25 +1760,19 @@ header{display:flex;flex-direction:column;gap:14px}
     var tag = (e.target && e.target.tagName) || "";
     if(tag === "INPUT" || tag === "TEXTAREA") return;
 
-    // 聽音：1–4 選選項，空白鍵 再聽一次／下一題，← → 上一題／下一題
+    // 兩種模式：← → ＝卡片左右的 < >，空白鍵＝作答前 再聽一次／翻開，作答後 跟 > 一樣
+    if(e.code === "Space"){ e.preventDefault(); spaceKey(); return; }
+    if(e.key === "ArrowLeft"){ e.preventDefault(); goBack(); return; }
+    if(e.key === "ArrowRight"){ e.preventDefault(); goNext(); return; }
+
+    // 聽音：1–4 選選項
     if(state.mode === "listen"){
-      if(e.code === "Space"){ e.preventDefault(); listenKey(); }
-      else if(e.key === "ArrowLeft"){ e.preventDefault(); goBack(); }
-      else if(e.key === "ArrowRight"){ e.preventDefault(); if(state.current) goNext(); }
-      else if(/^[1-4]$/.test(e.key) && state.choices[+e.key - 1]){ e.preventDefault(); pick(state.choices[+e.key - 1]); }
+      if(/^[1-4]$/.test(e.key) && state.choices[+e.key - 1]){ e.preventDefault(); pick(state.choices[+e.key - 1]); }
       return;
     }
-
-    if(e.code === "Space"){
-      e.preventDefault();
-      if(state.revealed) commit(1); else reveal();
-    }else if(e.key === "1" || e.key === "ArrowLeft"){
-      e.preventDefault();
-      commit(-1);
-    }else if(e.key === "2" || e.key === "ArrowRight"){
-      e.preventDefault();
-      commit(1);
-    }
+    // 字卡：1＝不熟、2＝記得
+    if(e.key === "1"){ e.preventDefault(); commit(-1); }
+    else if(e.key === "2"){ e.preventDefault(); commit(1); }
   });
 
   /* ---------- 自動更新 ----------
