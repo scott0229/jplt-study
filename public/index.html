@@ -241,7 +241,7 @@ header{display:flex;flex-direction:column;gap:14px}
   position:relative;
   width:100%;
   max-width:300px;
-  aspect-ratio:15/14;                 /* 比正方形矮一點（300 寬 → 280 高） */
+  aspect-ratio:5/4;                   /* 300 寬 → 240 高 */
   max-height:46vh;
   background:var(--card);
   border:1px solid var(--rule-strong);
@@ -253,6 +253,8 @@ header{display:flex;flex-direction:column;gap:14px}
   box-shadow:0 1px 0 var(--rule);
   touch-action:pan-y;                 /* 橫向交給滑動手勢，直向仍可捲動頁面 */
 }
+/* 下面有例詞時，大字往上挪一點（下方留出例詞的位置），卡片變矮也不會跟例詞擠在一起 */
+.card:has(.card-words:not([hidden])){padding-bottom:2.4rem}
 .card[data-swipe="left"]{border-color:var(--shu)}
 .card[data-swipe="right"]{border-color:var(--matcha)}
 .card:focus-visible{outline:2px solid var(--ai);outline-offset:3px}
@@ -304,7 +306,7 @@ header{display:flex;flex-direction:column;gap:14px}
   color:var(--ink);
   text-align:center;
 }
-.glyph.kana{font-size:clamp(5rem,26vw,8.5rem)}
+.glyph.kana{font-size:clamp(5rem,26vw,6.6rem)}   /* 卡片 300×240：再大就會碰到上面的行名或下面的例詞 */
 .glyph.kana.long{font-size:clamp(3.4rem,17vw,5.6rem)}
 .glyph.romaji{
   font-family:var(--f-ui);
@@ -525,7 +527,7 @@ header{display:flex;flex-direction:column;gap:14px}
       <button class="weakchip" id="weak-toggle" type="button" aria-pressed="false" title="只練這個清單裡的字，再點一次回到選行">加強練習<span class="cnt" id="weak-cnt">0</span></button>
     </div>
     <ol class="weak-list" id="weak-list"></ol>
-    <p class="weak-empty" id="weak-empty" hidden>還沒有不熟的字。翻牌後按「不熟」或往左滑，就會記在這裡。</p>
+    <p class="weak-empty" id="weak-empty" hidden>還沒有不熟的字。</p>
   </section>
 
   <section class="allcards" aria-labelledby="all-title">
