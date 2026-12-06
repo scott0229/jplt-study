@@ -153,6 +153,7 @@ header{display:flex;flex-direction:column;gap:14px}
 .count-val{color:var(--ink);font-variant-numeric:tabular-nums}
 .count-x{color:var(--shu);font-weight:700}
 .count-v{color:var(--matcha);font-weight:700}
+.count-rate{margin-left:.6em}   /* 正確率＝答對 ÷（答對＋答錯） */
 
 /* ---- row filters ---- */
 /* 設定按鈕（三個直立的點）：第一排最右邊，只有圖示沒有外框；展開時圖示變藍色 */
@@ -484,10 +485,11 @@ header{display:flex;flex-direction:column;gap:14px}
     <div class="controls" id="controls">
       <button class="btn btn-primary" id="btn-reveal">下一張</button>
     </div>
-    <button class="soundbtn" id="reset-count" type="button" title="答錯次數／答對次數，點一下可歸零">
+    <button class="soundbtn" id="reset-count" type="button" title="答錯次數／答對次數／正確率，點一下可歸零">
       <span class="count-x">&#x2717;&#xFE0E;</span><span class="count-val" id="count-wrong">0</span>
       /
       <span class="count-v">&#x2713;&#xFE0E;</span><span class="count-val" id="count-right">0</span>
+      <span class="count-rate" id="count-rate" hidden>正確率 <span class="count-val" id="count-rate-val">0%</span></span>
     </button>
     <div class="answer" id="answer"></div>
   </section>
@@ -1059,7 +1061,9 @@ header{display:flex;flex-direction:column;gap:14px}
     allCards:document.getElementById("all-cards"),
     resetCount:document.getElementById("reset-count"),
     countWrong:document.getElementById("count-wrong"),
-    countRight:document.getElementById("count-right")
+    countRight:document.getElementById("count-right"),
+    countRate:document.getElementById("count-rate"),
+    countRateVal:document.getElementById("count-rate-val")
   };
 
   function buildChips(){
@@ -1236,8 +1240,11 @@ header{display:flex;flex-direction:column;gap:14px}
     el.volUp.disabled = volPct >= 100;
     el.volumeWrap.dataset.off = state.sound ? "false" : "true";
     el.wordsBtn.setAttribute("aria-pressed", state.words ? "true" : "false");
-    el.countWrong.textContent = state.wrong - state.wrongBase;
-    el.countRight.textContent = state.right - state.rightBase;
+    var nW = state.wrong - state.wrongBase, nR = state.right - state.rightBase;
+    el.countWrong.textContent = nW;
+    el.countRight.textContent = nR;
+    el.countRate.hidden = !(nW + nR);                 // 還沒作答時不顯示正確率
+    if(nW + nR) el.countRateVal.textContent = Math.round(nR / (nW + nR) * 100) + "%";
   }
 
   // 只列目前平/片假名的紀錄（兩者分開計），不熟次數多的排前面；同次數時記得少的排前面
