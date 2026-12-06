@@ -738,6 +738,7 @@ header{display:flex;flex-direction:column;gap:14px}
     sound:true, words:true,
     volume:1,                                    // 0–1，發音音量
     weak:false,                                  // true＝加強練習：只練不熟過的字，不看選了哪些行
+    set:"seion",                                 // 第一排選的組：seion | dakuon | youon | all；第二排只顯示這一組的行
     rows:ROWS.filter(function(r){return r.set==="seion";}).map(function(r){return r.id;}),
     marks:{},                                    // kana -> {r:n,w:n}
     right:0, wrong:0, streak:0,
@@ -759,6 +760,14 @@ header{display:flex;flex-direction:column;gap:14px}
         if(typeof d.volume === "number" && d.volume >= 0 && d.volume <= 1) state.volume = d.volume;
         if(typeof d.weak === "boolean") state.weak = d.weak;
         if(Array.isArray(d.rows)) state.rows = d.rows.filter(function(id){ return ROWS.some(function(r){return r.id===id;}); });
+        if(["seion","dakuon","youon","all"].indexOf(d.set) !== -1) state.set = d.set;
+        else{                                    // 舊紀錄沒有 set：看選的行屬於哪一組，跨好幾組就當「全部」
+          var ss = {};
+          state.rows.forEach(function(id){ ss[ROW_BY_ID[id].set] = true; });
+          var ks = Object.keys(ss);
+          state.set = ks.length === 1 ? ks[0] : (ks.length ? "all" : "seion");
+        }
+        if(state.set !== "all") state.rows = state.rows.filter(function(id){ return ROW_BY_ID[id].set === state.set; });
         if(d.marks && typeof d.marks === "object") state.marks = d.marks;
         if(typeof d.right === "number") state.right = d.right;
         if(typeof d.wrong === "number") state.wrong = d.wrong;
@@ -771,7 +780,7 @@ header{display:flex;flex-direction:column;gap:14px}
     try{
       localStorage.setItem(KEY, JSON.stringify({
         script:state.script, mode:state.mode, sound:state.sound, words:state.words, volume:state.volume, weak:state.weak,
-        rows:state.rows, marks:state.marks,
+        set:state.set, rows:state.rows, marks:state.marks,
         right:state.right, wrong:state.wrong, rightBase:state.rightBase, wrongBase:state.wrongBase
       }));
     }catch(e){}
@@ -1121,6 +1130,7 @@ header{display:flex;flex-direction:column;gap:14px}
     var nodes = el.chips.querySelectorAll(".chip");
     for(var i=0;i<nodes.length;i++){
       var r = ROW_BY_ID[nodes[i].dataset.row];
+      nodes[i].hidden = state.set !== "all" && r.set !== state.set;   // 只顯示第一排選的那一組
       nodes[i].setAttribute("aria-pressed", state.rows.indexOf(r.id) !== -1 ? "true" : "false");
       nodes[i].textContent = disp(r.name);
       nodes[i].title = SET_NAME[r.set] + "・" + disp(r.name) + "（" + r.cards[0][1] + "）";   // 該行第一個音的羅馬字，例如 か行 → ka
@@ -1133,9 +1143,7 @@ header{display:flex;flex-direction:column;gap:14px}
 
   function renderPresets(){
     Array.prototype.forEach.call(document.querySelectorAll(".presets button"), function(b){
-      var want = presetRows(b.dataset.preset);
-      var same = !state.weak && want.length === state.rows.length && want.every(function(id){ return state.rows.indexOf(id) !== -1; });
-      b.setAttribute("aria-pressed", same ? "true" : "false");
+      b.setAttribute("aria-pressed", b.dataset.preset === state.set ? "true" : "false");
     });
     el.weakToggle.setAttribute("aria-pressed", state.weak ? "true" : "false");
   }
@@ -1600,10 +1608,12 @@ header{display:flex;flex-direction:column;gap:14px}
 
   Array.prototype.forEach.call(document.querySelectorAll(".presets button"), function(b){
     b.addEventListener("click", function(){
-      // 已經選著這一組時再點一次＝全部取消，方便重新挑行
-      var on = b.getAttribute("aria-pressed") === "true";
+      // 換到別組＝第二排只顯示那一組，並全選；這一組已經全選時再點一次＝全部取消，方便重新挑行
+      var p = b.dataset.preset, want = presetRows(p);
+      var allOn = !state.weak && state.set === p && want.every(function(id){ return state.rows.indexOf(id) !== -1; });
+      state.set = p;
       state.weak = false;
-      state.rows = on ? [] : presetRows(b.dataset.preset);
+      state.rows = allOn ? [] : want;
       save(); refill(); nextCard();
     });
   });
