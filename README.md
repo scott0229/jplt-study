@@ -4,14 +4,14 @@
 
 網址：https://jplt.scottlee.app
 
-（https://jplt-study.scott-sh-lee.workers.dev 也還能用。熟練度兩邊共用，但設定是分開存的，請固定用正式網址。）
+（https://jplt-study.scott-sh-lee.workers.dev 也還能用，但紀錄是各網址、各裝置分開存的，請固定用正式網址。）
 
 ## 架構
 
 - `public/index.html`：整個字卡網頁（單一檔案）。由 Cloudflare Workers Assets 直接提供。
 - `public/audio/`：每個假名和例詞的發音 MP3（檔名是 Unicode 碼位，例如 ほし → `307b-3057.mp3`）。
 - `scripts/make_audio.py`：用 Google Cloud Text-to-Speech（`ja-JP-Neural2-B`）產生上面的音檔。
-- `src/worker.js`：`POST /api/progress` 把熟練度存進 D1；`GET /api/version` 給網頁判斷要不要自動更新。
+- `src/worker.js`：`GET /api/version` 給網頁判斷要不要自動更新。（`POST /api/progress` 存 D1 的同步已經不用了，見「紀錄」。）
 - `migrations/`：D1 資料表。
 
 ## 發音
@@ -28,10 +28,8 @@ py scripts/make_audio.py        # 只產生還沒有的
 
 ## 紀錄
 
-- **熟練度**（每個字的記得／不熟次數）自動存進 D1 的一份共用紀錄（`progress` 表、id = `shared`），電腦和手機打開就同步，不用登入。
-- 合併規則：每個字的次數兩邊取較大值，所以同步不會讓紀錄變少。連不上時照常練習，下次連上自動合併。
-- 這是單人網站：知道網址的人也能看到、改到這份紀錄。
-- 平／片假名、選的行、發音、單詞、音量這些設定只存在各裝置的瀏覽器。
+- 全部只存在各裝置的瀏覽器（localStorage）：設定（平／片假名、選的行、發音、單詞、音量）、測驗結果（✗／✓／正確率）、加強練習清單、每個字的 ✗／✓ 次數。電腦和手機各算各的，不同步。
+- 2026-12-06 以前會同步到 D1 的共用紀錄（`progress` 表、id = `shared`）。`POST /api/progress` 和 D1 還留著，但網頁已經不呼叫了。
 
 ## 開發與部署
 

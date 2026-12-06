@@ -173,7 +173,7 @@ header{display:flex;flex-direction:column;gap:14px}
   display:flex;align-items:center;gap:10px;flex-wrap:wrap;
 }
 .presets{display:flex;gap:6px;flex-wrap:wrap}
-.presets button,.weakchip{
+.presets button{
   appearance:none;
   border:1px solid var(--rule-strong);
   background:var(--card);
@@ -182,16 +182,33 @@ header{display:flex;flex-direction:column;gap:14px}
   padding:.3em .7em;border-radius:4px;cursor:pointer;
   transition:border-color .12s,color .12s,background .12s;
 }
-@media (hover:hover){.presets button:hover,.weakchip:hover{border-color:var(--ink-faint);color:var(--ink)}}
-.presets button[aria-pressed="true"],.weakchip[aria-pressed="true"]{font-weight:700}
+@media (hover:hover){.presets button:hover{border-color:var(--ink-faint);color:var(--ink)}}
+.presets button[aria-pressed="true"]{font-weight:700}
 .presets button[data-preset="seion"][aria-pressed="true"]{border-color:var(--ai);background:var(--ai-wash);color:var(--ai)}
 .presets button[data-preset="dakuon"][aria-pressed="true"]{border-color:var(--shu);background:var(--shu-wash);color:var(--shu)}
 .presets button[data-preset="youon"][aria-pressed="true"]{border-color:var(--matcha);background:var(--matcha-wash);color:var(--matcha)}
 .presets button[data-preset="all"][aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:var(--paper)}
-/* 加強練習：在下面清單的標題列最右邊（跟 eng-study 一樣），只練清單裡的字，再點一次回到選行 */
+/* 加強練習：在下面清單的標題列最右邊（「刪除」右邊），只練清單裡的字，再點一次回到選行。
+   樣式跟 eng-study 的「加強複習」一樣：沒有外框、淡色字，開著時朱紅底 */
+.weakchip{
+  appearance:none;border:1px solid transparent;border-radius:5px;background:var(--card);
+  color:var(--ink-faint);font-family:inherit;font-size:.85rem;font-weight:400;padding:.4em .75em;cursor:pointer;
+  transition:color .12s,background .12s;
+}
+@media (hover:hover){.weakchip:hover{color:var(--ink)}}
+.weakchip[aria-pressed="true"]{background:var(--shu-wash);color:var(--shu)}
+.weakchip .cnt{margin-left:.4em;font-size:.95em;font-variant-numeric:tabular-nums}
 .weak-head .weakchip{margin-left:auto;align-self:center}
-.weakchip[aria-pressed="true"]{border-color:var(--shu);background:var(--shu-wash);color:var(--shu)}
-.weakchip .cnt{margin-left:.4em;font-variant-numeric:tabular-nums}
+.weak-clear:not([hidden]) + .weakchip{margin-left:0}   /* 有「刪除」時，由它靠右 */
+/* 加強練習標題列的「刪除」：整個清單刪除 */
+.weak-clear{
+  appearance:none;margin-left:auto;align-self:center;
+  border:1px solid var(--rule-strong);border-radius:4px;background:var(--card);
+  color:var(--ink-soft);font-family:inherit;font-size:.8rem;padding:.25em .7em;cursor:pointer;
+  transition:border-color .12s,color .12s;
+}
+@media (hover:hover){.weak-clear:hover{border-color:var(--shu);color:var(--shu)}}
+.weak-clear:focus-visible{outline:2px solid var(--ai);outline-offset:2px}
 
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{
@@ -358,9 +375,19 @@ header{display:flex;flex-direction:column;gap:14px}
 /* 一行放兩個字（照順序左右排）：名次、假名＋羅馬字，最右邊 ✗ 不熟＋✓ 記得 */
 /* 整排不要太寬，免得中間空一大塊；假名後面直接接羅馬字，全部垂直置中 */
 .weak-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;max-width:26rem}
-.weak-item{
-  display:flex;align-items:center;gap:.35em;min-width:0;
-  padding:.25em .1em;border-bottom:1px solid var(--rule);
+/* 往左滑（跟 eng-study 一樣）：字列（.wrow）往左移，露出後面紅色的「刪除」；點一下是發音 */
+.weak-item{position:relative;overflow:hidden;min-width:0;border-bottom:1px solid var(--rule)}
+.weak-item .wrow{
+  position:relative;z-index:1;display:flex;align-items:center;gap:.35em;
+  padding:.25em .1em;background:var(--paper);cursor:pointer;
+  touch-action:pan-y;              /* 直向交給捲動，橫向給滑動 */
+  transition:transform .2s ease-out;
+}
+.weak-item .wrow:active{opacity:.5}
+.weak-item .wdel{
+  position:absolute;top:0;right:0;bottom:0;width:72px;
+  appearance:none;border:0;background:var(--shu);color:#fff;
+  font:inherit;font-size:.85rem;font-weight:700;cursor:pointer;
 }
 .weak-top{display:flex;align-items:center;gap:.4em;flex:1;min-width:0}
 .weak-stats{display:flex;gap:.45em;flex:none}
@@ -372,11 +399,6 @@ header{display:flex;flex-direction:column;gap:14px}
 .weak-item .wn{color:var(--shu);font-weight:700}
 .weak-item .wy{color:var(--matcha);font-weight:700}
 .weak-empty{margin:0;font-size:.8rem;color:var(--ink-faint)}
-.weak-hint{font-size:.75rem;color:var(--ink-faint)}
-/* 點一下移除：滑過時底色變深，提示可以點 */
-.weak-item{cursor:pointer;transition:background .12s,opacity .12s}
-@media (hover:hover){.weak-item:hover{background:var(--card)}}
-.weak-item:active{opacity:.5}
 
 /* ---- 全部字卡：五十音表，每一行一列、同母音對齊，點一下發音 ---- */
 .allcards{display:flex;flex-direction:column;gap:10px;padding-top:18px;border-top:1px solid var(--rule)}
@@ -397,7 +419,7 @@ header{display:flex;flex-direction:column;gap:14px}
 /* 手機（觸控螢幕）：同樣 12.8px 在手機上實際尺寸比電腦螢幕小很多，iPhone 畫字又比 Windows 細，
    所以這幾種小按鈕在手機上放大、加粗。電腦不變。放在最後，才蓋得過上面各自的設定。 */
 @media (hover:none) and (pointer:coarse){
-  .seg button,.soundbtn,.volume,.presets button,.weakchip{font-size:.85rem;font-weight:500}
+  .seg button,.soundbtn,.volume,.presets button{font-size:.85rem;font-weight:500}
 }
 
 @media (prefers-reduced-motion:reduce){
@@ -499,7 +521,7 @@ header{display:flex;flex-direction:column;gap:14px}
   <section class="weak" aria-labelledby="weak-title">
     <div class="weak-head">
       <h2 id="weak-title">加強練習</h2>
-      <span class="weak-hint" id="weak-hint" hidden>點一下可從清單移除</span>
+      <button class="weak-clear" id="weak-clear" type="button" hidden title="把這個清單的字全部刪除">刪除</button>
       <button class="weakchip" id="weak-toggle" type="button" aria-pressed="false" title="只練這個清單裡的字，再點一次回到選行">加強練習<span class="cnt" id="weak-cnt">0</span></button>
     </div>
     <ol class="weak-list" id="weak-list"></ol>
@@ -701,7 +723,9 @@ header{display:flex;flex-direction:column;gap:14px}
   }
   function cardKey(c){ return disp(c.kana); }   // 平假名與片假名各自計熟練度
 
-  /* ---------- 狀態 ---------- */
+  /* ---------- 狀態 ----------
+     全部只存在這台裝置的瀏覽器（localStorage）：設定、測驗結果、加強練習、每個字的 ✗／✓ 次數。
+     不同步到 D1，電腦和手機各算各的（使用者 2026-12-06 要的）。 */
   var KEY = "hiragana-flashcards-v1";
 
   var state = {
@@ -927,8 +951,8 @@ header{display:flex;flex-direction:column;gap:14px}
 
   function mark(kana){ return state.marks[kana] || {r:0,w:0}; }
 
-  /* 「不熟的字」裡點掉的字：不把 w 歸零（同步時兩邊取較大值，歸零會被 D1 的舊數字蓋回來），
-     而是記下當時的 w 到 c。顯示和加強練習只看 w − c，之後再答錯就會重新出現。c 同步時也取較大值。 */
+  /* 加強練習清單裡移除的字：不把 w 歸零（✗ 次數要留著），而是記下當時的 w 到 c。
+     清單和加強練習只看 w − c，之後再答錯就會重新出現。 */
   function weakCount(m){ return m ? Math.max(0, (m.w || 0) - (m.c || 0)) : 0; }
 
   function shuffle(a){
@@ -1017,7 +1041,6 @@ header{display:flex;flex-direction:column;gap:14px}
     state.marks[k] = m;
     state.lastKana = k;
     save();
-    scheduleSync();
   }
 
   function grade(ok){
@@ -1059,9 +1082,9 @@ header{display:flex;flex-direction:column;gap:14px}
     prefs:document.getElementById("prefs"),
     weakTitle:document.getElementById("weak-title"),
     weakToggle:document.getElementById("weak-toggle"),
+    weakClear:document.getElementById("weak-clear"),
     weakCnt:document.getElementById("weak-cnt"),
     weakList:document.getElementById("weak-list"),
-    weakHint:document.getElementById("weak-hint"),
     weakEmpty:document.getElementById("weak-empty"),
     allCards:document.getElementById("all-cards"),
     resetCount:document.getElementById("reset-count"),
@@ -1256,7 +1279,7 @@ header{display:flex;flex-direction:column;gap:14px}
       r.cards.forEach(function(c){
         var k = disp(c[0]);
         var m = state.marks[k];
-        if(weakCount(m) > 0) list.push({kana:k, romaji:c[1], w:weakCount(m), r:m.r || 0, i:list.length});
+        if(weakCount(m) > 0) list.push({kana:k, say:c[0], romaji:c[1], w:weakCount(m), r:m.r || 0, i:list.length});
       });
     });
     list.sort(function(a,b){ return (b.w - a.w) || (a.r - b.r) || (a.i - b.i); });
@@ -1264,7 +1287,7 @@ header{display:flex;flex-direction:column;gap:14px}
     el.weakTitle.textContent = "加強練習";
     el.weakCnt.textContent = list.length;
     el.weakEmpty.hidden = list.length > 0;
-    el.weakHint.hidden = !list.length;
+    el.weakClear.hidden = !list.length;
     el.weakList.hidden = !list.length;
 
     var frag = document.createDocumentFragment();
@@ -1272,7 +1295,8 @@ header{display:flex;flex-direction:column;gap:14px}
       var li = document.createElement("li");
       li.className = "weak-item";
       li.dataset.kana = it.kana;
-      li.title = "點一下從清單移除";
+      li.dataset.say = it.say;            // 音檔只有平假名，片假名也唸同一個
+      li.title = "點一下發音，往左滑刪除";
       var no = document.createElement("span"); no.className = "wi"; no.textContent = (i + 1) + ".";
       var k = document.createElement("span"); k.className = "wk"; k.textContent = it.kana;
       var ro = document.createElement("span"); ro.className = "wr"; ro.textContent = it.romaji;
@@ -1282,11 +1306,16 @@ header{display:flex;flex-direction:column;gap:14px}
       top.appendChild(k); top.appendChild(ro);
       var stats = document.createElement("div"); stats.className = "weak-stats";
       stats.appendChild(n); stats.appendChild(y);
-      li.appendChild(no); li.appendChild(top); li.appendChild(stats);
+      var row = document.createElement("div"); row.className = "wrow";
+      row.appendChild(no); row.appendChild(top); row.appendChild(stats);
+      var x = document.createElement("button"); x.className = "wdel"; x.type = "button";
+      x.textContent = "刪除"; x.setAttribute("aria-label", "把 " + it.kana + " 從加強練習刪除");
+      li.appendChild(x); li.appendChild(row);
       frag.appendChild(li);
     });
     el.weakList.innerHTML = "";
     el.weakList.appendChild(frag);
+    openRow = null;                       // 列都重建了，原本滑開的那一列也不在了
   }
 
   // 全部字卡：清音、濁音・半濁音、拗音各一塊。清音／濁音照母音放欄（や ゆ よ、わ を 留空位），
@@ -1426,24 +1455,92 @@ header{display:flex;flex-direction:column;gap:14px}
     litTimer = setTimeout(function(){ row.classList.remove("lit"); }, 450);
   });
 
-  // 「不熟的字」：點一下把那個字從清單和加強練習移除（之後再答錯會重新出現）
+  /* ---- 加強練習：往左滑出現「刪除」，點一列＝發音（跟 eng-study 一樣） ----
+     滑超過一半就停在打開（露出刪除），不到一半彈回。一次只開一列；點別的地方就收回。
+     按「刪除」直接移除（滑開＋按下已經是兩個動作，不再跳確認）。之後再答錯會重新出現。 */
+  var DEL_W = 72, swipe = null, openRow = null, swallowWeakClick = false;
+
+  function setRowX(row, x, animate){
+    row.style.transition = animate ? "" : "none";
+    row.style.transform = x ? "translateX(" + x + "px)" : "";
+  }
+  function closeOpenRow(){
+    if(openRow){ setRowX(openRow, 0, true); openRow = null; }
+  }
+
+  el.weakList.addEventListener("pointerdown", function(e){
+    swallowWeakClick = false;
+    var row = e.target.closest && e.target.closest(".wrow");
+    if(!row) return;
+    swipe = {row:row, id:e.pointerId, x:e.clientX, y:e.clientY, base:row === openRow ? -DEL_W : 0, dx:0, moved:false};
+  });
+  el.weakList.addEventListener("pointermove", function(e){
+    if(!swipe || e.pointerId !== swipe.id) return;
+    var dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
+    if(!swipe.moved){
+      if(Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)){
+        swipe.moved = true;
+        try{ swipe.row.setPointerCapture(e.pointerId); }catch(err){}
+        if(openRow && openRow !== swipe.row) closeOpenRow();
+      }else if(Math.abs(dy) > 8){ swipe = null; return; }   // 在捲動頁面
+      else return;
+    }
+    swipe.dx = dx;
+    setRowX(swipe.row, Math.max(-DEL_W, Math.min(0, swipe.base + dx)), false);
+  });
+  function endSwipe(e){
+    if(!swipe || (e && e.pointerId !== swipe.id)) return;
+    var sw = swipe; swipe = null;
+    if(!sw.moved) return;                 // 單純點一下：交給 click
+    swallowWeakClick = true;              // 滑過之後的 click 不算點一下
+    var x = Math.max(-DEL_W, Math.min(0, sw.base + sw.dx));
+    if(x < -DEL_W / 2){ setRowX(sw.row, -DEL_W, true); openRow = sw.row; }
+    else{ setRowX(sw.row, 0, true); if(openRow === sw.row) openRow = null; }
+  }
+  el.weakList.addEventListener("pointerup", endSwipe);
+  el.weakList.addEventListener("pointercancel", endSwipe);
+
+  // 點加強練習以外的地方：收回滑開的那一列
+  document.addEventListener("pointerdown", function(e){
+    if(openRow && !(e.target.closest && e.target.closest(".weak-item") === openRow.parentNode)) closeOpenRow();
+  }, true);
+
   el.weakList.addEventListener("click", function(e){
+    if(swallowWeakClick){ swallowWeakClick = false; return; }
     var li = e.target.closest && e.target.closest(".weak-item");
     var k = li && li.dataset.kana;
-    if(!k || !state.marks[k]) return;
-    if(!confirm("把「" + k + "」從加強練習移除？")) return;   // 先確認，按「取消」就不動
-    state.marks[k].c = state.marks[k].w || 0;
-    if(state.weak) state.queue = state.queue.filter(function(c){ return cardKey(c) !== k; });
-    save(); scheduleSync(); render();
+    if(!k) return;
+    if(e.target.closest(".wdel")){
+      if(!state.marks[k]) return;
+      state.marks[k].c = state.marks[k].w || 0;   // 從清單拿掉（✗ 次數留著），之後再答錯會重新出現
+      if(state.weak) state.queue = state.queue.filter(function(c){ return cardKey(c) !== k; });
+      save(); render();
+      return;
+    }
+    if(openRow){ var was = openRow.parentNode === li; closeOpenRow(); if(was) return; }   // 點開著的那列＝收回
+    speak(li.dataset.say || k, true);
   });
 
-  // 測驗結果：點一下先確認再歸零。不直接把 right／wrong 歸零（同步取較大值會被蓋回去），而是記下現在的數字當起點
+  // 「刪除」：先確認，再把目前平/片假名清單裡的字全部移除（之後再答錯會重新出現）
+  el.weakClear.addEventListener("click", function(){
+    var ks = [];
+    ROWS.forEach(function(r){
+      r.cards.forEach(function(c){ var k = disp(c[0]); if(weakCount(state.marks[k]) > 0) ks.push(k); });
+    });
+    if(!ks.length) return;
+    if(!confirm("要把加強練習的 " + ks.length + " 個字全部刪除嗎？")) return;
+    ks.forEach(function(k){ state.marks[k].c = state.marks[k].w || 0; });
+    save();
+    if(state.weak){ state.queue = []; nextCard(); } else render();
+  });
+
+  // 測驗結果：點一下先確認再歸零（不動 right／wrong，記下現在的數字當起點）
   el.resetCount.addEventListener("click", function(){
     var w = state.wrong - state.wrongBase, n = state.right - state.rightBase + w;
     if(!confirm("要把測驗結果歸零嗎？目前答錯 " + w + " 次、答對 " + (n - w) + " 次。")) return;
     state.rightBase = state.right;
     state.wrongBase = state.wrong;
-    save(); scheduleSync(); render();
+    save(); render();
   });
 
   // 全部字卡：點一下唸那個字（就算關了自動發音也唸，因為是自己點的）
@@ -1539,82 +1636,6 @@ header{display:flex;flex-direction:column;gap:14px}
     }
   });
 
-  /* ---------- 存到 D1（自動同步） ----------
-     熟練度（每個字的記得/不熟、總數）送到 /api/progress，跟 D1 裡的共用紀錄合併後拿回來，
-     所以電腦和手機看到同一份，不用登入也不用設定。
-     平/片假名、選的行、發音、單詞、音量這些設定還是各裝置分開。
-     合併規則：每個字的記得、不熟各取較大的數字，所以合併不會讓紀錄變少。
-     連不上時照常練習，紀錄先存在這台裝置，下次連上會自動合併。 */
-  var KNOWN = {};
-  function toKata(s){
-    return s.replace(/[ぁ-ゖ]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) + 0x60); });
-  }
-  ROWS.forEach(function(r){
-    r.cards.forEach(function(c){ KNOWN[c[0]] = true; KNOWN[toKata(c[0])] = true; });
-  });
-
-  function num(x){ x = Number(x); return isFinite(x) && x > 0 ? Math.floor(x) : 0; }
-
-  // 把 D1 的紀錄併進這台裝置；有變動就回傳 true
-  function mergeRemote(remote){
-    var changed = false, rm = remote && typeof remote.marks === "object" && remote.marks ? remote.marks : {};
-    Object.keys(rm).forEach(function(k){
-      if(!KNOWN[k] || !rm[k] || typeof rm[k] !== "object") return;
-      var a = state.marks[k] || {r:0,w:0};
-      var r = Math.max(a.r || 0, num(rm[k].r)), w = Math.max(a.w || 0, num(rm[k].w));
-      var c = Math.min(w, Math.max(a.c || 0, num(rm[k].c)));     // 移除時記下的 w，見 weakCount()
-      if(r !== (a.r || 0) || w !== (a.w || 0) || c !== (a.c || 0)){
-        state.marks[k] = c ? {r:r, w:w, c:c} : {r:r, w:w};
-        changed = true;
-      }
-    });
-    var rr = Math.max(state.right, num(remote && remote.right));
-    var rw = Math.max(state.wrong, num(remote && remote.wrong));
-    if(rr !== state.right || rw !== state.wrong){ state.right = rr; state.wrong = rw; changed = true; }
-    // 測驗結果歸零的起點也取較大值，所以在一台按了，另一台同步後也會歸零
-    var br = Math.min(state.right, Math.max(state.rightBase, num(remote && remote.rightBase)));
-    var bw = Math.min(state.wrong, Math.max(state.wrongBase, num(remote && remote.wrongBase)));
-    if(br !== state.rightBase || bw !== state.wrongBase){ state.rightBase = br; state.wrongBase = bw; changed = true; }
-    return changed;
-  }
-
-  var sync = {busy:false, again:false, timer:null};
-
-  function syncNow(){
-    if(typeof fetch !== "function") return;
-    if(sync.busy){ sync.again = true; return; }
-    clearTimeout(sync.timer);
-    sync.busy = true;
-    fetch("/api/progress", {
-      method:"POST",
-      headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({marks:state.marks, right:state.right, wrong:state.wrong, rightBase:state.rightBase, wrongBase:state.wrongBase})
-    }).then(function(res){
-      return res.ok ? res.json() : null;
-    }).then(function(data){
-      if(data && mergeRemote(data)){
-        save();
-        // 加強練習模式原本沒牌、同步後有了：直接發牌
-        if(state.weak && !state.current){ refill(); nextCard(); } else render();
-      }
-    }).catch(function(){ /* 連不上：紀錄先留在這台，下次再合併 */ }).then(function(){
-      sync.busy = false;
-      if(sync.again){ sync.again = false; syncNow(); }
-    });
-  }
-
-  // 連續評分時合併成一次送出
-  function scheduleSync(){
-    clearTimeout(sync.timer);
-    sync.timer = setTimeout(syncNow, 800);
-  }
-
-  // 從另一台裝置切回來、或網路恢復時，拿最新的紀錄
-  document.addEventListener("visibilitychange", function(){
-    if(document.visibilityState === "visible") syncNow();
-  });
-  window.addEventListener("online", syncNow);
-
   /* ---------- 自動更新 ----------
      Worker 的 /api/version 回傳這次部署的版本號，Cloudflare 每次部署都會換。
      - 回到這個頁面時（切回 App、從背景叫出來、切回分頁）：有新版本就立刻重新整理。
@@ -1651,7 +1672,6 @@ header{display:flex;flex-direction:column;gap:14px}
   buildChips();
   refill();
   nextCard();
-  syncNow();
 })();
 </script>
 </body>
