@@ -149,7 +149,7 @@ header{display:flex;flex-direction:column;gap:14px}
 .vol-val{min-width:2.8em;text-align:center;color:var(--ink);font-variant-numeric:tabular-nums}
 .volume[data-off="true"]{opacity:.45}
 /* 測驗結果：在 不熟／下一張 那排下方，✗ 答錯 / ✓ 答對 */
-#reset-count{margin-top:6px}
+#reset-count{margin-top:6px;font-size:calc(.8rem + 1px)}   /* 比其他小按鈕大 1px */
 .count-val{color:var(--ink);font-variant-numeric:tabular-nums}
 .count-x{color:var(--shu);font-weight:700}
 .count-v{color:var(--matcha);font-weight:700}
@@ -358,7 +358,7 @@ header{display:flex;flex-direction:column;gap:14px}
 .controls:empty{display:none}   /* 沒有按鈕時整排收起來，下面「測驗結果」的間距才一致 */
 .btn{
   appearance:none;flex:1;min-width:0;
-  font-family:inherit;font-size:.85rem;font-weight:500;
+  font-family:inherit;font-size:calc(.85rem + 1px);font-weight:500;
   padding:.45em .8em;
   border-radius:5px;cursor:pointer;
   border:1px solid transparent;
@@ -444,6 +444,7 @@ header{display:flex;flex-direction:column;gap:14px}
    所以這幾種小按鈕在手機上放大、加粗。電腦不變。放在最後，才蓋得過上面各自的設定。 */
 @media (hover:none) and (pointer:coarse){
   .seg button,.soundbtn,.volume,.presets button{font-size:.85rem;font-weight:500}
+  #reset-count{font-size:calc(.85rem + 1px)}   /* 測驗結果在手機上也比其他小按鈕大 1px */
 }
 
 @media (prefers-reduced-motion:reduce){
