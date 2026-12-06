@@ -383,9 +383,9 @@ header{display:flex;flex-direction:column;gap:14px}
 .weak{display:flex;flex-direction:column;gap:10px;padding-top:18px;border-top:1px solid var(--rule)}
 .weak-head{display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap}
 .weak-head h2{margin:0;font-size:.95rem;font-weight:700;color:var(--ink);letter-spacing:.02em}
-/* 一行放兩個字（照順序左右排）：名次、假名＋羅馬字，最右邊 ✗ 不熟＋✓ 記得 */
+/* 一行一個字：名次、假名＋羅馬字，最右邊 ✗ 不熟＋✓ 記得 */
 /* 整排不要太寬，免得中間空一大塊；假名後面直接接羅馬字，全部垂直置中 */
-.weak-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;max-width:26rem}
+.weak-list{list-style:none;margin:0;padding:0;max-width:20rem}
 /* 往左滑（跟 eng-study 一樣）：字列（.wrow）往左移，露出後面紅色的「刪除」；點一下是發音 */
 .weak-item{position:relative;overflow:hidden;min-width:0;border-bottom:1px solid var(--rule)}
 .weak-item .wrow{
