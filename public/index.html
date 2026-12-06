@@ -1346,16 +1346,17 @@ header{display:flex;flex-direction:column;gap:14px}
   }
 
 
-  // 「下一題」＝卡片右邊的 >：字卡一直都有（還沒翻＝跳過，翻開後＝記得）；
-  // 聽音只在答錯後出現（答對會自動換題），往回看舊題目時也有
+  // 卡片下面的按鈕：字卡還沒翻＝「看答案」（翻開）；翻開後＝「下一題」（跟卡片右邊的 > 一樣，算記得）。
+  // 聽音只在答錯後出現「下一題」（答對會自動換題），往回看舊題目時也有
   function renderControls(){
     el.controls.innerHTML = "";
     if(!state.current) return;
     if(state.mode === "listen" && !(state.revealed && (state.picked !== state.current.kana || histPos !== -1))) return;
+    var peek = state.mode === "card" && !state.revealed;
     var b = document.createElement("button");
     b.className = "btn btn-primary"; b.type = "button";
-    b.textContent = "下一題";
-    b.addEventListener("click", goNext);
+    b.textContent = peek ? "看答案" : "下一題";
+    b.addEventListener("click", peek ? reveal : goNext);
     el.controls.appendChild(b);
   }
 
