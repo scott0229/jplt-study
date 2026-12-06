@@ -15,7 +15,7 @@
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#14182A">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
 <style>
-/* Layout: one centered practice card on a quiet ground — row filters above, self-grade controls and a mastery grid below. */
+/* Layout: one centered practice card on a quiet ground — row filters above, < > and a heart on the card, swipe to grade, a mastery grid below. */
 :root{
   --paper:#F2F3F0;
   --card:#FFFFFF;
@@ -241,7 +241,7 @@ header{display:flex;flex-direction:column;gap:14px}
   position:relative;
   width:100%;
   max-width:300px;
-  aspect-ratio:5/4;                   /* 300 寬 → 240 高 */
+  aspect-ratio:15/13;                 /* 300 寬 → 260 高 */
   max-height:46vh;
   background:var(--card);
   border:1px solid var(--rule-strong);
@@ -348,22 +348,6 @@ header{display:flex;flex-direction:column;gap:14px}
 .answer .note{font-size:.8rem;color:var(--ink-soft);max-width:34ch}
 .answer .placeholder{font-size:.8rem;color:var(--ink-faint)}
 
-/* ---- controls ---- */
-.controls{display:flex;gap:8px;width:100%;max-width:300px;margin-top:10px}
-.controls:empty{display:none}   /* 聽音沒有「下一題」時整排收起來，下面「測驗結果」的間距才跟字卡一樣 */
-.btn{
-  appearance:none;flex:1;min-width:0;
-  font-family:inherit;font-size:.85rem;font-weight:500;
-  padding:.45em .8em;
-  border-radius:5px;cursor:pointer;
-  border:1px solid transparent;
-  transition:filter .12s;
-}
-@media (hover:hover){.btn:hover{filter:brightness(1.06)}}
-.btn:focus-visible{outline:2px solid var(--ai);outline-offset:2px}
-.btn-primary{background:var(--ink);color:var(--paper)}
-.btn-wrong{background:var(--shu-wash);border-color:var(--shu);color:var(--shu);font-weight:700}
-.btn-right{background:var(--matcha-wash);border-color:var(--matcha);color:var(--matcha);font-weight:700}
 
 /* ---- 聽音：先發音，從四個字選一個 ---- */
 .listen{display:flex;flex-direction:column;align-items:center;color:var(--ai)}
@@ -548,9 +532,6 @@ header{display:flex;flex-direction:column;gap:14px}
 
     <div class="choices" id="choices" hidden></div>
 
-    <div class="controls" id="controls">
-      <button class="btn btn-primary" id="btn-reveal">下一張</button>
-    </div>
     <button class="soundbtn" id="reset-count" type="button" title="答錯次數／答對次數／正確率，點一下可歸零">
       <span class="count-x">&#x2717;&#xFE0E;</span><span class="count-val" id="count-wrong">0</span>
       /
@@ -1197,7 +1178,6 @@ header{display:flex;flex-direction:column;gap:14px}
     cardanswer:document.getElementById("cardanswer"),
     cardwords:document.getElementById("cardwords"),
     answer:document.getElementById("answer"),
-    controls:document.getElementById("controls"),
     sHira:document.getElementById("script-hira"),
     sKata:document.getElementById("script-kata"),
     sound:document.getElementById("sound"),
@@ -1349,18 +1329,6 @@ header{display:flex;flex-direction:column;gap:14px}
     });
   }
 
-  function renderControls(){
-    el.controls.innerHTML = "";
-    if(!state.current) return;
-    if(state.mode === "listen") return;      // 聽音沒有按鈕：換題用卡片左右的 < >，答對也會自動換題
-    // 字卡：換題用卡片左右的 < >（翻開後按 >＝記得）。只在翻開後、而且不是在看舊題目時留「不熟」
-    if(!state.revealed || histPos !== -1) return;
-    var w = document.createElement("button");
-    w.className = "btn btn-wrong"; w.type = "button";
-    w.textContent = "不熟";
-    w.addEventListener("click", function(){ commit(-1); });
-    el.controls.appendChild(w);
-  }
 
   function renderScript(){
     el.sHira.setAttribute("aria-pressed", state.script === "hira" ? "true" : "false");
@@ -1456,7 +1424,7 @@ header{display:flex;flex-direction:column;gap:14px}
   }
 
   function render(){
-    renderChips(); renderPresets(); renderCard(); renderChoices(); renderControls(); renderScript(); renderWeak(); renderAll();
+    renderChips(); renderPresets(); renderCard(); renderChoices(); renderScript(); renderWeak(); renderAll();
   }
 
   /* ---------- 事件 ---------- */
