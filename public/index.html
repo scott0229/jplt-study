@@ -353,6 +353,20 @@ header{display:flex;flex-direction:column;gap:14px}
 .listen{display:flex;flex-direction:column;align-items:center;color:var(--ai)}
 .listen-btn{width:5.5rem;height:5.5rem;border-radius:999px;background:var(--ai-wash);display:grid;place-items:center}
 .choices{display:grid;grid-template-columns:1fr 1fr;gap:10px 6px;width:100%;max-width:300px;margin-top:10px}   /* 上下兩排間距 10px，左右 6px */
+/* 卡片下面的「下一題」：跟卡片右邊的 > 一樣 */
+.controls{display:flex;gap:8px;width:100%;max-width:300px;margin-top:10px}
+.controls:empty{display:none}   /* 沒有按鈕時整排收起來，下面「測驗結果」的間距才一致 */
+.btn{
+  appearance:none;flex:1;min-width:0;
+  font-family:inherit;font-size:.85rem;font-weight:500;
+  padding:.45em .8em;
+  border-radius:5px;cursor:pointer;
+  border:1px solid transparent;
+  transition:filter .12s;
+}
+@media (hover:hover){.btn:hover{filter:brightness(1.06)}}
+.btn:focus-visible{outline:2px solid var(--ai);outline-offset:2px}
+.btn-primary{background:var(--ink);color:var(--paper)}
 .choice{
   appearance:none;
   font-family:var(--f-kana);font-size:1.6rem;font-weight:600;line-height:1;
@@ -531,6 +545,7 @@ header{display:flex;flex-direction:column;gap:14px}
     </div>
 
     <div class="choices" id="choices" hidden></div>
+    <div class="controls" id="controls"></div>
 
     <button class="soundbtn" id="reset-count" type="button" title="答錯次數／答對次數／正確率，點一下可歸零">
       <span class="count-x">&#x2717;&#xFE0E;</span><span class="count-val" id="count-wrong">0</span>
@@ -1172,6 +1187,7 @@ header{display:flex;flex-direction:column;gap:14px}
     glyph:document.getElementById("glyph"),
     listen:document.getElementById("listen"),
     choices:document.getElementById("choices"),
+    controls:document.getElementById("controls"),
     mCard:document.getElementById("mode-card"),
     mListen:document.getElementById("mode-listen"),
     rowtag:document.getElementById("rowtag"),
@@ -1330,6 +1346,19 @@ header{display:flex;flex-direction:column;gap:14px}
   }
 
 
+  // 「下一題」＝卡片右邊的 >：字卡一直都有（還沒翻＝跳過，翻開後＝記得）；
+  // 聽音只在答錯後出現（答對會自動換題），往回看舊題目時也有
+  function renderControls(){
+    el.controls.innerHTML = "";
+    if(!state.current) return;
+    if(state.mode === "listen" && !(state.revealed && (state.picked !== state.current.kana || histPos !== -1))) return;
+    var b = document.createElement("button");
+    b.className = "btn btn-primary"; b.type = "button";
+    b.textContent = "下一題";
+    b.addEventListener("click", goNext);
+    el.controls.appendChild(b);
+  }
+
   function renderScript(){
     el.sHira.setAttribute("aria-pressed", state.script === "hira" ? "true" : "false");
     el.sKata.setAttribute("aria-pressed", state.script === "kata" ? "true" : "false");
@@ -1424,7 +1453,7 @@ header{display:flex;flex-direction:column;gap:14px}
   }
 
   function render(){
-    renderChips(); renderPresets(); renderCard(); renderChoices(); renderScript(); renderWeak(); renderAll();
+    renderChips(); renderPresets(); renderCard(); renderChoices(); renderControls(); renderScript(); renderWeak(); renderAll();
   }
 
   /* ---------- 事件 ---------- */
