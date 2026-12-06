@@ -326,6 +326,7 @@ header{display:flex;flex-direction:column;gap:14px}
 
 /* ---- controls ---- */
 .controls{display:flex;gap:8px;width:100%;max-width:300px;margin-top:10px}
+.controls:empty{display:none}   /* 聽音沒有「下一題」時整排收起來，下面「測驗結果」的間距才跟字卡一樣 */
 .btn{
   appearance:none;flex:1;min-width:0;
   font-family:inherit;font-size:.85rem;font-weight:500;
