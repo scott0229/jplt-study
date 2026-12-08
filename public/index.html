@@ -149,6 +149,49 @@ header{display:flex;flex-direction:column;gap:14px}
 .vol-val{min-width:2.8em;text-align:center;color:var(--ink);font-variant-numeric:tabular-nums}
 .volume[data-off="true"]{opacity:.45}
 /* 測驗結果：在 不熟／下一張 那排下方，✗ 答錯 / ✓ 答對 */
+/* ---- 帳號（登入和對話框跟 eng-study 一樣） ----
+   三個點裡面的「登入」膠囊：沒登入是灰色的「登入」，登入後是名字、藍色。點了打開帳號對話框 */
+#acct.on{border-color:var(--ai);background:var(--ai-wash);color:var(--ai);font-weight:500}
+.uname{display:block;max-width:12em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 帳號對話框：在畫面正中間跳出來，後面蓋一層暗色 */
+.lvstats{
+  width:340px;max-width:calc(100vw - 32px);
+  border:1px solid var(--rule-strong);border-radius:10px;background:var(--card);
+  padding:26px 20px 14px;font-size:.92rem;color:var(--ink-soft);
+}
+.lvstats[open]{display:flex;flex-direction:column;gap:8px}
+.lvstats::backdrop{background:rgba(0,0,0,.55)}
+.lvstats:focus{outline:none}
+.lvx{
+  position:absolute;top:6px;right:6px;width:2rem;height:2rem;padding:0;
+  appearance:none;border:0;border-radius:6px;background:none;cursor:pointer;
+  display:grid;place-items:center;color:var(--ink-faint);transition:color .12s;
+}
+@media (hover:hover){.lvx:hover{color:var(--ink)}}
+.lvx:focus{outline:none}
+.lvx:focus-visible{outline:2px solid var(--ai);outline-offset:1px}
+.rfsec{display:flex;flex-direction:column;gap:6px}
+.rfh{color:var(--ink);font-weight:600}
+.rfd{font-size:.86rem;margin-top:4px}
+#acct-title{font-size:1rem;padding-right:2rem}
+/* 對話框最上面的名字：看起來像標題，點了就能改（下面一條虛線提示可以改） */
+.acct-nick{
+  width:calc(100% - 2rem);margin:0;padding:2px 0 3px;
+  appearance:none;border:0;border-bottom:1px dashed var(--rule-strong);border-radius:0;background:none;
+  font-family:inherit;font-size:1rem;font-weight:600;color:var(--ink);
+}
+.acct-nick:focus{outline:none;border-bottom:1px solid var(--ai)}
+#acct-email{margin-top:0;overflow-wrap:anywhere}
+.lvbtns{display:flex;justify-content:center;gap:12px;margin-top:14px}
+.lvreset{
+  appearance:none;cursor:pointer;min-width:6.5em;
+  border:1px solid var(--rule-strong);border-radius:6px;background:var(--card);
+  color:var(--ink-soft);font-family:inherit;font-size:.88rem;padding:.55em 1.3em;transition:border-color .12s,color .12s;
+}
+.lvreset:focus{outline:none}
+.lvreset:focus-visible{outline:2px solid var(--ai);outline-offset:2px}
+@media (hover:hover){.lvreset:hover{border-color:var(--shu);color:var(--shu)}.lvclose:hover{border-color:var(--ink-faint);color:var(--ink)}}
+
 /* 測驗結果：跟 eng-study 一樣「✗ N・✓ N・字數 N・正確率 N%」，膠囊大小也一樣 */
 #reset-count{margin-top:6px;font-size:calc(.88rem + 1px);padding:.65em 1.3em}
 .count-val{color:var(--ink);font-variant-numeric:tabular-nums}
@@ -485,13 +528,22 @@ header{display:flex;flex-direction:column;gap:14px}
     </div>
     <!-- 不常調的設定：點右上角三個點才出現 -->
     <div class="modebar prefs" id="prefs" hidden>
+      <!-- 登入（使用者 2026-12-08 指定放在三個點裡面）：沒登入寫「登入」；登入後是名字、藍色。點了跳出帳號對話框（改名字、登入／登出） -->
+      <button class="soundbtn" id="acct" type="button" aria-label="登入">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="8" r="4"/>
+          <path d="M4 21a8 8 0 0 1 16 0"/>
+        </svg>
+        <span class="uname" id="acct-label">登入</span>
+      </button>
       <button class="soundbtn" id="words" type="button" aria-pressed="true" title="在字卡上顯示例詞">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M4 6h16M4 12h16M4 18h10"/>
         </svg>
         顯示單詞
       </button>
-      <button class="soundbtn" id="sound" type="button" aria-pressed="true" title="翻牌時發音">
+      <!-- 發音開關、音量：使用者 2026-12-08 說不需要了。按鈕和程式都留著（hidden），發音固定是開的、音量 100%（見 load） -->
+      <button class="soundbtn" id="sound" type="button" aria-pressed="true" title="翻牌時發音" hidden>
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M11 5 6 9H2v6h4l5 4V5z"/>
           <path class="wave" d="M15.5 8.5a5 5 0 0 1 0 7"/>
@@ -499,7 +551,7 @@ header{display:flex;flex-direction:column;gap:14px}
         </svg>
         發音
       </button>
-      <div class="volume" id="volume-wrap" title="發音音量（在手機音量範圍內調整）">
+      <div class="volume" id="volume-wrap" title="發音音量（在手機音量範圍內調整）" hidden>
         <span>音量</span>
         <button class="vol-step" id="vol-down" type="button" aria-label="音量調小">−</button>
         <span class="vol-val" id="vol-val" aria-live="polite">100%</span>
@@ -507,6 +559,23 @@ header{display:flex;flex-direction:column;gap:14px}
       </div>
     </div>
   </header>
+
+  <!-- 帳號對話框（跟 eng-study 一樣）：這台裝置現在登入的是誰、改名字、登出／登入 -->
+  <dialog class="lvstats" id="acctdlg" aria-label="帳號" tabindex="-1">
+    <button class="lvx" id="acct-x" type="button" title="關閉" aria-label="關閉">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <div class="rfsec">
+      <input class="acct-nick" id="acct-nick" type="text" maxlength="20" autocomplete="off" spellcheck="false" aria-label="名字" title="點一下改名字，按 Enter 存起來">
+      <div class="rfh" id="acct-title" hidden>還沒登入</div>
+      <div class="rfd" id="acct-email"></div>
+      <div class="rfd" id="acct-note"></div>
+    </div>
+    <div class="lvbtns">
+      <button class="lvreset" id="acct-out" type="button">登出</button>
+      <button class="lvreset lvclose" id="acct-close" type="button">確定</button>
+    </div>
+  </dialog>
 
   <section class="filters">
     <div class="filters-head">
@@ -772,8 +841,9 @@ header{display:flex;flex-direction:column;gap:14px}
   function cardKey(c){ return disp(c.kana); }   // 平假名與片假名各自計熟練度
 
   /* ---------- 狀態 ----------
-     全部只存在這台裝置的瀏覽器（localStorage）：設定、測驗結果、加強練習、每個字的 ✗／✓ 次數。
-     不同步到 D1，電腦和手機各算各的（使用者 2026-12-06 要的）。 */
+     存在這台裝置的瀏覽器（localStorage）：設定、測驗結果、加強練習、每個字的 ✗／✓ 次數。
+     沒登入時只存在這台（使用者 2026-12-06 要的）；2026-12-08 起可以用 Google 帳號登入（跟 eng-study 一樣），
+     登入後熟練度、加強練習、測驗結果同步到 D1（見下面「帳號」和「存到 D1」）。 */
   var KEY = "hiragana-flashcards-v1";
 
   var state = {
@@ -790,7 +860,15 @@ header{display:flex;flex-direction:column;gap:14px}
     rightBase:0, wrongBase:0,                    // 把「測驗結果」歸零當下的 right／wrong；畫面顯示的是之後多出來的次數
     answered:{},                                 // 歸零之後答過的字（不重複），「字數」顯示它的數量
     seen:0,
-    queue:[], current:null, revealed:false, lastKana:null
+    queue:[], current:null, revealed:false, lastKana:null,
+    // 登入、同步（見下面「帳號」和「存到 D1」）
+    owner:null,                                  // 這一份紀錄是哪個帳號的（帳號代號；null＝沒登入時練的）
+    account:null,                                // 上次問到的帳號 {id,name,email}：還沒連上伺服器時先照它顯示
+    nick:{v:"", t:0},                            // 自己設定的名字（空的＝用 Google 的名字）
+    statE:0,                                     // 測驗結果上次歸零的時間（毫秒；跟帳號裡的比，比較新的贏）
+    others:{r:0, w:0},                           // 同一個帳號其他裝置在這一段答的次數（上次同步拿到的），測驗結果顯示的是加起來
+    statAdopt:false,                             // 剛把沒登入時的紀錄併進帳號：帳號以前歸零過也不清掉這台的數字
+    rev:0                                        // 上次同步拿到的帳號紀錄版本
   };
 
   function load(){
@@ -801,9 +879,8 @@ header{display:flex;flex-direction:column;gap:14px}
       if(d && typeof d === "object"){
         if(d.script === "kata" || d.script === "hira") state.script = d.script;
         if(d.mode === "card" || d.mode === "listen") state.mode = d.mode;
-        if(typeof d.sound === "boolean") state.sound = d.sound;
+        // 發音開關、音量：使用者 2026-12-08 說不需要了（跟 eng-study 一樣拿掉），發音固定是開的、音量 100%，舊的設定不讀
         if(typeof d.words === "boolean") state.words = d.words;
-        if(typeof d.volume === "number" && d.volume >= 0 && d.volume <= 1) state.volume = d.volume;
         if(typeof d.weak === "boolean") state.weak = d.weak;
         if(Array.isArray(d.rows)) state.rows = d.rows.filter(function(id){ return ROWS.some(function(r){return r.id===id;}); });
         if(["seion","dakuon","youon","all"].indexOf(d.set) !== -1) state.set = d.set;
@@ -820,6 +897,13 @@ header{display:flex;flex-direction:column;gap:14px}
         if(typeof d.rightBase === "number") state.rightBase = Math.min(d.rightBase, state.right);
         if(typeof d.wrongBase === "number") state.wrongBase = Math.min(d.wrongBase, state.wrong);
         if(d.answered && typeof d.answered === "object") state.answered = d.answered;
+        if(typeof d.owner === "string") state.owner = d.owner;
+        if(d.account && typeof d.account === "object" && typeof d.account.id === "string") state.account = d.account;
+        if(d.nick && typeof d.nick === "object" && typeof d.nick.v === "string") state.nick = {v:d.nick.v, t:+d.nick.t || 0};
+        if(typeof d.statE === "number") state.statE = d.statE;
+        if(d.others && typeof d.others === "object") state.others = {r:+d.others.r || 0, w:+d.others.w || 0};
+        if(d.statAdopt === true) state.statAdopt = true;
+        if(typeof d.rev === "number") state.rev = d.rev;
       }
     }catch(e){ /* 無痕視窗或封鎖 storage：照常運作 */ }
   }
@@ -828,7 +912,9 @@ header{display:flex;flex-direction:column;gap:14px}
       localStorage.setItem(KEY, JSON.stringify({
         script:state.script, mode:state.mode, sound:state.sound, words:state.words, volume:state.volume, weak:state.weak,
         set:state.set, rows:state.rows, marks:state.marks,
-        right:state.right, wrong:state.wrong, rightBase:state.rightBase, wrongBase:state.wrongBase, answered:state.answered
+        right:state.right, wrong:state.wrong, rightBase:state.rightBase, wrongBase:state.wrongBase, answered:state.answered,
+        owner:state.owner, account:state.account, nick:state.nick, statE:state.statE, others:state.others,
+        statAdopt:state.statAdopt, rev:state.rev
       }));
     }catch(e){}
   }
@@ -1016,7 +1102,8 @@ header{display:flex;flex-direction:column;gap:14px}
   // 在加強練習清單裡：答錯過（w − c > 0），或按卡片左上角的愛心加進來的（f）
   function inList(m){ return !!m && (weakCount(m) > 0 || !!m.f); }
   // 從清單拿掉：✗ 次數留著（記到 c），愛心的標記也拿掉；之後再答錯會重新出現
-  function unlist(k){ var m = state.marks[k]; if(m){ m.c = m.w || 0; delete m.f; } }
+  // 移出清單：c 追上 w、拿掉愛心。ft＝愛心最後改的時間，同步時比較晚改的贏（登入後才用得到）
+  function unlist(k){ var m = state.marks[k]; if(m){ m.c = m.w || 0; if(m.f || m.ft){ m.f = 0; m.ft = Date.now(); } } }
 
   function shuffle(a){
     for(var i=a.length-1;i>0;i--){
@@ -1191,7 +1278,11 @@ header{display:flex;flex-direction:column;gap:14px}
     state.lastKana = k;
     state.answered[k] = 1;               // 測驗結果的「字數」：歸零之後答過的不重複的字
     save();
+    scheduleSync();
   }
+  // 測驗結果：這台裝置歸零之後答的次數，加上同一個帳號其他裝置的（登入才有）
+  function totalRight(){ return state.right - state.rightBase + (state.others.r || 0); }
+  function totalWrong(){ return state.wrong - state.wrongBase + (state.others.w || 0); }
 
 
   /* ---------- DOM ---------- */
@@ -1233,7 +1324,17 @@ header{display:flex;flex-direction:column;gap:14px}
     countRight:document.getElementById("count-right"),
     countRate:document.getElementById("count-rate"),
     countUniq:document.getElementById("count-uniq"),
-    countRateVal:document.getElementById("count-rate-val")
+    countRateVal:document.getElementById("count-rate-val"),
+    acct:document.getElementById("acct"),
+    acctLabel:document.getElementById("acct-label"),
+    acctDlg:document.getElementById("acctdlg"),
+    acctX:document.getElementById("acct-x"),
+    acctNick:document.getElementById("acct-nick"),
+    acctTitle:document.getElementById("acct-title"),
+    acctEmail:document.getElementById("acct-email"),
+    acctNote:document.getElementById("acct-note"),
+    acctOut:document.getElementById("acct-out"),
+    acctClose:document.getElementById("acct-close")
   };
 
   function buildChips(){
@@ -1383,7 +1484,7 @@ header{display:flex;flex-direction:column;gap:14px}
     el.volUp.disabled = volPct >= 100;
     el.volumeWrap.dataset.off = state.sound ? "false" : "true";
     el.wordsBtn.setAttribute("aria-pressed", state.words ? "true" : "false");
-    var nW = state.wrong - state.wrongBase, nR = state.right - state.rightBase;
+    var nW = totalWrong(), nR = totalRight();
     el.countWrong.textContent = nW;
     el.countRight.textContent = nR;
     el.countRate.hidden = !(nW + nR);                 // 還沒作答時不顯示「字數・正確率」
@@ -1526,10 +1627,10 @@ header{display:flex;flex-direction:column;gap:14px}
       if(state.weak) state.queue = state.queue.filter(function(x){ return cardKey(x) !== k; });
     }else{
       var m = state.marks[k] || {r:0, w:0};
-      m.f = 1;
+      m.f = 1; m.ft = Date.now();
       state.marks[k] = m;
     }
-    save(); render();
+    save(); render(); scheduleSync();
   });
 
   el.cardanswer.addEventListener("click", function(e){
@@ -1611,7 +1712,7 @@ header{display:flex;flex-direction:column;gap:14px}
       if(!state.marks[k]) return;
       unlist(k);                                  // 從清單拿掉（✗ 次數留著），之後再答錯會重新出現
       if(state.weak) state.queue = state.queue.filter(function(c){ return cardKey(c) !== k; });
-      save(); render();
+      save(); render(); scheduleSync();
       return;
     }
     if(openRow){ var was = openRow.parentNode === li; closeOpenRow(); if(was) return; }   // 點開著的那列＝收回
@@ -1627,18 +1728,23 @@ header{display:flex;flex-direction:column;gap:14px}
     if(!ks.length) return;
     if(!confirm("要把加強練習的 " + ks.length + " 個字全部刪除嗎？")) return;
     ks.forEach(unlist);
-    save();
+    save(); scheduleSync();
     if(state.weak){ state.queue = []; nextCard(); } else render();
   });
 
-  // 測驗結果：點一下先確認再歸零（不動 right／wrong，記下現在的數字當起點）
+  // 測驗結果：點一下先確認再歸零（不動 right／wrong，記下現在的數字當起點）。
+  // 登入時連同帳號的其他裝置一起歸零：statE 記下歸零的時間，同步時比較新的贏
   el.resetCount.addEventListener("click", function(){
-    var w = state.wrong - state.wrongBase, n = state.right - state.rightBase + w;
-    if(!confirm("要把測驗結果歸零嗎？目前答錯 " + w + " 次、答對 " + (n - w) + " 次。")) return;
+    var w = totalWrong(), r = totalRight();
+    if(!confirm("要把測驗結果歸零嗎？目前答錯 " + w + " 次、答對 " + r + " 次。" +
+      (signedIn() ? "\n這個帳號登入的每台裝置都會一起歸零。" : ""))) return;
     state.rightBase = state.right;
     state.wrongBase = state.wrong;
     state.answered = {};
-    save(); render();
+    state.others = {r:0, w:0};
+    state.statE = Math.max(Date.now(), state.statE + 1);
+    state.statAdopt = false;
+    save(); render(); syncNow(true);
   });
 
   // 全部字卡：點一下唸那個字（就算關了自動發音也唸，因為是自己點的）
@@ -1734,6 +1840,264 @@ header{display:flex;flex-direction:column;gap:14px}
     if(/^[1-4]$/.test(e.key) && state.choices[+e.key - 1]){ e.preventDefault(); pick(state.choices[+e.key - 1]); }
   });
 
+  /* ---------- 帳號 ----------
+     跟 eng-study 一樣用 Google 帳號登入（/api/auth/start → Google → /api/auth/callback，整頁跳轉；見 src/worker.js）。
+     每個帳號一份紀錄，各自同步。沒登入也能練習，紀錄只留在這台裝置，不同步。
+     這台裝置上可以放好幾份紀錄，同一台電腦兩個人輪流用也不會混在一起：
+       localStorage 的 KEY 是「現在用的這一份」，裡面的 owner 記著它是哪個帳號的（null＝沒登入時練的）；
+       換人登入或登出時，把現在這一份收到 KEY:<帳號代號>（沒登入的收到 KEY:guest），再把要用的那一份拿出來，然後重新整理。
+     第一次登入時，這台裝置上已經有沒登入時練的紀錄：問要不要併入這個帳號。併入就整份歸給這個帳號；
+       不併入就把它收到 guest，登出後還看得到。 */
+  var account = {enabled:false, user:null, ready:false};   // enabled＝網站有沒有設定登入；user＝伺服器說現在登入的是誰；ready＝問到了沒
+  function signedIn(){ return !!(account.user && account.user.id === state.owner); }
+  function hasProgress(){ return Object.keys(state.marks).length > 0 || state.right + state.wrong > 0; }
+  // 名字太長只留第一段（Scott Lee → Scott），沒有名字就用 email @ 前面那一段
+  function shortName(u){
+    var n = String(u.name || "").trim().split(/\s+/)[0] || String(u.email || "").split("@")[0] || "帳號";
+    return n.length > 12 ? n.slice(0, 12) + "…" : n;
+  }
+  function renderAccount(){
+    // 還沒問到伺服器（剛打開、或離線）：照上次記得的顯示
+    var u = account.ready ? (signedIn() ? account.user : null) : state.account;
+    var nick = state.nick.v;
+    var name = u ? (nick ? (nick.length > 12 ? nick.slice(0, 12) + "…" : nick) : shortName(u)) : "";
+    el.acct.hidden = account.ready && !account.enabled && !u;   // 網站沒有登入功能：不顯示
+    el.acct.classList.toggle("on", !!u);                        // 登入後亮起來
+    el.acct.setAttribute("aria-label", u ? "帳號：" + name : "登入");
+    el.acctLabel.textContent = u ? name : "登入";
+    el.acct.title = u ? name + "（" + u.email + "）：點一下看帳號、改名字、登出" : "用 Google 帳號登入，紀錄會同步到你的每台裝置";
+    el.acctNick.hidden = !u; el.acctEmail.hidden = !u;
+    el.acctTitle.hidden = !!u;
+    el.acctNote.textContent = u ? "假名的熟練度、加強練習和測驗結果會同步到這個帳號登入的每台裝置。"
+      : "用 Google 帳號登入後，假名的熟練度、加強練習和測驗結果會同步到你的每台裝置。";
+    el.acctOut.textContent = u ? "登出" : "登入";
+    el.acctNick.placeholder = u ? (u.name || shortName(u)) : "";
+    if(document.activeElement !== el.acctNick) el.acctNick.value = u ? (nick || u.name || shortName(u)) : "";
+    el.acctEmail.textContent = u ? u.email : "";
+  }
+  // 改名字：按 Enter 或離開輸入框就存；清空（或改回 Google 的名字）＝用 Google 帳號的名字
+  function commitNick(){
+    var u = account.ready ? (signedIn() ? account.user : null) : state.account;
+    if(!u) return;
+    var v = el.acctNick.value.trim().slice(0, 20);
+    if(v === (u.name || "")) v = "";
+    if(v !== state.nick.v){
+      state.nick = {v:v, t:Date.now()};
+      save(); scheduleSync();
+    }
+    renderAccount();
+  }
+  // 現在用的這一份收起來
+  function stashBlob(owner){
+    save();
+    try{ localStorage.setItem(KEY + ":" + (owner || "guest"), localStorage.getItem(KEY)); }catch(e){}
+  }
+  // 把另一份拿出來當現在用的（沒有就開一份新的，只帶著這台裝置的平/片假名、模式、發音這些設定），然後重新整理
+  function switchBlob(owner, user){
+    var blob = null;
+    try{ blob = JSON.parse(localStorage.getItem(KEY + ":" + (owner || "guest")) || "null"); }catch(e){}
+    if(!blob || typeof blob !== "object"){
+      blob = {script:state.script, mode:state.mode, sound:state.sound, words:state.words, volume:state.volume, set:state.set, rows:state.rows};
+    }
+    blob.owner = owner || null;
+    blob.account = user || null;
+    try{
+      localStorage.setItem(KEY, JSON.stringify(blob));
+      localStorage.removeItem(KEY + ":" + (owner || "guest"));
+      sessionStorage.removeItem(HKEY);                     // 「上一題」的紀錄是前一個人的
+    }catch(e){}
+    location.reload();
+  }
+  // 伺服器說現在登入的是 user，但這一份紀錄不是他的
+  function adoptAccount(user){
+    var mine = null;                                       // 這個帳號以前在這台裝置上留下來的那一份（登出時收起來的）
+    try{ mine = localStorage.getItem(KEY + ":" + user.id); }catch(e){}
+    if(state.owner === null && !mine && (!hasProgress() || confirm(
+        "這台裝置上已經有練習紀錄。\n\n要把這些紀錄併入 " + user.email + " 的帳號嗎？\n\n" +
+        "「確定」：併入這個帳號，之後會同步到你登入的每台裝置。\n" +
+        "「取消」：不併入。這些紀錄留在這台裝置的「未登入」底下，登出後還在。"))){
+      state.owner = user.id; state.account = user;
+      // 沒登入時按過的歸零不帶進帳號（不然會把帳號裡別台裝置的數字一起歸零）；
+      // 反過來，帳號以前歸零過，也不能把這台要併進去的數字清掉（見 applyRemote 的 statAdopt）
+      state.statE = 0; state.statAdopt = state.right + state.wrong > 0; state.rev = 0;
+      save(); renderAccount();
+      syncNow(true);
+      return;
+    }
+    stashBlob(state.owner);
+    switchBlob(user.id, user);
+  }
+  function checkAccount(){
+    if(typeof fetch !== "function") return;
+    fetch("/api/me", {cache:"no-store"}).then(function(res){
+      return res.ok ? res.json() : null;
+    }).then(function(d){
+      if(!d) return;
+      account.enabled = !!d.login; account.user = d.user && d.user.id ? d.user : null; account.ready = true;
+      if(account.user && account.user.id !== state.owner){ adoptAccount(account.user); return; }
+      if(account.user){ state.account = account.user; save(); }
+      renderAccount();
+      syncNow(true);
+    }).catch(function(){ /* 連不上：照常練習，等連上再說 */ });
+  }
+  function signOut(){
+    fetch("/api/auth/logout", {method:"POST"}).then(function(res){
+      if(!res.ok) throw new Error("HTTP " + res.status);
+      stashBlob(state.owner);                              // 這個帳號在這台裝置上的那一份收起來，下次登入再拿出來
+      switchBlob(null, null);                              // 換回沒登入時的那一份
+    }).catch(function(){ alert("登出沒有成功，請確認網路後再試一次。"); });
+  }
+  function showAcct(open){
+    if(open){
+      renderAccount();
+      if(!el.acctDlg.open){
+        if(el.acctDlg.showModal) el.acctDlg.showModal(); else el.acctDlg.setAttribute("open", "");
+        el.acctDlg.focus();
+      }
+    }else if(el.acctDlg.open){
+      if(el.acctDlg.close) el.acctDlg.close(); else el.acctDlg.removeAttribute("open");
+    }
+  }
+  // 名字（或「登入」）點了：打開帳號對話框
+  el.acct.addEventListener("click", function(){ showAcct(true); });
+  el.acctDlg.addEventListener("click", function(e){       // 點對話框外面的暗色區域：關掉
+    if(e.target === el.acctDlg){
+      var r = el.acctDlg.getBoundingClientRect();
+      if(e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) showAcct(false);
+    }
+  });
+  el.acctDlg.addEventListener("keydown", function(e){ e.stopPropagation(); });   // 對話框裡按鍵不要動到後面的字卡
+  el.acctNick.addEventListener("change", commitNick);
+  el.acctNick.addEventListener("blur", commitNick);
+  el.acctNick.addEventListener("keydown", function(e){
+    if(e.key === "Enter"){ e.preventDefault(); commitNick(); el.acctNick.blur(); }
+  });
+  el.acctClose.addEventListener("click", function(){ commitNick(); showAcct(false); });
+  el.acctX.addEventListener("click", function(){ showAcct(false); });
+  el.acctOut.addEventListener("click", function(){
+    if(account.ready ? signedIn() : !!state.account){ showAcct(false); signOut(); }
+    else location.href = "/api/auth/start";                // 登入：整頁轉到 Google 登入，登入完會回到首頁
+  });
+  // 從 Google 回來但沒登入成功（/?login=failed）：說一聲，把網址清乾淨。自己按取消的（login=cancelled）不用說
+  (function(){
+    var m = /[?&]login=(\w+)/.exec(location.search);
+    if(!m) return;
+    try{ history.replaceState(null, "", location.pathname); }catch(e){}
+    if(m[1] === "failed") setTimeout(function(){ alert("Google 登入沒有成功，請再試一次。"); }, 0);
+  })();
+
+  /* ---------- 存到 D1（登入後自動同步） ----------
+     登入後，這個帳號的紀錄存在 D1，跟它登入的每台裝置合併（沒登入就不送，紀錄只留在這台裝置）：
+       每個字的記得／不熟次數和加強練習（marks）、測驗結果（✗／✓／字數）、自己設定的名字。
+     平/片假名、模式、選的行、發音、音量這些設定只存在各裝置。
+     什麼時候同步：打開網頁、作答（停一下再一起送）、加入或移出加強練習、歸零、回到這個頁面、網路恢復，
+       開著的時候每分鐘問一次別台裝置有沒有改過。 */
+  var DEV_KEY = "jplt-device";
+  var devId = (function(){                                 // 這台裝置的代號：亂數，放在 localStorage，換帳號也不變
+    var v = "";
+    try{ v = localStorage.getItem(DEV_KEY) || ""; }catch(e){}
+    if(!/^[a-z0-9]{8,32}$/.test(v)){
+      var a = new Uint8Array(12), abc = "abcdefghijklmnopqrstuvwxyz0123456789";
+      (window.crypto || {}).getRandomValues ? crypto.getRandomValues(a) : a.forEach(function(_, i){ a[i] = Math.random() * 256; });
+      v = Array.prototype.map.call(a, function(x){ return abc[x % 36]; }).join("");
+      try{ localStorage.setItem(DEV_KEY, v); }catch(e){}
+    }
+    return v;
+  })();
+
+  var sync = {busy:false, again:false, againPull:false, timer:null};
+  function payload(pull){
+    var marks = {};
+    Object.keys(state.marks).forEach(function(k){
+      var m = state.marks[k] || {};
+      marks[k] = {r:m.r || 0, w:m.w || 0, c:m.c || 0, f:m.f ? 1 : 0, ft:m.ft || 0};
+    });
+    var body = {
+      dev:devId, pull:!!pull, since:state.rev,
+      marks:marks,
+      stats:{e:state.statE, r:state.right - state.rightBase, w:state.wrong - state.wrongBase, ws:Object.keys(state.answered)}
+    };
+    if(state.nick.t) body.nick = state.nick;               // 改過名字才送（帳號那邊比較時間，晚改的贏）
+    return body;
+  }
+  function syncNow(pull){
+    if(typeof fetch !== "function" || !signedIn()) return;
+    if(sync.busy){ sync.again = true; sync.againPull = sync.againPull || !!pull; return; }
+    clearTimeout(sync.timer);
+    sync.busy = true;
+    fetch("/api/progress", {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify(payload(pull))
+    }).then(function(res){
+      if(res.status === 401){ account.user = null; renderAccount(); return null; }   // 別的地方登出了
+      return res.ok ? res.json() : null;
+    }).then(function(d){
+      if(!d) return;
+      if(d.same || d.ok){ if(typeof d.rev === "number"){ state.rev = d.rev; save(); } return; }
+      applyRemote(d);
+    }).catch(function(){ /* 連不上：紀錄先留在這台，下次再送 */ }).then(function(){
+      sync.busy = false;
+      if(sync.again){ var p = sync.againPull; sync.again = sync.againPull = false; syncNow(p); }
+    });
+  }
+  // 連續作答時合併成一次送出
+  function scheduleSync(){
+    if(!signedIn()) return;
+    clearTimeout(sync.timer);
+    sync.timer = setTimeout(function(){ syncNow(true); }, 800);
+  }
+  function num(x){ x = Number(x); return isFinite(x) && x > 0 ? Math.floor(x) : 0; }
+  // 把帳號的整份紀錄併進這台裝置
+  function applyRemote(d){
+    var changed = false, again = false;
+    var rm = d.marks && typeof d.marks === "object" ? d.marks : {};
+    Object.keys(rm).forEach(function(k){
+      var b = rm[k] || {}, a = state.marks[k] || {r:0, w:0};
+      var r = Math.max(a.r || 0, num(b.r)), w = Math.max(a.w || 0, num(b.w));
+      var c = Math.min(Math.max(a.c || 0, num(b.c)), w);
+      var f = a.f ? 1 : 0, ft = a.ft || 0;
+      if(num(b.ft) > ft){ f = b.f ? 1 : 0; ft = num(b.ft); }
+      if(r !== (a.r || 0) || w !== (a.w || 0) || c !== (a.c || 0) || f !== (a.f ? 1 : 0) || ft !== (a.ft || 0)){
+        state.marks[k] = {r:r, w:w, c:c, f:f, ft:ft}; changed = true;
+      }
+    });
+    var s = d.stats;
+    if(s && typeof s === "object" && s.d && typeof s.d === "object"){
+      var e = num(s.e);
+      if(e > state.statE){
+        if(state.statAdopt) again = true;                  // 剛併進帳號：帳號以前的歸零不清這台的數字，下次送上去
+        else{ state.rightBase = state.right; state.wrongBase = state.wrong; state.answered = {}; }   // 別台歸零了：這台也歸零
+        state.statE = e; changed = true;
+      }
+      state.statAdopt = false;                             // 只有併進帳號後的第一次同步才特別處理
+      if(e === state.statE){
+        var o = {r:0, w:0};
+        Object.keys(s.d).forEach(function(dev){ if(dev !== devId && s.d[dev]){ o.r += num(s.d[dev].r); o.w += num(s.d[dev].w); } });
+        if(o.r !== state.others.r || o.w !== state.others.w){ state.others = o; changed = true; }
+        (Array.isArray(s.ws) ? s.ws : []).forEach(function(k){ if(!state.answered[k] && /^[ぁ-ゖァ-ヶ]{1,3}$/.test(k)){ state.answered[k] = 1; changed = true; } });
+      }else again = true;                                  // 這台歸零過、帳號還沒收到：再送一次
+    }else if(state.right + state.wrong > 0) again = true;   // 帳號還沒有測驗結果：送上去
+    if(d.nick && typeof d.nick === "object" && num(d.nick.t) > state.nick.t){
+      state.nick = {v:String(d.nick.v || "").slice(0, 20), t:num(d.nick.t)}; changed = true;
+    }
+    if(typeof d.rev === "number") state.rev = d.rev;
+    save();
+    if(changed){
+      if(state.weak && !state.current){ refill(); nextCard(); } else render();
+      renderAccount();
+    }
+    if(again) scheduleSync();
+  }
+  // 從另一台裝置切回來、或網路恢復時，拿最新的紀錄；開著的時候每分鐘問一次
+  document.addEventListener("visibilitychange", function(){
+    if(document.visibilityState === "visible") syncNow(true);
+  });
+  window.addEventListener("online", function(){ syncNow(true); });
+  setInterval(function(){
+    if(document.visibilityState === "visible") syncNow(true);
+  }, 60 * 1000);
+
   /* ---------- 自動更新 ----------
      Worker 的 /api/version 回傳這次部署的版本號，Cloudflare 每次部署都會換。
      - 回到這個頁面時（切回 App、從背景叫出來、切回分頁）：有新版本就立刻重新整理。
@@ -1771,6 +2135,8 @@ header{display:flex;flex-direction:column;gap:14px}
   buildChips();
   refill();
   nextCard();
+  renderAccount();
+  checkAccount();
 })();
 </script>
 </body>

@@ -4,14 +4,14 @@
 
 網址：https://jplt.scottlee.app
 
-（https://jplt-study.scott-sh-lee.workers.dev 也還能用，但紀錄是各網址、各裝置分開存的，請固定用正式網址。）
+（https://jplt-study.scott-sh-lee.workers.dev 也還能用，但沒辦法登入，紀錄只存在那個網址底下，請固定用正式網址。）
 
 ## 架構
 
 - `public/index.html`：整個字卡網頁（單一檔案）。由 Cloudflare Workers Assets 直接提供。
 - `public/audio/`：每個假名和例詞的發音 MP3（檔名是 Unicode 碼位，例如 ほし → `307b-3057.mp3`）。
 - `scripts/make_audio.py`：用 Google Cloud Text-to-Speech（`ja-JP-Neural2-B`）產生上面的音檔。
-- `src/worker.js`：`GET /api/version` 給網頁判斷要不要自動更新。（`POST /api/progress` 存 D1 的同步已經不用了，見「紀錄」。）
+- `src/worker.js`：Google 登入（`/api/me`、`/api/auth/*`）、登入後的同步（`POST /api/progress`），和 `GET /api/version`（網頁判斷要不要自動更新）。
 - `migrations/`：D1 資料表。
 
 ## 發音
@@ -28,8 +28,14 @@ py scripts/make_audio.py        # 只產生還沒有的
 
 ## 紀錄
 
-- 全部只存在各裝置的瀏覽器（localStorage）：設定（平／片假名、選的行、發音、單詞、音量）、測驗結果（✗／✓／正確率）、加強練習清單、每個字的 ✗／✓ 次數。電腦和手機各算各的，不同步。
-- 2026-12-06 以前會同步到 D1 的共用紀錄（`progress` 表、id = `shared`）。`POST /api/progress` 和 D1 還留著，但網頁已經不呼叫了。
+- 沒登入：全部只存在各裝置的瀏覽器（localStorage），電腦和手機各算各的。
+- 用 Google 帳號登入（右上角三個點 → 登入，做法跟 eng-study 一樣）：每個字的 ✗／✓ 次數、加強練習清單、測驗結果（✗／✓／字數）和自己設定的名字，
+  存進 D1 的 `progress` 表（一個帳號一列，id = `u:<Google sub>`），同一個帳號登入的每台裝置自動合併。合併規則寫在 `src/worker.js` 最上面。
+- 設定（平／片假名、模式、選的行、顯示單詞）一直只存在各裝置。
+- 2026-12-06 以前整個網站共用一列（id = `shared`）；那一列留著，但不再讀寫。
+- Google 登入用 `wrangler.toml` 的 `GOOGLE_CLIENT_ID`（跟 eng-study 共用同一個用戶端，公開的、不是秘密）。
+  那個用戶端在 Google Cloud Console 要有：已授權的 JavaScript 來源 `https://jplt.scottlee.app`、
+  已授權的重新導向 URI `https://jplt.scottlee.app/api/auth/callback`。
 
 ## 開發與部署
 

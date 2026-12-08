@@ -23,6 +23,13 @@ database_name = "jplt-study"
 database_id = "cc01810c-13be-4fd6-9035-b7148ff53167"
 migrations_dir = "migrations"
 
+# Google 登入用的「用戶端 ID」：跟 eng-study 共用同一個（Google Cloud Console → Google Auth Platform → 用戶端，類型：網頁應用程式）。
+# 這是公開的，不是秘密；沒有用到用戶端密鑰。空的＝沒有登入功能（網頁不顯示「登入」，也不同步）。
+# 那個用戶端要加上：已授權的 JavaScript 來源 https://jplt.scottlee.app、
+# 已授權的重新導向 URI https://jplt.scottlee.app/api/auth/callback
+[vars]
+GOOGLE_CLIENT_ID = "327182888390-f09k8nudcr0hif4mdql5hj1qbdkut5u0.apps.googleusercontent.com"
+
 # 每次部署的版本號，給 /api/version 用（網頁靠它自動更新）
 [version_metadata]
 binding = "CF_VERSION_METADATA"

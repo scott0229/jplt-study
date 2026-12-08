@@ -1,68 +1,285 @@
 // 靜態網頁（public/）由 Workers Assets 直接回應；這裡只處理 /api/*。
 //
-// GET  /api/version   → {"id": 這次部署的版本號}，網頁用來判斷要不要自動重新整理。
-// POST /api/progress  → body {"marks":{"ほ":{"r":1,"w":3}}, "right":n, "wrong":n}
-//                       跟 D1 裡的紀錄合併後回傳合併結果。
+// GET  /api/version        → {"id": 這次部署的版本號}，網頁用來判斷要不要自動重新整理。
+// GET  /api/me             → {"login": 有沒有設定 Google 登入, "user": {id,name,email} 或 null}
+// GET  /api/auth/start     → 轉到 Google 的登入畫面
+// POST /api/auth/callback  → Google 登入完把 id_token 送回這裡（form_post），建立登入狀態後轉回首頁
+// POST /api/auth/logout    → 登出這台裝置
+// POST /api/progress       → 要先登入。body {"marks":{…}, "stats":{e,r,w,ws}, "dev":"…", "nick":{v,t}, "pull":true, "since":rev}
+//                            跟這個帳號在 D1 裡的紀錄合併；pull 是 true 就回傳合併後的整份紀錄（加上版本 rev），不然只回 {"ok":true,"rev","prev"}。
+//                            pull 時帶 since＝網頁手上的版本：別的裝置沒改過就只回 {"ok":true,"same":true,"rev"}，所以網頁可以每分鐘問一次。
 //
-// 這是單人網站：整個網站共用一份紀錄（id = "shared"），不需要登入或同步碼。
-// 代價是知道網址的人也能看到、改到這份紀錄；使用者 2026-12-01 選了這個做法。
+// 登入的做法跟 eng-study 一樣（2026-12-08 使用者指定「跟 TOEIC 一樣綁定 Google 帳號」）：
+// 每個 Google 帳號一份紀錄，各自同步；沒登入的裝置不同步，紀錄只留在那台裝置的瀏覽器。
+// 之前整個網站共用的 id = "shared" 那一列留著沒刪，但不再讀寫。
 //
-// 合併規則：每個字的記得(r)、不熟(w)各取較大值，總數也取較大值。
-// 所以送舊資料上來不會讓紀錄變少，電腦和手機各自練習後也能合在一起。
-// c＝從「不熟的字」移除時的 w（網頁只看 w − c），也取較大值、不超過 w，所以移除也能同步。
-// rightBase／wrongBase＝把「測驗結果」歸零當下的 right／wrong（網頁顯示 wrong − wrongBase ／ 總數），
-// 同樣取較大值、不超過 right／wrong，所以歸零也能同步。
+// 登入用 Google 的 OpenID Connect，整頁跳轉、不開新視窗（手機加到主畫面也能用），只拿 id_token：
+//   /api/auth/start 產生 state 和 nonce（放在只給 /api/auth 的 cookie 裡）→ Google 登入 →
+//   Google 用 form_post 把 id_token 送到 /api/auth/callback → 這裡用 Google 公開的金鑰驗簽章，
+//   核對 aud（我們的用戶端 ID）、iss、exp、nonce，都對才建立登入狀態。
+// 只需要「用戶端 ID」（公開的，放在 wrangler.toml 的 GOOGLE_CLIENT_ID）；沒有用到用戶端密鑰，也沒有任何 secret。
+//
+// D1 還是只有 progress 這張表（id, data, updated_at），用 id 的開頭分種類：
+//   "u:<Google 的 sub>" → {"profile":{email,name}, "marks":{…}, "stats":{…}, "nick":{…}}   每個帳號一列
+//   "s:<登入代碼的 SHA-256>" → {"sub","uid","name","email","exp"}                          每台登入的裝置一列
+// 登入代碼是亂數，只放在瀏覽器的 HttpOnly cookie（sid）裡；D1 只存它的雜湊，看得到 D1 也冒用不了。
+//
+// 每個帳號的紀錄：
+//   marks：假名 -> {r: 答對, w: 答錯, c: 從加強練習移除時的 w, f: 按了愛心（1／0）, ft: 愛心最後改的時間（毫秒）}
+//          網頁的加強練習清單＝w − c > 0 或 f＝1 的字。
+//   stats：測驗結果（選項下面的 ✗／✓／字數）。{e: 上次歸零的時間, d: {裝置代號: {r, w}}, ws: [答過的假名]}
+//          每台裝置只管自己答的次數，網頁顯示的是所有裝置加起來。ws 是所有裝置合起來答過哪些（不重複），就是「字數」。
+//   nick ：自己設定的名字 {v: 名字（最多 20 字，空字串＝用 Google 的名字）, t: 改的時間（毫秒）}
+// 合併規則（送舊資料上來不會讓紀錄倒退，兩台裝置各自練習後也能合在一起）：
+//   marks：r、w、c 各取較大值（c 不超過 w）；f 看 ft，比較晚改的贏。
+//   stats：e 比較新的整個取代（歸零過了，舊的不算）；e 一樣就各裝置各自取較大值，ws 取聯集；e 比較舊的不理。
+//   nick ：比較晚改的贏。
 
-const SHARED_ID = "shared";
-const KANA_KEY = /^[ぁ-ゖァ-ヶ]{1,3}$/; // 一個假名或拗音（平/片假名）
-const MAX_BODY = 64 * 1024;
+const USER = "u:", SESSION = "s:";
+const KANA_KEY = /^[ぁ-ゖァ-ヶ]{1,3}$/;                  // 一個假名或拗音（平/片假名）
+const MAX_BODY = 256 * 1024;
 const MAX_KEYS = 400;                                 // 平假名＋片假名共 208 音，留餘裕
 const MAX_COUNT = 1_000_000;
+const DEV_ID = /^[a-z0-9]{8,32}$/;                     // 裝置代號：網頁自己產生的亂數
+const MAX_DEVICES = 64;
+
+const GOOGLE_AUTH = "https://accounts.google.com/o/oauth2/v2/auth";
+const GOOGLE_JWKS = "https://www.googleapis.com/oauth2/v3/certs";
+const GOOGLE_ISS = ["https://accounts.google.com", "accounts.google.com"];
+const DAY = 86400;
+const SESSION_SEC = 400 * DAY;                          // 登入狀態留 400 天（瀏覽器 cookie 的上限）；有在用就會自動延長
+const RENEW_AFTER_SEC = 30 * DAY;
+const AUTH_SEC = 600;                                   // 按下登入到 Google 送回來，最多 10 分鐘
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname === "/api/version") return json({ id: env.CF_VERSION_METADATA?.id || null });
-    if (url.pathname === "/api/progress") return progress(request, env, url);
-    if (url.pathname.startsWith("/api/")) return json({ error: "not_found" }, 404);
+    const p = url.pathname;
+    if (p === "/api/version") return json({ id: env.CF_VERSION_METADATA?.id || null });
+    if (p === "/api/me") return me(request, env);
+    if (p === "/api/auth/start") return authStart(request, env, url);
+    if (p === "/api/auth/callback") return authCallback(request, env);
+    if (p === "/api/auth/logout") return authLogout(request, env, url);
+    if (p === "/api/progress") return progress(request, env, url);
+    if (p.startsWith("/api/")) return json({ error: "not_found" }, 404);
     return env.ASSETS.fetch(request);
   },
 };
 
-async function progress(request, env, url) {
-  if (request.method !== "POST") {
-    return json({ error: "method_not_allowed" }, 405, { Allow: "POST" });
+/* ---------- 登入 ---------- */
+
+async function me(request, env) {
+  const s = await session(request, env);
+  const headers = {};
+  // 有在用就延長：離上次延長超過 30 天，登入狀態和 cookie 都重新算 400 天
+  if (s && s.exp - nowSec() < SESSION_SEC - RENEW_AFTER_SEC) {
+    s.exp = nowSec() + SESSION_SEC;
+    await put(env, s.key, { sub: s.sub, uid: s.uid, name: s.name, email: s.email, exp: s.exp });
+    headers["Set-Cookie"] = cookie("sid", s.sid, { maxAge: SESSION_SEC });
   }
-  // 只收自己網頁送來的請求（擋掉別的網站在瀏覽器裡偷送；擋不了直接用程式送）
-  const origin = request.headers.get("Origin");
-  if (origin && origin !== url.origin) return json({ error: "forbidden" }, 403);
+  return json({ login: !!env.GOOGLE_CLIENT_ID, user: s ? { id: s.uid, name: s.name, email: s.email } : null }, 200, headers);
+}
+
+function authStart(request, env, url) {
+  if (!env.GOOGLE_CLIENT_ID) return json({ error: "login_not_configured" }, 503);
+  const state = randomId(16), nonce = randomId(16);
+  const q = new URLSearchParams({
+    client_id: env.GOOGLE_CLIENT_ID,
+    redirect_uri: url.origin + "/api/auth/callback",
+    response_type: "id_token",
+    response_mode: "form_post",
+    scope: "openid email profile",
+    state,
+    nonce,
+    prompt: "select_account",                           // 每次都讓人選帳號：同一台電腦兩個人輪流用時才換得了人
+  });
+  // Google 是從它的網域 POST 回來的（跨站），所以這顆 cookie 要 SameSite=None 才會一起送回來
+  return new Response(null, {
+    status: 302,
+    headers: {
+      Location: GOOGLE_AUTH + "?" + q,
+      "Set-Cookie": cookie("auth", state + "." + nonce, { maxAge: AUTH_SEC, sameSite: "None", path: "/api/auth" }),
+      "Cache-Control": "no-store",
+    },
+  });
+}
+
+async function authCallback(request, env) {
+  const fail = (why) => redirect("/?login=" + why, [cookie("auth", "", { maxAge: 0, sameSite: "None", path: "/api/auth" })]);
+  if (request.method !== "POST" || !env.GOOGLE_CLIENT_ID) return fail("failed");
+  const text = await request.text();
+  if (text.length > 16384) return fail("failed");
+  const form = new URLSearchParams(text);
+  if (form.get("error")) return fail("cancelled");      // 在 Google 那邊按了取消
+  const [state, nonce] = (cookies(request).auth || "").split(".");
+  if (!state || !nonce || form.get("state") !== state) return fail("failed");
+  let claims = null;
+  try { claims = await verifyIdToken(form.get("id_token"), env.GOOGLE_CLIENT_ID, nonce); } catch { claims = null; }
+  if (!claims) return fail("failed");
+
+  const profile = { email: str(claims.email, 254), name: str(claims.name, 80) || str(claims.email, 254).split("@")[0] };
+  const key = USER + claims.sub;
+  for (let attempt = 0; attempt < 5; attempt++) {           // 新帳號建一列；名字或 email 改了才改，其他不動
+    const found = await env.DB.prepare("SELECT data, updated_at FROM progress WHERE id = ?1").bind(key).first();
+    let row = null;
+    if (found) { try { row = JSON.parse(found.data); } catch { row = null; } }
+    if (row && JSON.stringify(row.profile) === JSON.stringify(profile)) break;
+    const rev = Math.max(Date.now(), (found ? Number(found.updated_at) || 0 : 0) + 1);
+    if (await writeIfUnchanged(env, key, found, { profile, ...storedUser(row) }, rev)) break;
+  }
+
+  const sid = randomId(32);
+  await put(env, SESSION + (await sha256hex(sid)), {
+    sub: claims.sub, uid: await uidOf(claims.sub), name: profile.name, email: profile.email, exp: nowSec() + SESSION_SEC,
+  });
+  return redirect("/", [
+    cookie("sid", sid, { maxAge: SESSION_SEC }),
+    cookie("auth", "", { maxAge: 0, sameSite: "None", path: "/api/auth" }),
+  ]);
+}
+
+async function authLogout(request, env, url) {
+  if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405, { Allow: "POST" });
+  if (!sameOrigin(request, url)) return json({ error: "forbidden" }, 403);
+  const sid = cookies(request).sid;
+  if (sid) await env.DB.prepare("DELETE FROM progress WHERE id = ?1").bind(SESSION + (await sha256hex(sid))).run();
+  return json({ ok: true }, 200, { "Set-Cookie": cookie("sid", "", { maxAge: 0 }) });
+}
+
+// 這個請求是誰送的：cookie 裡的登入代碼 → D1 裡那一列。沒登入、過期或格式不對都回 null
+async function session(request, env) {
+  const sid = cookies(request).sid;
+  if (!sid || !/^[A-Za-z0-9_-]{20,100}$/.test(sid)) return null;
+  const key = SESSION + (await sha256hex(sid));
+  const s = await get(env, key);
+  if (!s || typeof s.sub !== "string" || !(s.exp > nowSec())) return null;
+  return { key, sid, sub: s.sub, uid: str(s.uid, 64), name: str(s.name, 80), email: str(s.email, 254), exp: s.exp };
+}
+
+// Google 的 id_token（JWT）：驗簽章，再核對是不是發給我們的、有沒有過期、是不是這次登入要的那一張
+let jwks = { keys: null, exp: 0 };
+async function googleKeys(force) {
+  const now = Date.now();
+  if (!force && jwks.keys && now < jwks.exp) return jwks.keys;
+  const res = await fetch(GOOGLE_JWKS);
+  if (!res.ok) throw new Error("jwks " + res.status);
+  const body = await res.json();
+  const m = /max-age=(\d+)/.exec(res.headers.get("Cache-Control") || "");
+  jwks = { keys: Array.isArray(body.keys) ? body.keys : [], exp: now + Math.min(m ? Number(m[1]) : 3600, DAY) * 1000 };
+  return jwks.keys;
+}
+
+async function verifyIdToken(token, clientId, nonce) {
+  const parts = String(token || "").split(".");
+  if (parts.length !== 3) return null;
+  let header, claims;
+  try {
+    header = JSON.parse(new TextDecoder().decode(b64url(parts[0])));
+    claims = JSON.parse(new TextDecoder().decode(b64url(parts[1])));
+  } catch { return null; }
+  if (!header || header.alg !== "RS256" || typeof header.kid !== "string" || !claims) return null;
+  let jwk = (await googleKeys(false)).find((k) => k.kid === header.kid);
+  if (!jwk) jwk = (await googleKeys(true)).find((k) => k.kid === header.kid);   // Google 換金鑰了：重抓一次
+  if (!jwk || jwk.kty !== "RSA") return null;
+  const key = await crypto.subtle.importKey(
+    "jwk", { kty: "RSA", n: jwk.n, e: jwk.e, alg: "RS256", ext: true },
+    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]
+  );
+  const ok = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, b64url(parts[2]), new TextEncoder().encode(parts[0] + "." + parts[1]));
+  if (!ok) return null;
+  const now = nowSec();
+  if (!GOOGLE_ISS.includes(claims.iss) || claims.aud !== clientId) return null;
+  if (!(claims.exp > now - 60) || !(claims.iat < now + 300)) return null;       // 容許一點時鐘誤差
+  if (!nonce || claims.nonce !== nonce) return null;
+  if (typeof claims.sub !== "string" || !/^[A-Za-z0-9_-]{1,255}$/.test(claims.sub)) return null;
+  return claims;
+}
+
+/* ---------- 紀錄 ---------- */
+
+async function progress(request, env, url) {
+  if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405, { Allow: "POST" });
+  // 只收自己網頁送來的請求（擋掉別的網站在瀏覽器裡偷送）
+  if (!sameOrigin(request, url)) return json({ error: "forbidden" }, 403);
+  const s = await session(request, env);
+  if (!s) return json({ error: "signed_out" }, 401);
 
   const text = await request.text();
   if (text.length > MAX_BODY) return json({ error: "too_large" }, 413);
-  let incoming;
-  try {
-    incoming = clean(JSON.parse(text));
-  } catch {
-    return json({ error: "bad_json" }, 400);
+  let body;
+  try { body = JSON.parse(text); } catch { return json({ error: "bad_json" }, 400); }
+  if (!body || typeof body !== "object") return json({ error: "bad_json" }, 400);
+  const key = USER + s.sub;
+
+  // 開著的網頁每分鐘問一次「別台裝置有沒有改過」：只讀版本號，沒變就回一句話
+  const hasData = ["marks", "stats", "nick"].some((k) => body[k] && typeof body[k] === "object" && Object.keys(body[k]).length);
+  if (body.pull && !hasData && Number(body.since) > 0) {
+    const v = await env.DB.prepare("SELECT updated_at FROM progress WHERE id = ?1").bind(key).first();
+    if (v && Number(v.updated_at) === Number(body.since)) return json({ ok: true, same: true, rev: Number(v.updated_at) });
   }
 
-  const row = await env.DB.prepare("SELECT data FROM progress WHERE id = ?1").bind(SHARED_ID).first();
-  const stored = row ? clean(safeParse(row.data)) : empty();
-  const { merged, changed } = merge(stored, incoming);
-
-  if (!row || changed) {
-    await env.DB.prepare(
-      "INSERT INTO progress (id, data, updated_at) VALUES (?1, ?2, ?3) " +
-        "ON CONFLICT(id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at"
-    )
-      .bind(SHARED_ID, JSON.stringify(merged), Date.now())
-      .run();
+  const incoming = cleanUser(body);
+  // 讀出來、合併、寫回去。寫的時候確認這中間沒有別的請求（例如另一台裝置）先寫過；有的話重讀、重新合併，不然會蓋掉它
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const found = await env.DB.prepare("SELECT data, updated_at FROM progress WHERE id = ?1").bind(key).first();
+    let row = null;
+    if (found) { try { row = JSON.parse(found.data); } catch { row = null; } }
+    const merged = storedUser(row);
+    const changed = mergeInto(merged, incoming);
+    // rev＝這份紀錄的版本（最後寫入的時間，一定比上一版大）
+    const prev = found ? Number(found.updated_at) || 0 : 0;
+    let rev = prev;
+    if (!row || changed) {
+      rev = Math.max(Date.now(), prev + 1);
+      const profile = (row && row.profile) || { email: s.email, name: s.name };
+      if (!(await writeIfUnchanged(env, key, found, { profile, ...merged }, rev))) continue;
+    }
+    if (body.pull) {
+      // 網頁手上的版本（since）就是這次寫入前的版本：除了它自己剛送來的，沒有別的裝置改過，不用回整份
+      if (found && Number(body.since) === prev) return json({ ok: true, same: true, rev });
+      merged.rev = rev;
+      return json(merged);
+    }
+    return json({ ok: true, rev, prev });
   }
-  return json(merged);
+  return json({ error: "busy" }, 503);                 // 一直被別的請求搶先：網頁會留著這些修改，下次再送
 }
 
-function empty() {
-  return { marks: {}, right: 0, wrong: 0, rightBase: 0, wrongBase: 0 };
+// 寫回帳號的紀錄，但只在它還是剛剛讀到的那一版時才寫（found＝剛剛讀到的那一列，null＝當時還沒有）。回傳有沒有寫成
+async function writeIfUnchanged(env, key, found, data, rev) {
+  const text = JSON.stringify(data);
+  const r = found
+    ? await env.DB.prepare("UPDATE progress SET data = ?2, updated_at = ?3 WHERE id = ?1 AND updated_at = ?4").bind(key, text, rev, found.updated_at).run()
+    : await env.DB.prepare("INSERT INTO progress (id, data, updated_at) VALUES (?1, ?2, ?3) ON CONFLICT(id) DO NOTHING").bind(key, text, rev).run();
+  return !!(r && r.meta && r.meta.changes > 0);
+}
+
+// D1 裡存的紀錄：都是這支程式清理過、合併過才寫進去的，只確定每一塊都在
+function storedUser(row) {
+  const out = emptyUser();
+  if (!row || typeof row !== "object") return out;
+  const obj = (x) => x && typeof x === "object" && !Array.isArray(x);
+  if (obj(row.marks)) out.marks = row.marks;
+  if (obj(row.stats) && obj(row.stats.d)) out.stats = { e: resetTime(row.stats.e), d: row.stats.d, ws: Array.isArray(row.stats.ws) ? row.stats.ws : [] };
+  if (obj(row.nick)) out.nick = row.nick;
+  return out;
+}
+
+function emptyUser() {
+  return { marks: {}, stats: null, nick: null };
+}
+
+// 時間（毫秒）：不是正整數就當 0，也不收離現在太遠的未來
+function stamp(x) {
+  const n = Math.floor(Number(x));
+  return Number.isFinite(n) && n > 0 ? Math.min(n, Date.now() + 2 * DAY * 1000) : 0;
+}
+
+// 「歸零」的時間：比帳號裡的新就把帳號裡的清掉，所以原樣收下（只擋掉不合理的數字），
+// 不能像 stamp 那樣壓在「現在＋兩天」以內，不然時鐘快的裝置每次同步都會清一次（eng-study 2026-12-08 踩過）
+function resetTime(x) {
+  const n = Math.floor(Number(x));
+  return Number.isFinite(n) && n > 0 && n < 1e15 ? n : 0;
 }
 
 function count(x) {
@@ -71,48 +288,127 @@ function count(x) {
 }
 
 // 只留下格式正確的欄位，其他一律丟掉
-function clean(body) {
-  const out = empty();
+function cleanUser(body) {
+  const out = emptyUser();
   if (!body || typeof body !== "object") return out;
   const marks = body.marks && typeof body.marks === "object" ? body.marks : {};
   for (const k of Object.keys(marks).slice(0, MAX_KEYS)) {
     const m = marks[k];
     if (!KANA_KEY.test(k) || !m || typeof m !== "object") continue;
-    const r = count(m.r), w = count(m.w), c = Math.min(count(m.c), w);
-    if (r || w) out.marks[k] = c ? { r, w, c } : { r, w };
+    const r = count(m.r), w = count(m.w), c = Math.min(count(m.c), w), f = m.f ? 1 : 0, ft = stamp(m.ft);
+    if (r || w || c || f || ft) out.marks[k] = { r, w, c, f, ft };
   }
-  out.right = count(body.right);
-  out.wrong = count(body.wrong);
-  out.rightBase = Math.min(count(body.rightBase), out.right);
-  out.wrongBase = Math.min(count(body.wrongBase), out.wrong);
+  // 測驗結果：網頁送「這台裝置」的 {e, r, w, ws}，裝置代號在 body.dev
+  const st = body.stats;
+  if (st && typeof st === "object" && typeof body.dev === "string" && DEV_ID.test(body.dev)) {
+    const ws = Array.isArray(st.ws) ? [...new Set(st.ws.filter((k) => typeof k === "string" && KANA_KEY.test(k)))].slice(0, MAX_KEYS) : [];
+    out.stats = { e: resetTime(st.e), d: { [body.dev]: { r: count(st.r), w: count(st.w) } }, ws };
+  }
+  const nk = body.nick;                                 // 自己設定的名字
+  if (nk && typeof nk === "object" && stamp(nk.t)) out.nick = { v: str(nk.v, 20).trim(), t: stamp(nk.t) };
   return out;
 }
 
-function merge(stored, incoming) {
-  const merged = {
-    marks: { ...stored.marks },
-    right: stored.right, wrong: stored.wrong, rightBase: stored.rightBase, wrongBase: stored.wrongBase,
-  };
+// 把送上來的（incoming，清理過的）併進 merged（D1 裡讀出來的那一份，直接改它）。回傳有沒有變
+function mergeInto(merged, incoming) {
   let changed = false;
-  for (const [k, m] of Object.entries(incoming.marks)) {
-    const a = merged.marks[k] || { r: 0, w: 0 };
-    const r = Math.max(a.r, m.r), w = Math.max(a.w, m.w);
-    const c = Math.min(w, Math.max(a.c || 0, m.c || 0));
-    if (r !== a.r || w !== a.w || c !== (a.c || 0)) {
-      merged.marks[k] = c ? { r, w, c } : { r, w };
-      changed = true;
-    }
+  for (const [k, b] of Object.entries(incoming.marks)) {
+    const a = merged.marks[k] || { r: 0, w: 0, c: 0, f: 0, ft: 0 };
+    const r = Math.max(count(a.r), b.r), w = Math.max(count(a.w), b.w);
+    const c = Math.min(Math.max(count(a.c), b.c), w);
+    let f = a.f ? 1 : 0, ft = stamp(a.ft);
+    if (b.ft > ft) { f = b.f; ft = b.ft; }
+    const next = { r, w, c, f, ft };
+    if (JSON.stringify(next) !== JSON.stringify(merged.marks[k])) { merged.marks[k] = next; changed = true; }
   }
-  if (incoming.right > merged.right) { merged.right = incoming.right; changed = true; }
-  if (incoming.wrong > merged.wrong) { merged.wrong = incoming.wrong; changed = true; }
-  const rb = Math.min(merged.right, Math.max(merged.rightBase, incoming.rightBase));
-  const wb = Math.min(merged.wrong, Math.max(merged.wrongBase, incoming.wrongBase));
-  if (rb !== merged.rightBase || wb !== merged.wrongBase) { merged.rightBase = rb; merged.wrongBase = wb; changed = true; }
-  return { merged, changed };
+  const b = incoming.stats;
+  if (b) {
+    const a = merged.stats;
+    if (!a || b.e > (a.e || 0)) { merged.stats = b; changed = true; }          // 第一次，或歸零過：整個換掉
+    else if (b.e === (a.e || 0)) {                                              // 同一段：各裝置取較大值，ws 取聯集
+      const have = new Set(a.ws), before = have.size;
+      for (const k of b.ws) if (have.size < MAX_KEYS) have.add(k);
+      if (have.size !== before) { a.ws = [...have]; changed = true; }
+      for (const [dev, c] of Object.entries(b.d)) {
+        const cur = a.d[dev];
+        if (!cur) { if (Object.keys(a.d).length < MAX_DEVICES) { a.d[dev] = c; changed = true; } continue; }
+        const mx = { r: Math.max(count(cur.r), c.r), w: Math.max(count(cur.w), c.w) };
+        if (mx.r !== cur.r || mx.w !== cur.w) { a.d[dev] = mx; changed = true; }
+      }
+    }
+    // b.e 比較舊：歸零之前的數字，不理
+  }
+  if (incoming.nick && (!merged.nick || incoming.nick.t > merged.nick.t)) { merged.nick = incoming.nick; changed = true; }
+  return changed;
 }
 
-function safeParse(s) {
-  try { return JSON.parse(s); } catch { return null; }
+/* ---------- 小工具 ---------- */
+
+async function get(env, id) {
+  const row = await env.DB.prepare("SELECT data FROM progress WHERE id = ?1").bind(id).first();
+  if (!row) return null;
+  try { return JSON.parse(row.data); } catch { return null; }
+}
+
+async function put(env, id, data, at) {
+  await env.DB.prepare(
+    "INSERT INTO progress (id, data, updated_at) VALUES (?1, ?2, ?3) " +
+      "ON CONFLICT(id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at"
+  )
+    .bind(id, JSON.stringify(data), at || Date.now())
+    .run();
+}
+
+function nowSec() { return Math.floor(Date.now() / 1000); }
+function str(x, max) { return typeof x === "string" ? x.slice(0, max) : ""; }
+
+// 有 Origin 就要是自己的網域（瀏覽器的 POST 一定會帶）
+function sameOrigin(request, url) {
+  const origin = request.headers.get("Origin");
+  return !origin || origin === url.origin;
+}
+
+function cookies(request) {
+  const out = {};
+  for (const part of (request.headers.get("Cookie") || "").split(";")) {
+    const i = part.indexOf("=");
+    if (i > 0) out[part.slice(0, i).trim()] = part.slice(i + 1).trim();
+  }
+  return out;
+}
+
+function cookie(name, value, { maxAge, sameSite = "Lax", path = "/" }) {
+  return `${name}=${value}; Path=${path}; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=${sameSite}`;
+}
+
+function redirect(location, setCookies = []) {
+  const headers = new Headers({ Location: location, "Cache-Control": "no-store" });
+  for (const c of setCookies) headers.append("Set-Cookie", c);
+  return new Response(null, { status: 303, headers });
+}
+
+function b64url(s) {
+  const bin = atob(String(s).replace(/-/g, "+").replace(/_/g, "/"));
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+function randomId(bytes) {
+  const a = crypto.getRandomValues(new Uint8Array(bytes));
+  let s = "";
+  for (const b of a) s += String.fromCharCode(b);
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+async function sha256hex(s) {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+// 給網頁分辨「這台裝置上的紀錄是誰的」用的代號：從 sub 算出來，不直接把 sub 給網頁
+async function uidOf(sub) {
+  return (await sha256hex("jplt-study:" + sub)).slice(0, 16);
 }
 
 function json(data, status = 200, headers = {}) {
