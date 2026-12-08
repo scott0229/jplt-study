@@ -258,10 +258,8 @@ header{display:flex;flex-direction:column;gap:14px}
 }
 @media (hover:hover){.presets button:hover{border-color:var(--ink-faint);color:var(--ink)}}
 .presets button[aria-pressed="true"]{font-weight:700}
-.presets button[data-preset="seion"][aria-pressed="true"]{border-color:var(--ai);background:var(--ai-wash);color:var(--ai)}
-.presets button[data-preset="dakuon"][aria-pressed="true"]{border-color:var(--shu);background:var(--shu-wash);color:var(--shu)}
-.presets button[data-preset="youon"][aria-pressed="true"]{border-color:var(--matcha);background:var(--matcha-wash);color:var(--matcha)}
-.presets button[data-preset="all"][aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:var(--paper)}
+/* 選到的組一律藍色（使用者 2026-12-08 指定：濁音、拗音、全部不用別的顏色，跟清音一樣） */
+.presets button[aria-pressed="true"]{border-color:var(--ai);background:var(--ai-wash);color:var(--ai)}
 /* 加強練習：在下面清單的標題列最右邊（「刪除」右邊），只練清單裡的字，再點一次回到選行。
    樣式跟 eng-study 的「加強複習」一樣：沒有外框、淡色字，開著時朱紅底 */
 .weakchip{
@@ -307,8 +305,6 @@ header{display:flex;flex-direction:column;gap:14px}
   background:var(--ai-wash);
   font-weight:600;
 }
-.chip[data-set="dakuon"][aria-pressed="true"]{border-color:var(--shu);background:var(--shu-wash)}
-.chip[data-set="youon"][aria-pressed="true"]{border-color:var(--matcha);background:var(--matcha-wash)}
 
 /* ---- card ---- */
 .stage{display:flex;flex-direction:column;align-items:center;gap:8px}
