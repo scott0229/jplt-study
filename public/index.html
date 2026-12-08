@@ -1341,7 +1341,7 @@ header{display:flex;flex-direction:column;gap:14px}
     ROWS.forEach(function(r){
       r.cards.forEach(function(x){ all.push({kana:x[0], romaji:x[1], note:x[2]||"", set:r.set}); });
     });
-    if(isWordQ()) return makeWordChoices(c, all);
+    if(isWordQ()) return makeWordChoices(c);
     take(activeCards());
     take(all.filter(function(x){ return x.set === ROW_OF[c.kana].set; }));
     take(all);
@@ -1357,24 +1357,50 @@ header{display:flex;flex-direction:column;gap:14px}
     if(typeof wi !== "number" || !ws[wi]) wi = Math.floor(Math.random() * ws.length);
     return {kana:c.kana, romaji:c.romaji, note:c.note || "", wi:wi, w:ws[wi]};
   }
-  // 答案＋三個別的音的例詞（中文意思、讀音都不能一樣）：先從正在練的字裡挑，不夠再從同一組，最後從全部補
-  function makeWordChoices(c, all){
-    var out = [c], usedK = {}, usedR = {}, usedM = {};
-    usedK[c.kana] = true; usedR[c.w[1]] = true; usedM[c.w[2]] = true;
-    function take(pool){
-      shuffle(pool).forEach(function(x){
-        if(out.length >= 4 || usedK[x.kana]) return;
-        var y = wordOf(x);
-        if(!y || usedR[y.w[1]] || usedM[y.w[2]]) return;
-        usedK[x.kana] = true; usedR[y.w[1]] = true; usedM[y.w[2]] = true;
-        out.push(y);
+  // 所有例詞（WORDS、WORDS2），h＝換成平假名的寫法，用來找「含有某個音」的詞
+  var WORD_BANK = null;
+  function toHira(s){ return s.replace(/[ァ-ヶ]/g, function(ch){ return String.fromCharCode(ch.charCodeAt(0) - 0x60); }); }
+  function wordBank(){
+    if(WORD_BANK) return WORD_BANK;
+    WORD_BANK = [];
+    ROWS.forEach(function(r){
+      r.cards.forEach(function(x){
+        wordsFor(x[0]).forEach(function(w, wi){
+          WORD_BANK.push({kana:x[0], romaji:x[1], note:x[2] || "", wi:wi, w:w, h:toHira(w[0]), set:r.set});
+        });
+      });
+    });
+    return WORD_BANK;
+  }
+  /* 答案＋三個錯的選項（使用者 2026-12-08 指定：錯的選項要跟題目有關，至少要有一樣的濁音）。
+     依序從這幾層挑，挑滿三個為止，同一層裡隨機：
+       1. 也有這個音的詞：ごご → ごはん、りんご、たまご（逼你看清楚整個詞，不是只認出一個音）
+       2. 有同一行的音的詞：ご 是が行 → 有が、ぎ、ぐ、げ、ご的詞
+       3. 正在練的行的例詞，再來同一組（清音／濁音／拗音），最後全部
+     四個選項的單詞、讀音、中文意思都不重複 */
+  function makeWordChoices(c){
+    var out = [c], usedW = {}, usedR = {}, usedM = {};
+    usedW[c.w[0]] = usedR[c.w[1]] = usedM[c.w[2]] = true;
+    function take(list){
+      shuffle(list.slice()).forEach(function(y){
+        if(out.length >= 4 || usedW[y.w[0]] || usedR[y.w[1]] || usedM[y.w[2]]) return;
+        usedW[y.w[0]] = usedR[y.w[1]] = usedM[y.w[2]] = true;
+        out.push({kana:y.kana, romaji:y.romaji, note:y.note, wi:y.wi, w:y.w});
       });
     }
-    take(activeCards());
-    take(all.filter(function(x){ return x.set === ROW_OF[c.kana].set; }));
-    take(all);
+    var bank = wordBank(), row = ROW_OF[c.kana];
+    var rowKana = row.cards.map(function(x){ return x[0]; });
+    var activeK = {};
+    activeCards().forEach(function(x){ activeK[x.kana] = true; });
+    take(bank.filter(function(y){ return y.h.indexOf(c.kana) !== -1; }));
+    take(bank.filter(function(y){ return rowKana.some(function(k){ return y.h.indexOf(k) !== -1; }); }));
+    take(bank.filter(function(y){ return activeK[y.kana]; }));
+    take(bank.filter(function(y){ return y.set === row.set; }));
+    take(bank);
     return shuffle(out);
   }
+  // 選項是不是同一個：單詞題看單詞（同一個音可能有兩個例詞都在選項裡），其他看假名
+  function choiceKey(x){ return x.w ? x.w[0] : x.kana; }
   function sayCurrent(force){              // 唸目前這題：詞卡唸整個詞，其他唸這個音
     var c = state.current;
     if(c) speak(c.w ? c.w[0] : c.kana, force);
@@ -1384,8 +1410,8 @@ header{display:flex;flex-direction:column;gap:14px}
   function pick(c){
     if(!state.current || state.revealed) return;
     closePrefs();                                  // 用鍵盤作答也收起選行和設定
-    var ok = c.kana === state.current.kana;
-    state.picked = c.kana;
+    var ok = choiceKey(c) === choiceKey(state.current);
+    state.picked = choiceKey(c);
     state.revealed = true;
     record(ok);
     render();
@@ -1608,7 +1634,7 @@ header{display:flex;flex-direction:column;gap:14px}
       b.textContent = !c.w ? (qm === "listen" ? disp(c.kana) : c.romaji)
         : qm === "zh" ? disp(c.w[0]) : c.w[2];
       if(state.revealed){
-        b.dataset.state = c.kana === state.current.kana ? "right" : (c.kana === state.picked ? "wrong" : "dim");
+        b.dataset.state = choiceKey(c) === choiceKey(state.current) ? "right" : (choiceKey(c) === state.picked ? "wrong" : "dim");
       }
       b.addEventListener("click", function(){ pick(c); });
       el.choices.appendChild(b);
