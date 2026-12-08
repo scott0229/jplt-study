@@ -149,11 +149,20 @@ header{display:flex;flex-direction:column;gap:14px}
 .vol-val{min-width:2.8em;text-align:center;color:var(--ink);font-variant-numeric:tabular-nums}
 .volume[data-off="true"]{opacity:.45}
 /* 測驗結果：在 不熟／下一張 那排下方，✗ 答錯 / ✓ 答對 */
-#reset-count{margin-top:6px;font-size:calc(.8rem + 1px)}   /* 比其他小按鈕大 1px */
+/* 測驗結果：跟 eng-study 一樣「✗ N・✓ N・字數 N・正確率 N%」，膠囊大小也一樣 */
+#reset-count{margin-top:6px;font-size:calc(.88rem + 1px);padding:.65em 1.3em}
 .count-val{color:var(--ink);font-variant-numeric:tabular-nums}
 .count-x{color:var(--shu);font-weight:700}
 .count-v{color:var(--matcha);font-weight:700}
-.count-rate{margin-left:.6em}   /* 正確率＝答對 ÷（答對＋答錯） */
+.count-sep{margin:0 -6px}   /* 「・」自己左右就有留白：把膠囊每格之間的 6px 抵掉 */
+.count-rate{margin-left:-6px;white-space:nowrap}   /* ・字數 N・正確率 N%（正確率＝答對 ÷（答對＋答錯））。整段不拆開 */
+/* 太寬時：「字數・正確率」整段換到第二行，兩行置中；換成兩行時開頭那個「・」不顯示 */
+#reset-count{flex-wrap:wrap;justify-content:center;row-gap:2px}
+#reset-count.two .count-rate{flex-basis:100%;margin-left:0;text-align:center}
+#reset-count.two #count-sep2{display:none}
+@media (max-width:420px){
+  #reset-count{font-size:calc(.82rem + 1px);padding-left:.9em;padding-right:.9em}   /* 手機：小一點，一般的數字還放得進一行 */
+}
 
 /* ---- row filters ---- */
 /* 設定按鈕（三個直立的點）：第一排最右邊，只有圖示沒有外框；展開時圖示變藍色 */
@@ -445,7 +454,7 @@ header{display:flex;flex-direction:column;gap:14px}
    所以這幾種小按鈕在手機上放大、加粗。電腦不變。放在最後，才蓋得過上面各自的設定。 */
 @media (hover:none) and (pointer:coarse){
   .seg button,.soundbtn,.volume,.presets button{font-size:.85rem;font-weight:500}
-  #reset-count{font-size:calc(.85rem + 1px)}   /* 測驗結果在手機上也比其他小按鈕大 1px */
+  #reset-count{font-size:calc(.82rem + 1px)}   /* 測驗結果在手機上跟 eng-study 一樣大（上面那行會把它蓋成 .85rem） */
 }
 
 @media (prefers-reduced-motion:reduce){
@@ -548,11 +557,11 @@ header{display:flex;flex-direction:column;gap:14px}
     <div class="choices" id="choices" hidden></div>
     <div class="controls" id="controls"></div>
 
-    <button class="soundbtn" id="reset-count" type="button" title="答錯次數／答對次數／正確率，點一下可歸零">
+    <button class="soundbtn" id="reset-count" type="button" title="答錯次數／答對次數／答過幾個不同的字／正確率，點一下可歸零">
       <span class="count-x">&#x2717;&#xFE0E;</span><span class="count-val" id="count-wrong">0</span>
-      /
+      <span class="count-sep">・</span>
       <span class="count-v">&#x2713;&#xFE0E;</span><span class="count-val" id="count-right">0</span>
-      <span class="count-rate" id="count-rate" hidden>正確率 <span class="count-val" id="count-rate-val">0%</span></span>
+      <span class="count-rate" id="count-rate" hidden><span id="count-sep2">・</span>字數 <span class="count-val" id="count-uniq">0</span>・正確率 <span class="count-val" id="count-rate-val">0%</span></span>
     </button>
     <div class="answer" id="answer"></div>
   </section>
@@ -779,6 +788,7 @@ header{display:flex;flex-direction:column;gap:14px}
     marks:{},                                    // kana -> {r:n,w:n}
     right:0, wrong:0, streak:0,
     rightBase:0, wrongBase:0,                    // 把「測驗結果」歸零當下的 right／wrong；畫面顯示的是之後多出來的次數
+    answered:{},                                 // 歸零之後答過的字（不重複），「字數」顯示它的數量
     seen:0,
     queue:[], current:null, revealed:false, lastKana:null
   };
@@ -809,6 +819,7 @@ header{display:flex;flex-direction:column;gap:14px}
         if(typeof d.wrong === "number") state.wrong = d.wrong;
         if(typeof d.rightBase === "number") state.rightBase = Math.min(d.rightBase, state.right);
         if(typeof d.wrongBase === "number") state.wrongBase = Math.min(d.wrongBase, state.wrong);
+        if(d.answered && typeof d.answered === "object") state.answered = d.answered;
       }
     }catch(e){ /* 無痕視窗或封鎖 storage：照常運作 */ }
   }
@@ -817,7 +828,7 @@ header{display:flex;flex-direction:column;gap:14px}
       localStorage.setItem(KEY, JSON.stringify({
         script:state.script, mode:state.mode, sound:state.sound, words:state.words, volume:state.volume, weak:state.weak,
         set:state.set, rows:state.rows, marks:state.marks,
-        right:state.right, wrong:state.wrong, rightBase:state.rightBase, wrongBase:state.wrongBase
+        right:state.right, wrong:state.wrong, rightBase:state.rightBase, wrongBase:state.wrongBase, answered:state.answered
       }));
     }catch(e){}
   }
@@ -1178,6 +1189,7 @@ header{display:flex;flex-direction:column;gap:14px}
     else  { m.w++; state.wrong++; state.streak = 0; }
     state.marks[k] = m;
     state.lastKana = k;
+    state.answered[k] = 1;               // 測驗結果的「字數」：歸零之後答過的不重複的字
     save();
   }
 
@@ -1220,6 +1232,7 @@ header{display:flex;flex-direction:column;gap:14px}
     countWrong:document.getElementById("count-wrong"),
     countRight:document.getElementById("count-right"),
     countRate:document.getElementById("count-rate"),
+    countUniq:document.getElementById("count-uniq"),
     countRateVal:document.getElementById("count-rate-val")
   };
 
@@ -1373,9 +1386,19 @@ header{display:flex;flex-direction:column;gap:14px}
     var nW = state.wrong - state.wrongBase, nR = state.right - state.rightBase;
     el.countWrong.textContent = nW;
     el.countRight.textContent = nR;
-    el.countRate.hidden = !(nW + nR);                 // 還沒作答時不顯示正確率
-    if(nW + nR) el.countRateVal.textContent = Math.round(nR / (nW + nR) * 100) + "%";
+    el.countRate.hidden = !(nW + nR);                 // 還沒作答時不顯示「字數・正確率」
+    if(nW + nR){
+      el.countUniq.textContent = Object.keys(state.answered).length;
+      el.countRateVal.textContent = Math.round(nR / (nW + nR) * 100) + "%";
+    }
+    fitCount();
   }
+  // 測驗結果放不放得進一行：先當成一行量量看，後半段被擠到第二行就改成兩行的樣子（跟 eng-study 一樣）
+  function fitCount(){
+    el.resetCount.classList.remove("two");
+    if(!el.countRate.hidden && el.countRate.offsetTop > el.countRight.offsetTop + 4) el.resetCount.classList.add("two");
+  }
+  window.addEventListener("resize", fitCount);
 
   // 只列目前平/片假名的紀錄（兩者分開計），不熟次數多的排前面；同次數時記得少的排前面
   function renderWeak(){
@@ -1614,6 +1637,7 @@ header{display:flex;flex-direction:column;gap:14px}
     if(!confirm("要把測驗結果歸零嗎？目前答錯 " + w + " 次、答對 " + (n - w) + " 次。")) return;
     state.rightBase = state.right;
     state.wrongBase = state.wrong;
+    state.answered = {};
     save(); render();
   });
 
