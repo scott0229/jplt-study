@@ -150,9 +150,40 @@ header{display:flex;flex-direction:column;gap:14px}
 .volume[data-off="true"]{opacity:.45}
 /* 測驗結果：在 不熟／下一張 那排下方，✗ 答錯 / ✓ 答對 */
 /* ---- 帳號（登入和對話框跟 eng-study 一樣） ----
-   三個點裡面的「登入」膠囊：沒登入是灰色的「登入」，登入後是名字、藍色。點了打開帳號對話框 */
-#acct.on{border-color:var(--ai);background:var(--ai-wash);color:var(--ai);font-weight:500}
-.uname{display:block;max-width:12em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+   最上面一排：純文字「名字｜平假名」，中間一條細線，不加框（跟 eng-study 的「名字｜簡單模式」一樣）。
+   名字點了打開帳號對話框：登入後是名字、一般的字色；沒登入寫「登入」、灰色。右邊點了切換平假名／片假名 */
+.userbar{display:flex;align-items:center;gap:10px;min-width:0}
+.utext{appearance:none;min-width:0;padding:.3em 0;border:0;background:none;cursor:pointer;font-family:inherit;font-size:.9rem;color:var(--ink-soft)}
+#acct.on{color:var(--ink)}
+.uname{display:block;max-width:14em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.usep{flex:none;width:1px;height:1.05em;background:var(--rule-strong)}
+.umode{flex:none;white-space:nowrap;color:var(--ink)}
+.utext:focus{outline:none}
+.utext:focus-visible{outline:2px solid var(--ai);outline-offset:3px;border-radius:4px}
+/* 帳號對話框裡的設定（原本在 ⋮ 裡）：一列一個，左邊名稱、右邊開關或數值，列跟列之間一條線 */
+.setrows{display:flex;flex-direction:column;border-top:1px solid var(--rule);margin-top:4px}
+.setrow{
+  appearance:none;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;
+  padding:10px 0;border:0;background:none;cursor:pointer;text-align:left;
+  font-family:inherit;font-size:inherit;color:var(--ink);
+}
+.setrow + .setrow{border-top:1px solid var(--rule)}
+.setrow:focus{outline:none}
+.setrow:focus-visible{outline:2px solid var(--ai);outline-offset:2px;border-radius:4px}
+.tgl{position:relative;flex:none;width:34px;height:20px;border-radius:999px;background:var(--rule-strong);transition:background .12s}
+.tgl::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:var(--card);transition:transform .12s}
+.setrow[aria-checked="true"] .tgl{background:var(--ai)}
+.setrow[aria-checked="true"] .tgl::after{transform:translateX(14px)}
+.setval{display:inline-flex;align-items:center;gap:2px}
+.againval{display:inline-flex;align-items:center;white-space:nowrap;border-radius:6px;background:var(--ai-wash);color:var(--ai);font-weight:600;padding:.2em .4em}
+/* 混合的類型：一列一個，右邊是勾選框，可以多選 */
+.chk{flex:none;width:20px;height:20px;border:1.5px solid var(--rule-strong);border-radius:5px;display:grid;place-items:center;color:transparent;transition:background .12s,border-color .12s}
+.setrow[aria-checked="true"] .chk{background:var(--ai);border-color:var(--ai);color:var(--card)}
+/* 選了混合時，練習方式下面的一行提示；開始作答就收起來 */
+.mixhint{margin:-8px 0;font-size:.82rem;color:var(--ink-soft)}
+/* 混合鈕要能長按：手機上長按不要跳出選字、複製那些選單 */
+#mode-mix,.seg,.mixhint,#mixdlg{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.seg .cnt{margin-left:.4em;font-size:.95em;font-variant-numeric:tabular-nums}   /* 混合沒有全選時，後面寫選了幾種（「混合 2」） */
 /* 帳號對話框：在畫面正中間跳出來，後面蓋一層暗色 */
 .lvstats{
   width:340px;max-width:calc(100vw - 32px);
@@ -205,23 +236,13 @@ header{display:flex;flex-direction:column;gap:14px}
 #reset-count.two #count-sep2{display:none}
 @media (max-width:420px){
   #reset-count{font-size:calc(.82rem + 1px);padding-left:.9em;padding-right:.9em}   /* 手機：小一點，一般的數字還放得進一行 */
-  .seg button{padding-left:.75em;padding-right:.75em}   /* 多了「詞卡」：手機上左右留白少一點，右邊的 ⋮ 才留在第一排 */
 }
 
 /* ---- row filters ---- */
-/* 設定按鈕（三個直立的點）：第一排最右邊，只有圖示沒有外框；展開時圖示變藍色 */
-.gear{
-  appearance:none;margin-left:auto;align-self:center;width:2rem;height:2rem;flex:none;
-  display:inline-grid;place-items:center;padding:0;
-  border:0;border-radius:999px;background:none;
-  color:var(--ink-soft);cursor:pointer;
-  transition:color .12s;
-}
-@media (hover:hover){.gear:hover{color:var(--ink)}}
-.gear:focus-visible{outline:2px solid var(--ai);outline-offset:2px}
-.gear[aria-expanded="true"]{color:var(--ai)}
-/* 第一排下面的分隔線：線上下的間距比其他分隔線稍窄（上 16px、下 14px） */
-.filters{display:flex;flex-direction:column;gap:10px;margin-top:-6px;padding-top:14px;border-top:1px solid var(--rule)}
+/* 範圍（帳號列、清音／濁音…、各行）放在最上面，練習方式那一排在它下面（跟 eng-study 一樣：先選範圍，再選練習方式）；
+   分隔線畫在練習方式那一排上面，線上下的間距比其他分隔線稍窄（上 16px、下 14px） */
+.filters{display:flex;flex-direction:column;gap:10px}
+#filters + header{margin-top:-6px;padding-top:14px;border-top:1px solid var(--rule)}
 .filters-head{
   display:flex;align-items:center;gap:10px;flex-wrap:wrap;
 }
@@ -517,40 +538,81 @@ header{display:flex;flex-direction:column;gap:14px}
 <body>
 
 <div class="wrap">
+  <!-- 功能階層跟 eng-study 一樣（使用者 2026-12-08 指定）：
+       ① 帳號列（名字｜平假名）② 範圍大類（清音／濁音・半濁音／拗音／全部）③ 範圍細項（各行，開始答題就收合）
+       ④ 練習方式（字卡／聽音／詞卡／混合）⑤ 字卡和四個選項 ⑥ 加強練習、全部字卡 -->
+  <section class="filters" id="filters">
+    <!-- 最上面一排：純文字「名字｜平假名」，取代原本右上角的 ⋮。
+         名字點了打開帳號對話框（改名字、登入／登出、顯示單詞這些設定，所以沒登入也一直顯示，寫「登入」）；
+         右邊是目前的假名種類，點一下在平假名、片假名之間切換 -->
+    <div class="userbar">
+      <button class="utext" id="acct" type="button" aria-label="登入和設定"><span class="uname" id="acct-label">登入</span></button>
+      <span class="usep" aria-hidden="true"></span>
+      <button class="utext umode" id="script-toggle" type="button" title="點一下切換平假名／片假名">平假名</button>
+    </div>
+    <div class="filters-head">
+      <div class="presets">
+        <button data-preset="seion">清音</button>
+        <button data-preset="dakuon">濁音・半濁音</button>
+        <button data-preset="youon">拗音</button>
+        <button data-preset="all">全部</button>
+      </div>
+    </div>
+    <div class="chips" id="chips"></div>
+  </section>
+
   <header>
     <div class="modebar">
-      <div class="seg" role="group" aria-label="假名種類">
-        <button id="script-hira" aria-pressed="true">平假名</button>
-        <button id="script-kata" aria-pressed="false">片假名</button>
-      </div>
       <div class="seg" role="group" aria-label="練習方式">
-        <button id="mode-card" aria-pressed="true" title="看字卡想讀音">字卡</button>
+        <button id="mode-card" aria-pressed="true" title="看字卡，從四個讀音選一個">字卡</button>
         <button id="mode-listen" aria-pressed="false" title="聽發音，從四個字選一個">聽音</button>
         <button id="mode-word" aria-pressed="false" title="看單詞，從四個讀音選一個">詞卡</button>
+        <button id="mode-mix" aria-pressed="false" title="字卡、聽音、詞卡混著出題，每一題隨機一種（長按或按右鍵可以挑選類型）">混合</button>
       </div>
-      <button class="gear" id="gear" type="button" aria-expanded="false" aria-controls="prefs" title="設定" aria-label="設定">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
-          <circle cx="12" cy="5" r="2"/>
-          <circle cx="12" cy="12" r="2"/>
-          <circle cx="12" cy="19" r="2"/>
-        </svg>
-      </button>
     </div>
-    <!-- 不常調的設定：點右上角三個點才出現 -->
-    <div class="modebar prefs" id="prefs" hidden>
-      <!-- 登入（使用者 2026-12-08 指定放在三個點裡面）：沒登入寫「登入」；登入後是名字、藍色。點了跳出帳號對話框（改名字、登入／登出） -->
-      <button class="soundbtn" id="acct" type="button" aria-label="登入">
-        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="12" cy="8" r="4"/>
-          <path d="M4 21a8 8 0 0 1 16 0"/>
-        </svg>
-        <span class="uname" id="acct-label">登入</span>
+  </header>
+
+  <!-- 選了混合時的提示：開始作答（點卡片、選項）就收起來 -->
+  <p class="mixhint" id="mixhint" hidden>長按混合鈕可以挑選類型</p>
+
+  <!-- 混合的類型：長按（電腦上也可以按右鍵）混合鈕打開。勾選的類型混著出題，可以多選，至少一種；點了馬上生效，只記在這台裝置 -->
+  <dialog class="lvstats" id="mixdlg" aria-label="混合的類型" tabindex="-1">
+    <button class="lvx" id="mix-x" type="button" title="關閉" aria-label="關閉">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <div class="rfsec">
+      <div class="rfh">混合的類型</div>
+      <div class="rfd">勾選的類型會混著出題，至少選一種。</div>
+    </div>
+    <div class="setrows">
+      <button class="setrow" type="button" role="checkbox" aria-checked="true" data-mm="card"><span>字卡</span><span class="chk"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button>
+      <button class="setrow" type="button" role="checkbox" aria-checked="true" data-mm="listen"><span>聽音</span><span class="chk"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button>
+      <button class="setrow" type="button" role="checkbox" aria-checked="true" data-mm="word"><span>詞卡</span><span class="chk"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button>
+    </div>
+    <div class="lvbtns">
+      <button class="lvreset lvclose" id="mix-close" type="button">確定</button>
+    </div>
+  </dialog>
+
+  <!-- 帳號對話框（跟 eng-study 一樣）：這台裝置現在登入的是誰、改名字、登出／登入 -->
+  <dialog class="lvstats" id="acctdlg" aria-label="帳號" tabindex="-1">
+    <button class="lvx" id="acct-x" type="button" title="關閉" aria-label="關閉">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <div class="rfsec">
+      <input class="acct-nick" id="acct-nick" type="text" maxlength="20" autocomplete="off" spellcheck="false" aria-label="名字" title="點一下改名字，按 Enter 存起來">
+      <div class="rfh" id="acct-title" hidden>還沒登入</div>
+      <div class="rfd" id="acct-email"></div>
+      <div class="rfd" id="acct-note"></div>
+    </div>
+    <!-- 設定：原本在 ⋮ 打開的那一排，跟 eng-study 一樣搬進帳號對話框（沒登入也能打開這個對話框來改） -->
+    <div class="setrows">
+      <button class="setrow" id="words" type="button" role="switch" aria-checked="true" title="在字卡上顯示例詞">
+        <span>字卡顯示單詞</span><span class="tgl" aria-hidden="true"></span>
       </button>
-      <button class="soundbtn" id="words" type="button" aria-pressed="true" title="在字卡上顯示例詞">
-        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M4 6h16M4 12h16M4 18h10"/>
-        </svg>
-        顯示單詞
+      <!-- 假名種類：點一下在平假名、片假名之間切換（最上面那一排的「平假名／片假名」也是同一個） -->
+      <button class="setrow" id="script-row" type="button" title="點一下切換平假名／片假名">
+        <span>假名種類</span><span class="setval"><span class="againval" id="script-val">平假名</span></span>
       </button>
       <!-- 發音開關、音量：使用者 2026-12-08 說不需要了。按鈕和程式都留著（hidden），發音固定是開的、音量 100%（見 load） -->
       <button class="soundbtn" id="sound" type="button" aria-pressed="true" title="翻牌時發音" hidden>
@@ -568,36 +630,11 @@ header{display:flex;flex-direction:column;gap:14px}
         <button class="vol-step" id="vol-up" type="button" aria-label="音量調大">+</button>
       </div>
     </div>
-  </header>
-
-  <!-- 帳號對話框（跟 eng-study 一樣）：這台裝置現在登入的是誰、改名字、登出／登入 -->
-  <dialog class="lvstats" id="acctdlg" aria-label="帳號" tabindex="-1">
-    <button class="lvx" id="acct-x" type="button" title="關閉" aria-label="關閉">
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
-    </button>
-    <div class="rfsec">
-      <input class="acct-nick" id="acct-nick" type="text" maxlength="20" autocomplete="off" spellcheck="false" aria-label="名字" title="點一下改名字，按 Enter 存起來">
-      <div class="rfh" id="acct-title" hidden>還沒登入</div>
-      <div class="rfd" id="acct-email"></div>
-      <div class="rfd" id="acct-note"></div>
-    </div>
     <div class="lvbtns">
       <button class="lvreset" id="acct-out" type="button">登出</button>
       <button class="lvreset lvclose" id="acct-close" type="button">確定</button>
     </div>
   </dialog>
-
-  <section class="filters">
-    <div class="filters-head">
-      <div class="presets">
-        <button data-preset="seion">清音</button>
-        <button data-preset="dakuon">濁音・半濁音</button>
-        <button data-preset="youon">拗音</button>
-        <button data-preset="all">全部</button>
-      </div>
-    </div>
-    <div class="chips" id="chips"></div>
-  </section>
 
   <section class="stage">
     <div class="card" id="card" tabindex="0" role="button" aria-live="polite" aria-label="字卡，按一下顯示答案">
@@ -859,7 +896,9 @@ header{display:flex;flex-direction:column;gap:14px}
 
   var state = {
     script:"hira",                               // hira | kata
-    mode:"card",                                 // card＝字卡 | listen＝聽音（先發音，四選一）| word＝詞卡（看單詞選讀音）
+    mode:"card",                                 // card＝字卡 | listen＝聽音（先發音，四選一）| word＝詞卡（看單詞選讀音）| mix＝混合
+    qm:null,                                     // 混合：這一題實際是哪一種（card／listen／word），見 qMode()
+    mixModes:["card", "listen", "word"],         // 混合要混哪幾種（長按混合鈕挑），只記在這台裝置
     choices:[], picked:null,                     // 聽音：這題的四個選項、選了哪個字
     sound:true, words:true,
     volume:1,                                    // 0–1，發音音量
@@ -890,7 +929,11 @@ header{display:flex;flex-direction:column;gap:14px}
       var d = JSON.parse(raw);
       if(d && typeof d === "object"){
         if(d.script === "kata" || d.script === "hira") state.script = d.script;
-        if(d.mode === "card" || d.mode === "listen" || d.mode === "word") state.mode = d.mode;
+        if(d.mode === "card" || d.mode === "listen" || d.mode === "word" || d.mode === "mix") state.mode = d.mode;
+        if(Array.isArray(d.mixModes)){
+          var mm = d.mixModes.filter(function(m){ return m === "card" || m === "listen" || m === "word"; });
+          if(mm.length) state.mixModes = mm;
+        }
         // 發音開關、音量：使用者 2026-12-08 說不需要了（跟 eng-study 一樣拿掉），發音固定是開的、音量 100%，舊的設定不讀
         if(typeof d.words === "boolean") state.words = d.words;
         if(typeof d.weak === "boolean") state.weak = d.weak;
@@ -928,7 +971,7 @@ header{display:flex;flex-direction:column;gap:14px}
   function save(){
     try{
       localStorage.setItem(KEY, JSON.stringify({
-        script:state.script, mode:state.mode, sound:state.sound, words:state.words, volume:state.volume, weak:state.weak,
+        script:state.script, mode:state.mode, mixModes:state.mixModes, sound:state.sound, words:state.words, volume:state.volume, weak:state.weak,
         set:state.set, rows:state.rows, groupRows:state.groupRows, marks:state.marks,
         right:state.right, wrong:state.wrong, rightBase:state.rightBase, wrongBase:state.wrongBase, answered:state.answered,
         owner:state.owner, account:state.account, nick:state.nick, statE:state.statE, others:state.others,
@@ -1154,7 +1197,8 @@ header{display:flex;flex-direction:column;gap:14px}
     if(updateReady){ location.reload(); return; }   // 有新版本：趁換下一張時更新（紀錄已經存進 sessionStorage）
     if(!state.queue.length) refill();
     state.current = state.queue.shift() || null;
-    if(state.current && state.mode === "word") state.current = wordOf(state.current);   // 詞卡：從這個音的例詞挑一個出題
+    state.qm = state.mode === "mix" && state.current ? drawMix() : null;   // 混合：這一題用哪一種
+    if(state.current && qMode() === "word") state.current = wordOf(state.current);   // 詞卡：從這個音的例詞挑一個出題
     state.revealed = false;
     state.picked = null;
     kbIdx = -1;
@@ -1162,7 +1206,21 @@ header{display:flex;flex-direction:column;gap:14px}
     if(state.current) state.seen++;
     render();
     // 聽音：新題目自動唸一次。還沒點過畫面時瀏覽器不准出聲，等點喇叭再唸
-    if(state.current && state.mode === "listen" && touched) speak(state.current.kana, true);
+    if(state.current && qMode() === "listen" && touched) speak(state.current.kana, true);
+  }
+
+  /* 混合（跟 eng-study 一樣）：字卡、聽音、詞卡混著出，每一題隨機一種。
+     state.mode 是 "mix"，這一題實際用哪一種記在 state.qm；畫面、發音、作答都看 qMode()，
+     按鈕亮哪一顆、回溯紀錄看 state.mode。勾選的幾種各出一次才重新洗一輪，不會連續好幾題都是同一種 */
+  var MIX_MODES = ["card", "listen", "word"], mixBag = [];
+  function qMode(){ return state.mode === "mix" ? (state.qm || "card") : state.mode; }
+  function mixList(){                    // 長按混合鈕勾選的類型（至少一種）
+    var l = MIX_MODES.filter(function(m){ return state.mixModes.indexOf(m) !== -1; });
+    return l.length ? l : MIX_MODES.slice();
+  }
+  function drawMix(){
+    if(!mixBag.length) mixBag = shuffle(mixList());
+    return mixBag.pop();
   }
 
   /* ---------- 卡片左右的 < >：換題、回去看前面的題目（字卡和聽音都有，跟 eng-study 一樣） ----------
@@ -1177,7 +1235,7 @@ header{display:flex;flex-direction:column;gap:14px}
     r.cards.forEach(function(c){ CARD_BY_KANA[c[0]] = {kana:c[0], romaji:c[1], note:c[2]||""}; });
   });
 
-  function snap(){ return {current:state.current, choices:state.choices, picked:state.picked, revealed:state.revealed}; }
+  function snap(){ return {current:state.current, choices:state.choices, picked:state.picked, revealed:state.revealed, qm:state.qm}; }
   function pushPast(){
     var sn = snap();
     if(!sn.revealed){ sn.revealed = true; sn.picked = null; }   // 跳過沒答的：往回看時標出正確答案
@@ -1189,6 +1247,7 @@ header{display:flex;flex-direction:column;gap:14px}
     try{
       sessionStorage.setItem(HKEY, JSON.stringify({mode:state.mode, items:past.map(function(sn){
         var it = {c:sn.current.kana, ch:sn.choices.map(function(x){ return x.kana; }), p:sn.picked};
+        if(sn.qm) it.q = sn.qm;                    // 混合：那一題是哪一種
         if(sn.current.w){ it.wi = sn.current.wi; it.chw = sn.choices.map(function(x){ return x.wi; }); }   // 詞卡：出的是哪個例詞
         return it;
       })}));
@@ -1201,18 +1260,20 @@ header{display:flex;flex-direction:column;gap:14px}
       past = d.items.map(function(it){
         var cur = CARD_BY_KANA[it.c];
         var ch = (it.ch || []).map(function(k){ return CARD_BY_KANA[k]; });   // 字卡沒有選項＝空的
-        if(state.mode === "word"){                 // 詞卡：換回當時出的那個例詞
+        var qm = state.mode === "mix" ? (MIX_MODES.indexOf(it.q) !== -1 ? it.q : "card") : null;
+        if((qm || state.mode) === "word"){         // 詞卡：換回當時出的那個例詞
           var chw = it.chw || [];
           cur = cur && wordOf(cur, it.wi);
           ch = ch.map(function(x, i){ return x && wordOf(x, chw[i]); });
         }
         if(!cur || ch.some(function(x){ return !x; })) return null;
-        return {current:cur, choices:ch, picked:it.p || null, revealed:true};
+        return {current:cur, choices:ch, picked:it.p || null, revealed:true, qm:qm};
       }).filter(Boolean).slice(-HIST_MAX);
     }catch(e){ past = []; }
   }
   function applySnap(sn){
     state.current = sn.current; state.choices = sn.choices; state.picked = sn.picked; state.revealed = sn.revealed;
+    state.qm = sn.qm || null;
     kbIdx = -1;
     render();
   }
@@ -1275,7 +1336,7 @@ header{display:flex;flex-direction:column;gap:14px}
     ROWS.forEach(function(r){
       r.cards.forEach(function(x){ all.push({kana:x[0], romaji:x[1], note:x[2]||"", set:r.set}); });
     });
-    if(state.mode === "word") return makeWordChoices(c, all);
+    if(qMode() === "word") return makeWordChoices(c, all);
     take(activeCards());
     take(all.filter(function(x){ return x.set === ROW_OF[c.kana].set; }));
     take(all);
@@ -1323,7 +1384,7 @@ header{display:flex;flex-direction:column;gap:14px}
     state.revealed = true;
     record(ok);
     render();
-    if(state.mode !== "listen") sayCurrent();        // 字卡、詞卡：選完唸出正確的音／整個詞
+    if(qMode() !== "listen") sayCurrent();        // 字卡、詞卡：選完唸出正確的音／整個詞
     else if(!ok) speak(state.current.kana, true);         // 聽音答錯：再唸一次正確的音
     if(ok) quizTimer = setTimeout(nextCard, 1000);
   }
@@ -1359,21 +1420,26 @@ header{display:flex;flex-direction:column;gap:14px}
     mCard:document.getElementById("mode-card"),
     mListen:document.getElementById("mode-listen"),
     mWord:document.getElementById("mode-word"),
+    mMix:document.getElementById("mode-mix"),
+    mixHint:document.getElementById("mixhint"),
+    mixDlg:document.getElementById("mixdlg"),
+    mixX:document.getElementById("mix-x"),
+    mixClose:document.getElementById("mix-close"),
+    mixRows:document.querySelectorAll("#mixdlg [data-mm]"),
     cardmean:document.getElementById("cardmean"),
     rowtag:document.getElementById("rowtag"),
     cardanswer:document.getElementById("cardanswer"),
     cardwords:document.getElementById("cardwords"),
     answer:document.getElementById("answer"),
-    sHira:document.getElementById("script-hira"),
-    sKata:document.getElementById("script-kata"),
+    scriptToggle:document.getElementById("script-toggle"),
+    scriptRow:document.getElementById("script-row"),
+    scriptVal:document.getElementById("script-val"),
     sound:document.getElementById("sound"),
     wordsBtn:document.getElementById("words"),
     volDown:document.getElementById("vol-down"),
     volUp:document.getElementById("vol-up"),
     volVal:document.getElementById("vol-val"),
     volumeWrap:document.getElementById("volume-wrap"),
-    gear:document.getElementById("gear"),
-    prefs:document.getElementById("prefs"),
     weakTitle:document.getElementById("weak-title"),
     weakToggle:document.getElementById("weak-toggle"),
     weakClear:document.getElementById("weak-clear"),
@@ -1445,9 +1511,9 @@ header{display:flex;flex-direction:column;gap:14px}
 
   function renderCard(){
     var c = state.current;
-    var asking = state.mode === "listen" && !state.revealed;   // 聽音還沒作答：只放喇叭，不露出字
+    var asking = qMode() === "listen" && !state.revealed;   // 聽音還沒作答：只放喇叭，不露出字
     var word = !!(c && c.w);                                   // 詞卡：出的是單詞
-    el.card.setAttribute("aria-label", state.mode === "listen" || state.revealed ? "按一下再聽一次" : (word ? "詞卡" : "字卡") + "，從下面四個讀音選一個");
+    el.card.setAttribute("aria-label", qMode() === "listen" || state.revealed ? "按一下再聽一次" : (word ? "詞卡" : "字卡") + "，從下面四個讀音選一個");
     el.cardmean.hidden = !(word && state.revealed);           // 詞卡作答後才出現中文意思
     if(word) el.cardmean.textContent = c.w[2];
     el.cardNext.hidden = el.cardPrev.hidden = el.cardHeart.hidden = !c;
@@ -1526,7 +1592,7 @@ header{display:flex;flex-direction:column;gap:14px}
     el.choices.hidden = !state.current || !state.choices.length;   // 舊版字卡的歷史紀錄沒有選項
     el.choices.innerHTML = "";
     if(el.choices.hidden) return;
-    var romaji = state.mode !== "listen";                     // 字卡、詞卡選羅馬拼音；聽音選假名
+    var romaji = qMode() !== "listen";                     // 字卡、詞卡選羅馬拼音；聽音選假名
     state.choices.forEach(function(c, i){
       var b = document.createElement("button");
       b.className = "choice" + (romaji ? " romaji" : "") + (!state.revealed && i === kbIdx ? " kb" : ""); b.type = "button";
@@ -1546,11 +1612,20 @@ header{display:flex;flex-direction:column;gap:14px}
   }
 
   function renderScript(){
-    el.sHira.setAttribute("aria-pressed", state.script === "hira" ? "true" : "false");
-    el.sKata.setAttribute("aria-pressed", state.script === "kata" ? "true" : "false");
+    var sName = state.script === "kata" ? "片假名" : "平假名";
+    el.scriptToggle.textContent = sName;                // 最上面一排：目前的假名種類，點一下換另一種
+    el.scriptToggle.setAttribute("aria-label", "目前練" + sName + "，點一下換成" + (state.script === "kata" ? "平假名" : "片假名"));
+    el.scriptVal.textContent = sName;                   // 帳號對話框裡的「假名種類」
     el.mCard.setAttribute("aria-pressed", state.mode === "card" ? "true" : "false");
     el.mListen.setAttribute("aria-pressed", state.mode === "listen" ? "true" : "false");
     el.mWord.setAttribute("aria-pressed", state.mode === "word" ? "true" : "false");
+    el.mMix.setAttribute("aria-pressed", state.mode === "mix" ? "true" : "false");
+    // 混合鈕：沒有三種全選時，後面寫選了幾種（「混合 2」，跟 eng-study 一樣），三種全選就只寫「混合」
+    var mixN = mixList().length, mixCnt = el.mMix.querySelector(".cnt");
+    if(!mixCnt){ mixCnt = document.createElement("span"); mixCnt.className = "cnt"; el.mMix.appendChild(mixCnt); }
+    mixCnt.textContent = mixN < MIX_MODES.length ? mixN : "";
+    mixCnt.hidden = !mixCnt.textContent;
+    el.mixHint.hidden = !(state.mode === "mix" && mixHintOn);
     el.sound.setAttribute("aria-pressed", state.sound ? "true" : "false");
     el.sound.title = "翻牌時發音（點答案可重播）";
     var volPct = Math.round(state.volume * 100);
@@ -1558,7 +1633,7 @@ header{display:flex;flex-direction:column;gap:14px}
     el.volDown.disabled = volPct <= VOL_MIN;
     el.volUp.disabled = volPct >= 100;
     el.volumeWrap.dataset.off = state.sound ? "false" : "true";
-    el.wordsBtn.setAttribute("aria-pressed", state.words ? "true" : "false");
+    el.wordsBtn.setAttribute("aria-checked", state.words ? "true" : "false");
     var nW = totalWrong(), nR = totalRight();
     el.countWrong.textContent = nW;
     el.countRight.textContent = nR;
@@ -1670,7 +1745,7 @@ header{display:flex;flex-direction:column;gap:14px}
   // 點卡片不會換題（換題用左右的 < >）：聽音＝再聽一次；字卡、詞卡作答前不動（免得先聽到答案），作答後＝再聽一次
   function tapCard(){
     if(!state.current) return;
-    if(state.mode !== "listen" && !state.revealed) return;
+    if(qMode() !== "listen" && !state.revealed) return;
     sayCurrent(true);
   }
   el.card.addEventListener("click", tapCard);
@@ -1833,18 +1908,11 @@ header{display:flex;flex-direction:column;gap:14px}
     save(); render();
   });
 
-  // 右上角三個點：展開／收起 登入、顯示單詞
-  el.gear.addEventListener("click", function(){
-    var open = el.prefs.hidden;
-    el.prefs.hidden = !open;
-    el.gear.setAttribute("aria-expanded", open ? "true" : "false");
-  });
-
-  // 開始用下面的字卡（點卡片、作答、換題、愛心）：跟 eng-study 一樣，選行那一排和 ⋮ 的設定自動收起來。
-  // 選行那一排：點第一排目前選的組再打開（見上面 presets 的 click）；設定：點 ⋮ 再打開
+  // 開始用下面的字卡（點卡片、作答、換題、愛心）：跟 eng-study 一樣，選行那一排和混合的提示自動收起來。
+  // 選行那一排：點目前選的組（清音…）再打開（見上面 presets 的 click）
   function closePrefs(){
     el.chips.classList.add("folded");
-    if(!el.prefs.hidden){ el.prefs.hidden = true; el.gear.setAttribute("aria-expanded", "false"); }
+    mixHintOn = false; el.mixHint.hidden = true;
   }
   el.card.addEventListener("click", closePrefs, true);      // capture：卡片裡的按鈕（< > 愛心）會擋掉往上傳的 click，所以在往下傳時就先收
   el.choices.addEventListener("click", closePrefs, true);
@@ -1873,11 +1941,15 @@ header{display:flex;flex-direction:column;gap:14px}
     state.script = s; state.revealed = false; save();
     if(state.weak){ refill(); nextCard(); } else { histSkip = false; render(); }   // 沒換題：這一題之後照樣存進紀錄
   }
-  el.sHira.addEventListener("click", function(){ setScript("hira"); });
-  el.sKata.addEventListener("click", function(){ setScript("kata"); });
+  // 最上面一排的「平假名／片假名」、帳號對話框裡的「假名種類」：點一下換另一種
+  function flipScript(){ setScript(state.script === "kata" ? "hira" : "kata"); }
+  el.scriptToggle.addEventListener("click", flipScript);
+  el.scriptRow.addEventListener("click", flipScript);
 
-  // 字卡／聽音／詞卡：切換後直接換一題（聽音會馬上唸）
+  // 字卡／聽音／詞卡／混合：切換後直接換一題（聽音會馬上唸）
+  var mixHintOn = false;                 // 混合的提示：選了混合時打開，開始作答就收起來
   function setMode(m){
+    if(m === "mix"){ mixHintOn = true; render(); }
     if(state.mode === m) return;
     clearHistory();
     state.mode = m; save(); nextCard();
@@ -1885,6 +1957,84 @@ header{display:flex;flex-direction:column;gap:14px}
   el.mCard.addEventListener("click", function(){ setMode("card"); });
   el.mListen.addEventListener("click", function(){ setMode("listen"); });
   el.mWord.addEventListener("click", function(){ setMode("word"); });
+
+  /* 混合鈕（跟 eng-study 一樣）：點一下＝選混合；長按（0.5 秒）或按右鍵＝打開「混合的類型」（還沒選混合的話一起選上）。
+     長按之後放開時瀏覽器還會送一次 click，那一次不要再處理 */
+  var mixPress = null, mixLong = false, mixPtr = "", mixOpenAt = 0;
+  function openMixPicker(){
+    if(state.mode !== "mix") setMode("mix");
+    mixOpenAt = Date.now();
+    showMix(true);
+    clearPickSelection();
+  }
+  // 長按時手機如果還是圈選了文字：馬上取消（剛打開的 1.5 秒內圈到的都取消），拷貝選單就不會留著
+  function clearPickSelection(){
+    try{ var sel = window.getSelection && window.getSelection(); if(sel && sel.rangeCount && !sel.isCollapsed) sel.removeAllRanges(); }catch(e){}
+  }
+  document.addEventListener("selectionchange", function(){
+    if(el.mixDlg.open && Date.now() - mixOpenAt < 1500) clearPickSelection();
+  });
+  el.mMix.addEventListener("click", function(){
+    if(mixLong){ mixLong = false; return; }
+    setMode("mix");
+  });
+  el.mMix.addEventListener("pointerdown", function(e){
+    if(e.button) return;                                   // 只管左鍵和手指
+    mixLong = false; mixPtr = e.pointerType;
+    clearTimeout(mixPress);
+    mixPress = setTimeout(function(){ mixLong = true; openMixPicker(); }, 500);
+  });
+  ["pointerup", "pointercancel", "pointerleave"].forEach(function(t){
+    el.mMix.addEventListener(t, function(){ clearTimeout(mixPress); });
+  });
+  el.mMix.addEventListener("contextmenu", function(e){     // 右鍵；Android 長按也會送這個
+    e.preventDefault();
+    clearTimeout(mixPress);
+    if(!el.mixDlg.open){
+      if(mixPtr && mixPtr !== "mouse") mixLong = true;     // 手指長按：放開時還會送一次 click；滑鼠右鍵不會
+      openMixPicker();
+    }
+  });
+  function renderMix(){
+    Array.prototype.forEach.call(el.mixRows, function(b){
+      b.setAttribute("aria-checked", state.mixModes.indexOf(b.dataset.mm) !== -1 ? "true" : "false");
+    });
+  }
+  function showMix(open){
+    if(open){
+      renderMix();
+      if(!el.mixDlg.open){
+        if(el.mixDlg.showModal) el.mixDlg.showModal(); else el.mixDlg.setAttribute("open", "");
+        el.mixDlg.focus();                                 // 焦點放在對話框本身，不要預設亮著哪一列
+      }
+    }else if(el.mixDlg.open){
+      if(el.mixDlg.close) el.mixDlg.close(); else el.mixDlg.removeAttribute("open");
+    }
+  }
+  Array.prototype.forEach.call(el.mixRows, function(b){
+    b.addEventListener("click", function(){
+      var m = b.dataset.mm, on = state.mixModes.indexOf(m) !== -1;
+      if(on && mixList().length <= 1) return;               // 至少留一種
+      state.mixModes = MIX_MODES.filter(function(x){ return x === m ? !on : state.mixModes.indexOf(x) !== -1; });
+      mixBag = [];                                          // 下一題照新的勾選重新洗
+      save(); renderMix(); render();                        // render：混合鈕上的「選了幾種」跟著變
+      // 目前這一題還沒作答、它的類型剛被取消：換一題（同一個音換成勾選的類型）
+      if(state.mode === "mix" && histPos === -1 && state.current && !state.revealed && mixList().indexOf(state.qm) === -1){
+        histSkip = true; state.queue.unshift(CARD_BY_KANA[state.current.kana]); nextCard();
+      }
+    });
+  });
+  el.mixDlg.addEventListener("close", function(){ mixLong = false; });   // 長按後那一次 click 沒送來（被對話框擋掉）也不要留著
+  el.mixX.addEventListener("click", function(){ showMix(false); });
+  el.mixClose.addEventListener("click", function(){ showMix(false); });
+  el.mixDlg.addEventListener("click", function(e){        // 點對話框外面的暗色區域：關掉
+    if(Date.now() - mixOpenAt < 700) return;               // 長按打開後手指放開的那一下（iPhone 會算在暗色區域上）不當成點外面
+    if(e.target === el.mixDlg){
+      var r = el.mixDlg.getBoundingClientRect();
+      if(e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) showMix(false);
+    }
+  });
+  el.mixDlg.addEventListener("keydown", function(e){ e.stopPropagation(); });   // 對話框裡按鍵不要動到後面的字卡
 
   Array.prototype.forEach.call(document.querySelectorAll(".presets button"), function(b){
     b.addEventListener("click", function(){
@@ -1966,11 +2116,12 @@ header{display:flex;flex-direction:column;gap:14px}
     var u = account.ready ? (signedIn() ? account.user : null) : state.account;
     var nick = state.nick.v;
     var name = u ? (nick ? (nick.length > 12 ? nick.slice(0, 12) + "…" : nick) : shortName(u)) : "";
-    el.acct.hidden = account.ready && !account.enabled && !u;   // 網站沒有登入功能：不顯示
-    el.acct.classList.toggle("on", !!u);                        // 登入後亮起來
-    el.acct.setAttribute("aria-label", u ? "帳號：" + name : "登入");
+    // 名字一直顯示（帳號對話框裡也有設定，沒登入也要打得開）；網站沒有登入功能時只拿掉對話框裡的「登入」
+    el.acctOut.hidden = account.ready && !account.enabled && !u;
+    el.acct.classList.toggle("on", !!u);                        // 登入後用一般的字色，沒登入是灰色的「登入」
+    el.acct.setAttribute("aria-label", u ? "帳號和設定：" + name : "登入和設定");
     el.acctLabel.textContent = u ? name : "登入";
-    el.acct.title = u ? name + "（" + u.email + "）：點一下看帳號、改名字、登出" : "用 Google 帳號登入，紀錄會同步到你的每台裝置";
+    el.acct.title = u ? name + "（" + u.email + "）：點一下看帳號、改名字、設定" : "登入和設定：用 Google 帳號登入，紀錄會同步到你的每台裝置";
     el.acctNick.hidden = !u; el.acctEmail.hidden = !u;
     el.acctTitle.hidden = !!u;
     el.acctNote.textContent = u ? "假名的熟練度、加強練習和測驗結果會同步到這個帳號登入的每台裝置。"
@@ -2002,7 +2153,7 @@ header{display:flex;flex-direction:column;gap:14px}
     var blob = null;
     try{ blob = JSON.parse(localStorage.getItem(KEY + ":" + (owner || "guest")) || "null"); }catch(e){}
     if(!blob || typeof blob !== "object"){
-      blob = {script:state.script, mode:state.mode, sound:state.sound, words:state.words, volume:state.volume, set:state.set, rows:state.rows, groupRows:state.groupRows};
+      blob = {script:state.script, mode:state.mode, mixModes:state.mixModes, sound:state.sound, words:state.words, volume:state.volume, set:state.set, rows:state.rows, groupRows:state.groupRows};
     }
     blob.owner = owner || null;
     blob.account = user || null;
