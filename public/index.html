@@ -1757,17 +1757,19 @@ header{display:flex;flex-direction:column;gap:14px}
     nextCard();
   }
 
-  // 點卡片不會換題（換題用左右的 < >）：聽音＝再聽一次；字卡、詞卡作答前不動（免得先聽到答案），作答後＝再聽一次
+  // 點卡片、按空白鍵（跟 eng-study 一樣）：唸這一題（聽音、日→中唸出來不會洩漏答案，作答前也唸）；
+  // 字卡、中→日作答前不唸（唸出來就等於答案），作答後＝再聽一次。不會換題（換題用左右的 < >）
   function tapCard(){
     if(!state.current) return;
-    if(qMode() !== "listen" && !state.revealed) return;
+    var m = qMode();
+    if((m === "card" || m === "zh") && !state.revealed) return;
     sayCurrent(true);
   }
   el.card.addEventListener("click", tapCard);
   el.card.addEventListener("keydown", function(e){
     if(e.key === "Enter"){ e.preventDefault(); e.stopPropagation(); spaceKey(); }
   });
-  // 空白鍵／Enter：作答前＝聽音再聽一次（字卡不動），作答後＝跟按 > 一樣
+  // 卡片有焦點時按 Enter：作答前＝跟點卡片一樣，作答後＝跟按 > 一樣（空白鍵一律是唸，見下面的 keydown）
   function spaceKey(){
     if(!state.current) return;
     if(state.revealed) goNext(); else tapCard();
@@ -2093,14 +2095,14 @@ header{display:flex;flex-direction:column;gap:14px}
     var tag = (e.target && e.target.tagName) || "";
     if(tag === "INPUT" || tag === "TEXTAREA") return;
 
-    // 兩種模式：← ＝卡片左邊的 <，空白鍵＝作答前 再聽一次（聽音），作答後 跟 > 一樣
+    // ← ＝卡片左邊的 <；空白鍵＝唸這一題，跟點卡片一樣（使用者 2026-12-08 指定，跟 eng-study 一樣；不再當成「下一題」）
     // ↑↓ 選選項，Enter／→ 作答（沒選選項時＝卡片右邊的 >）
     // Esc＝點卡片左上角的愛心：加進／移出加強練習（跟 eng-study 一樣）。帳號對話框開著時 Esc 是關對話框，不會傳到這裡
     if(e.key === "Escape"){
       if(!state.current) return;
       e.preventDefault(); el.cardHeart.click(); return;
     }
-    if(e.code === "Space"){ e.preventDefault(); spaceKey(); return; }
+    if(e.code === "Space"){ e.preventDefault(); tapCard(); return; }
     if(e.key === "ArrowLeft"){ e.preventDefault(); goBack(); return; }
     if(e.key === "ArrowUp" || e.key === "ArrowDown"){ if(kbMove(e.key === "ArrowDown" ? 1 : -1)) e.preventDefault(); return; }
     if(e.key === "ArrowRight"){ e.preventDefault(); keyAnswer(); return; }
