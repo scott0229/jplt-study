@@ -1322,7 +1322,7 @@ header{display:flex;flex-direction:column;gap:14px}
     el.cardwords.hidden = !ws.length || !state.words || asking;
 
     if(state.revealed){
-      el.cardanswer.hidden = false;
+      el.cardanswer.hidden = state.mode === "card";   // 字卡：正確的羅馬拼音已經在綠色選項上，卡片右上角不再重複
       el.cardanswer.textContent = c.romaji;
 
       var html = "";
