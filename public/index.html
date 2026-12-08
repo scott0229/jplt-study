@@ -1352,16 +1352,9 @@ header{display:flex;flex-direction:column;gap:14px}
   }
 
 
-  // 選項下面的「下一題」：兩種模式都只在答錯後出現（答對會自動換題），往回看舊題目時也有
+  // 選項下面不放「下一題」按鈕：答對會自動換題，答錯後用卡片右邊的 >（或鍵盤 → ／Enter）繼續
   function renderControls(){
     el.controls.innerHTML = "";
-    if(!state.current) return;
-    if(!(state.revealed && (state.picked !== state.current.kana || histPos !== -1))) return;
-    var b = document.createElement("button");
-    b.className = "btn btn-primary"; b.type = "button";
-    b.textContent = "下一題";
-    b.addEventListener("click", goNext);
-    el.controls.appendChild(b);
   }
 
   function renderScript(){
