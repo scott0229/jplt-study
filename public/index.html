@@ -205,6 +205,7 @@ header{display:flex;flex-direction:column;gap:14px}
 #reset-count.two #count-sep2{display:none}
 @media (max-width:420px){
   #reset-count{font-size:calc(.82rem + 1px);padding-left:.9em;padding-right:.9em}   /* 手機：小一點，一般的數字還放得進一行 */
+  .seg button{padding-left:.75em;padding-right:.75em}   /* 多了「詞卡」：手機上左右留白少一點，右邊的 ⋮ 才留在第一排 */
 }
 
 /* ---- row filters ---- */
@@ -383,6 +384,13 @@ header{display:flex;flex-direction:column;gap:14px}
 }
 .glyph.kana{font-size:clamp(5rem,26vw,6.6rem)}   /* 卡片 300×240：再大就會碰到上面的行名或下面的例詞 */
 .glyph.kana.long{font-size:clamp(3.4rem,17vw,5.6rem)}
+/* 詞卡：整個單詞放在卡片中間，字數越多字越小（--n＝字數），最長 6 個字也放得進左右的 < > 之間 */
+.glyph.kana.word{font-size:min(4rem, calc(min(200px, 56vw) / var(--n, 2)))}
+/* 詞卡作答後，單詞下面出現中文意思 */
+.card-mean{
+  position:absolute;left:3rem;right:3rem;bottom:18px;
+  text-align:center;font-size:1.15rem;font-weight:500;line-height:1.3;color:var(--ink-soft);
+}
 .glyph.romaji{
   font-family:var(--f-ui);
   font-weight:500;
@@ -518,6 +526,7 @@ header{display:flex;flex-direction:column;gap:14px}
       <div class="seg" role="group" aria-label="練習方式">
         <button id="mode-card" aria-pressed="true" title="看字卡想讀音">字卡</button>
         <button id="mode-listen" aria-pressed="false" title="聽發音，從四個字選一個">聽音</button>
+        <button id="mode-word" aria-pressed="false" title="看單詞，從四個讀音選一個">詞卡</button>
       </div>
       <button class="gear" id="gear" type="button" aria-expanded="false" aria-controls="prefs" title="設定" aria-label="設定">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
@@ -622,6 +631,7 @@ header{display:flex;flex-direction:column;gap:14px}
       </div>
       <div class="card-answer" id="cardanswer" hidden></div>
       <div class="card-words" id="cardwords" hidden></div>
+      <div class="card-mean" id="cardmean" hidden></div>
     </div>
 
     <div class="choices" id="choices" hidden></div>
@@ -849,7 +859,7 @@ header{display:flex;flex-direction:column;gap:14px}
 
   var state = {
     script:"hira",                               // hira | kata
-    mode:"card",                                 // card＝字卡 | listen＝聽音（先發音，四選一）
+    mode:"card",                                 // card＝字卡 | listen＝聽音（先發音，四選一）| word＝詞卡（看單詞選讀音）
     choices:[], picked:null,                     // 聽音：這題的四個選項、選了哪個字
     sound:true, words:true,
     volume:1,                                    // 0–1，發音音量
@@ -880,7 +890,7 @@ header{display:flex;flex-direction:column;gap:14px}
       var d = JSON.parse(raw);
       if(d && typeof d === "object"){
         if(d.script === "kata" || d.script === "hira") state.script = d.script;
-        if(d.mode === "card" || d.mode === "listen") state.mode = d.mode;
+        if(d.mode === "card" || d.mode === "listen" || d.mode === "word") state.mode = d.mode;
         // 發音開關、音量：使用者 2026-12-08 說不需要了（跟 eng-study 一樣拿掉），發音固定是開的、音量 100%，舊的設定不讀
         if(typeof d.words === "boolean") state.words = d.words;
         if(typeof d.weak === "boolean") state.weak = d.weak;
@@ -1144,6 +1154,7 @@ header{display:flex;flex-direction:column;gap:14px}
     if(updateReady){ location.reload(); return; }   // 有新版本：趁換下一張時更新（紀錄已經存進 sessionStorage）
     if(!state.queue.length) refill();
     state.current = state.queue.shift() || null;
+    if(state.current && state.mode === "word") state.current = wordOf(state.current);   // 詞卡：從這個音的例詞挑一個出題
     state.revealed = false;
     state.picked = null;
     kbIdx = -1;
@@ -1177,7 +1188,9 @@ header{display:flex;flex-direction:column;gap:14px}
   function saveHist(){
     try{
       sessionStorage.setItem(HKEY, JSON.stringify({mode:state.mode, items:past.map(function(sn){
-        return {c:sn.current.kana, ch:sn.choices.map(function(x){ return x.kana; }), p:sn.picked};
+        var it = {c:sn.current.kana, ch:sn.choices.map(function(x){ return x.kana; }), p:sn.picked};
+        if(sn.current.w){ it.wi = sn.current.wi; it.chw = sn.choices.map(function(x){ return x.wi; }); }   // 詞卡：出的是哪個例詞
+        return it;
       })}));
     }catch(e){}
   }
@@ -1188,6 +1201,11 @@ header{display:flex;flex-direction:column;gap:14px}
       past = d.items.map(function(it){
         var cur = CARD_BY_KANA[it.c];
         var ch = (it.ch || []).map(function(k){ return CARD_BY_KANA[k]; });   // 字卡沒有選項＝空的
+        if(state.mode === "word"){                 // 詞卡：換回當時出的那個例詞
+          var chw = it.chw || [];
+          cur = cur && wordOf(cur, it.wi);
+          ch = ch.map(function(x, i){ return x && wordOf(x, chw[i]); });
+        }
         if(!cur || ch.some(function(x){ return !x; })) return null;
         return {current:cur, choices:ch, picked:it.p || null, revealed:true};
       }).filter(Boolean).slice(-HIST_MAX);
@@ -1257,10 +1275,43 @@ header{display:flex;flex-direction:column;gap:14px}
     ROWS.forEach(function(r){
       r.cards.forEach(function(x){ all.push({kana:x[0], romaji:x[1], note:x[2]||"", set:r.set}); });
     });
+    if(state.mode === "word") return makeWordChoices(c, all);
     take(activeCards());
     take(all.filter(function(x){ return x.set === ROW_OF[c.kana].set; }));
     take(all);
     return shuffle(out);
+  }
+
+  /* ---------- 詞卡：看單詞，從四個讀音選一個 ----------
+     每題還是一個音（跟字卡同一副牌：選的行、加強練習、不熟的多出現），只是改成出這個音的例詞（WORDS／WORDS2 挑一個）。
+     答對答錯記在這個音上，愛心也是加這個音。平/片假名照切換顯示，發音放原本寫法的音檔。 */
+  function wordOf(c, wi){
+    var ws = wordsFor(c.kana);
+    if(!ws.length) return null;
+    if(typeof wi !== "number" || !ws[wi]) wi = Math.floor(Math.random() * ws.length);
+    return {kana:c.kana, romaji:c.romaji, note:c.note || "", wi:wi, w:ws[wi]};
+  }
+  // 答案＋三個別的音的例詞（讀音不能一樣）：先從正在練的字裡挑，不夠再從同一組，最後從全部補
+  function makeWordChoices(c, all){
+    var out = [c], usedK = {}, usedR = {};
+    usedK[c.kana] = true; usedR[c.w[1]] = true;
+    function take(pool){
+      shuffle(pool).forEach(function(x){
+        if(out.length >= 4 || usedK[x.kana]) return;
+        var y = wordOf(x);
+        if(!y || usedR[y.w[1]]) return;
+        usedK[x.kana] = true; usedR[y.w[1]] = true;
+        out.push(y);
+      });
+    }
+    take(activeCards());
+    take(all.filter(function(x){ return x.set === ROW_OF[c.kana].set; }));
+    take(all);
+    return shuffle(out);
+  }
+  function sayCurrent(force){              // 唸目前這題：詞卡唸整個詞，其他唸這個音
+    var c = state.current;
+    if(c) speak(c.w ? c.w[0] : c.kana, force);
   }
 
   // 選了一個：對的變綠、錯的變紅，記進熟練度；答對自動下一題，答錯等按卡片右邊的 >
@@ -1272,7 +1323,7 @@ header{display:flex;flex-direction:column;gap:14px}
     state.revealed = true;
     record(ok);
     render();
-    if(state.mode === "card") speak(state.current.kana);   // 字卡：選完唸出正確的音（跟著「發音」開關）
+    if(state.mode !== "listen") sayCurrent();        // 字卡、詞卡：選完唸出正確的音／整個詞
     else if(!ok) speak(state.current.kana, true);         // 聽音答錯：再唸一次正確的音
     if(ok) quizTimer = setTimeout(nextCard, 1000);
   }
@@ -1307,6 +1358,8 @@ header{display:flex;flex-direction:column;gap:14px}
     controls:document.getElementById("controls"),
     mCard:document.getElementById("mode-card"),
     mListen:document.getElementById("mode-listen"),
+    mWord:document.getElementById("mode-word"),
+    cardmean:document.getElementById("cardmean"),
     rowtag:document.getElementById("rowtag"),
     cardanswer:document.getElementById("cardanswer"),
     cardwords:document.getElementById("cardwords"),
@@ -1393,7 +1446,10 @@ header{display:flex;flex-direction:column;gap:14px}
   function renderCard(){
     var c = state.current;
     var asking = state.mode === "listen" && !state.revealed;   // 聽音還沒作答：只放喇叭，不露出字
-    el.card.setAttribute("aria-label", state.mode === "listen" || state.revealed ? "按一下再聽一次" : "字卡，從下面四個讀音選一個");
+    var word = !!(c && c.w);                                   // 詞卡：出的是單詞
+    el.card.setAttribute("aria-label", state.mode === "listen" || state.revealed ? "按一下再聽一次" : (word ? "詞卡" : "字卡") + "，從下面四個讀音選一個");
+    el.cardmean.hidden = !(word && state.revealed);           // 詞卡作答後才出現中文意思
+    if(word) el.cardmean.textContent = c.w[2];
     el.cardNext.hidden = el.cardPrev.hidden = el.cardHeart.hidden = !c;
     el.cardPrev.disabled = !past.length || histPos === 0;
     if(c){
@@ -1415,11 +1471,19 @@ header{display:flex;flex-direction:column;gap:14px}
         : '<div class="placeholder">點上面的行，選要練習的字</div>';
       return;
     }
-    el.glyph.textContent = disp(c.kana);
-    el.glyph.className = "glyph kana" + (c.kana.length > 1 ? " long" : "");
+    if(word){
+      var wt = disp(c.w[0]);
+      el.glyph.textContent = wt;
+      el.glyph.className = "glyph kana word";
+      el.glyph.style.setProperty("--n", Array.from(wt).length);
+    }else{
+      el.glyph.textContent = disp(c.kana);
+      el.glyph.className = "glyph kana" + (c.kana.length > 1 ? " long" : "");
+      el.glyph.style.removeProperty("--n");
+    }
 
     var row = ROW_OF[c.kana];
-    if(state.revealed && row){
+    if(state.revealed && row && !word){                       // 詞卡不標行名（單詞不只有那一個音）
       el.rowtag.hidden = false;
       el.rowtag.textContent = disp(row.name) + "・" + SET_NAME[row.set];
     }else{
@@ -1443,14 +1507,14 @@ header{display:flex;flex-direction:column;gap:14px}
       row.appendChild(k); row.appendChild(g);
       el.cardwords.appendChild(row);
     });
-    el.cardwords.hidden = !ws.length || !state.words || asking;
+    el.cardwords.hidden = !ws.length || !state.words || asking || word;   // 詞卡本身就是單詞，不再列例詞
 
     if(state.revealed){
       el.cardanswer.hidden = true;   // 卡片右上角不顯示羅馬拼音：字卡、聽音都不要（使用者 2026-12-08 指定）
       el.cardanswer.textContent = c.romaji;
 
       var html = "";
-      if(c.note) html += '<div class="note">' + disp(c.note) + "</div>";
+      if(c.note && !word) html += '<div class="note">' + disp(c.note) + "</div>";
       el.answer.innerHTML = html;
     }else{
       el.cardanswer.hidden = true;
@@ -1462,11 +1526,11 @@ header{display:flex;flex-direction:column;gap:14px}
     el.choices.hidden = !state.current || !state.choices.length;   // 舊版字卡的歷史紀錄沒有選項
     el.choices.innerHTML = "";
     if(el.choices.hidden) return;
-    var romaji = state.mode === "card";
+    var romaji = state.mode !== "listen";                     // 字卡、詞卡選羅馬拼音；聽音選假名
     state.choices.forEach(function(c, i){
       var b = document.createElement("button");
       b.className = "choice" + (romaji ? " romaji" : "") + (!state.revealed && i === kbIdx ? " kb" : ""); b.type = "button";
-      b.textContent = romaji ? c.romaji : disp(c.kana);
+      b.textContent = romaji ? (c.w ? c.w[1] : c.romaji) : disp(c.kana);
       if(state.revealed){
         b.dataset.state = c.kana === state.current.kana ? "right" : (c.kana === state.picked ? "wrong" : "dim");
       }
@@ -1486,6 +1550,7 @@ header{display:flex;flex-direction:column;gap:14px}
     el.sKata.setAttribute("aria-pressed", state.script === "kata" ? "true" : "false");
     el.mCard.setAttribute("aria-pressed", state.mode === "card" ? "true" : "false");
     el.mListen.setAttribute("aria-pressed", state.mode === "listen" ? "true" : "false");
+    el.mWord.setAttribute("aria-pressed", state.mode === "word" ? "true" : "false");
     el.sound.setAttribute("aria-pressed", state.sound ? "true" : "false");
     el.sound.title = "翻牌時發音（點答案可重播）";
     var volPct = Math.round(state.volume * 100);
@@ -1602,11 +1667,11 @@ header{display:flex;flex-direction:column;gap:14px}
     nextCard();
   }
 
-  // 點卡片不會換題（換題用左右的 < >）：聽音＝再聽一次；字卡作答前不動（免得先聽到答案），作答後＝再聽一次
+  // 點卡片不會換題（換題用左右的 < >）：聽音＝再聽一次；字卡、詞卡作答前不動（免得先聽到答案），作答後＝再聽一次
   function tapCard(){
     if(!state.current) return;
-    if(state.mode === "card" && !state.revealed) return;
-    speak(state.current.kana, true);
+    if(state.mode !== "listen" && !state.revealed) return;
+    sayCurrent(true);
   }
   el.card.addEventListener("click", tapCard);
   el.card.addEventListener("keydown", function(e){
@@ -1645,7 +1710,7 @@ header{display:flex;flex-direction:column;gap:14px}
 
   el.cardanswer.addEventListener("click", function(e){
     e.stopPropagation();                       // 點答案只重播，不當成「記得」
-    if(state.current) speak(state.current.kana);
+    sayCurrent();
   });
 
   var litTimer = null;
@@ -1788,7 +1853,7 @@ header{display:flex;flex-direction:column;gap:14px}
     state.sound = !state.sound;
     save(); render();
     // 開啟時立刻唸一次：給回饋，順便在這個點擊手勢裡解鎖 iOS 的音訊
-    if(state.sound && state.revealed && state.current) speak(state.current.kana);
+    if(state.sound && state.revealed) sayCurrent();
   });
 
   // 音量 − / +：每按一次 10%，存起來並唸一個字讓你聽大小（還沒翻牌就不唸這張的答案）
@@ -1811,7 +1876,7 @@ header{display:flex;flex-direction:column;gap:14px}
   el.sHira.addEventListener("click", function(){ setScript("hira"); });
   el.sKata.addEventListener("click", function(){ setScript("kata"); });
 
-  // 字卡／聽音：切換後直接換一題（聽音會馬上唸）
+  // 字卡／聽音／詞卡：切換後直接換一題（聽音會馬上唸）
   function setMode(m){
     if(state.mode === m) return;
     clearHistory();
@@ -1819,6 +1884,7 @@ header{display:flex;flex-direction:column;gap:14px}
   }
   el.mCard.addEventListener("click", function(){ setMode("card"); });
   el.mListen.addEventListener("click", function(){ setMode("listen"); });
+  el.mWord.addEventListener("click", function(){ setMode("word"); });
 
   Array.prototype.forEach.call(document.querySelectorAll(".presets button"), function(b){
     b.addEventListener("click", function(){
