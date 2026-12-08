@@ -856,6 +856,7 @@ header{display:flex;flex-direction:column;gap:14px}
     weak:false,                                  // true＝加強練習：只練不熟過的字，不看選了哪些行
     set:"seion",                                 // 第一排選的組：seion | dakuon | youon | all；第二排只顯示這一組的行
     rows:ROWS.filter(function(r){return r.set==="seion";}).map(function(r){return r.id;}),
+    groupRows:{},                                // 每一組（清音／濁音・半濁音／拗音／全部）上次選了哪些行，換組時換回來
     marks:{},                                    // kana -> {r:n,w:n}
     right:0, wrong:0, streak:0,
     rightBase:0, wrongBase:0,                    // 把「測驗結果」歸零當下的 right／wrong；畫面顯示的是之後多出來的次數
@@ -892,6 +893,12 @@ header{display:flex;flex-direction:column;gap:14px}
           state.set = ks.length === 1 ? ks[0] : (ks.length ? "all" : "seion");
         }
         if(state.set !== "all") state.rows = state.rows.filter(function(id){ return ROW_BY_ID[id].set === state.set; });
+        if(d.groupRows && typeof d.groupRows === "object"){
+          ["seion","dakuon","youon","all"].forEach(function(g){
+            var a = d.groupRows[g];
+            if(Array.isArray(a)) state.groupRows[g] = a.filter(function(id){ return ROW_BY_ID[id] && (g === "all" || ROW_BY_ID[id].set === g); });
+          });
+        }
         if(d.marks && typeof d.marks === "object") state.marks = d.marks;
         if(typeof d.right === "number") state.right = d.right;
         if(typeof d.wrong === "number") state.wrong = d.wrong;
@@ -912,7 +919,7 @@ header{display:flex;flex-direction:column;gap:14px}
     try{
       localStorage.setItem(KEY, JSON.stringify({
         script:state.script, mode:state.mode, sound:state.sound, words:state.words, volume:state.volume, weak:state.weak,
-        set:state.set, rows:state.rows, marks:state.marks,
+        set:state.set, rows:state.rows, groupRows:state.groupRows, marks:state.marks,
         right:state.right, wrong:state.wrong, rightBase:state.rightBase, wrongBase:state.wrongBase, answered:state.answered,
         owner:state.owner, account:state.account, nick:state.nick, statE:state.statE, others:state.others,
         statAdopt:state.statAdopt, rev:state.rev
@@ -1353,6 +1360,7 @@ header{display:flex;flex-direction:column;gap:14px}
         var i = state.rows.indexOf(r.id);
         if(i === -1) state.rows.push(r.id);
         else state.rows.splice(i,1);                  // 可以全部取消；沒選任何行時字卡會提示先選行
+        state.groupRows[state.set] = state.rows.slice();   // 記住這一組選了哪些行，換組再換回來還是一樣
         save(); refill(); nextCard();
       });
       frag.appendChild(b);
@@ -1814,25 +1822,37 @@ header{display:flex;flex-direction:column;gap:14px}
 
   Array.prototype.forEach.call(document.querySelectorAll(".presets button"), function(b){
     b.addEventListener("click", function(){
-      // 換到別組＝第二排只顯示那一組，並全選；這一組已經全選時再點一次＝全部取消，方便重新挑行
-      var p = b.dataset.preset, want = presetRows(p);
-      // 選行那一排收起來時：點目前選的組＝只把它打開（跟 eng-study 點目前的考試一樣），不動選了哪些行
-      if(el.chips.classList.contains("folded") && !state.weak && state.set === p){ el.chips.classList.remove("folded"); return; }
+      // 跟 eng-study 點考試一樣（使用者 2026-12-08 指定）：
+      //   點目前選的組＝第二排展開／收合，不動選了哪些行；
+      //   換到別組＝第二排展開、只顯示那一組，選的行是那一組上次選的（第一次選那一組才全選）
+      var p = b.dataset.preset;
+      if(!state.weak && state.set === p){ el.chips.classList.toggle("folded"); return; }
       el.chips.classList.remove("folded");
-      var allOn = !state.weak && state.set === p && want.every(function(id){ return state.rows.indexOf(id) !== -1; });
       clearHistory();
+      if(!state.weak) state.groupRows[state.set] = state.rows.slice();   // 記住原本那一組選了哪些行
       state.set = p;
       state.weak = false;
-      state.rows = allOn ? [] : want;
+      state.rows = rowsOfGroup(p);
       save(); refill(); nextCard();
     });
   });
 
+  // 這一組上次選的行；第一次選、或上次全取消了，就整組全選
+  function rowsOfGroup(g){
+    var a = state.groupRows[g];
+    return Array.isArray(a) && a.length ? a.slice() : presetRows(g);
+  }
+
   // 加強練習（清單標題列右邊）：只練清單裡的字；再點一次回到選行（沒有選行，點上面的行重新挑）
   el.weakToggle.addEventListener("click", function(){
     clearHistory();
-    state.weak = !state.weak;
-    state.rows = [];
+    if(!state.weak){                                   // 進加強練習：先記住這一組選了哪些行
+      state.groupRows[state.set] = state.rows.slice();
+      state.weak = true; state.rows = [];
+    }else{                                             // 回到選行：換回這一組上次選的行
+      state.weak = false;
+      state.rows = rowsOfGroup(state.set);
+    }
     save(); refill(); nextCard();
   });
 
@@ -1916,7 +1936,7 @@ header{display:flex;flex-direction:column;gap:14px}
     var blob = null;
     try{ blob = JSON.parse(localStorage.getItem(KEY + ":" + (owner || "guest")) || "null"); }catch(e){}
     if(!blob || typeof blob !== "object"){
-      blob = {script:state.script, mode:state.mode, sound:state.sound, words:state.words, volume:state.volume, set:state.set, rows:state.rows};
+      blob = {script:state.script, mode:state.mode, sound:state.sound, words:state.words, volume:state.volume, set:state.set, rows:state.rows, groupRows:state.groupRows};
     }
     blob.owner = owner || null;
     blob.account = user || null;
