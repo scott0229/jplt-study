@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="五十音">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F2F3F0">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#14182A">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
 <style>
 /* Layout: one centered practice card on a quiet ground — row filters above, < > and a heart on the card, swipe to grade, a mastery grid below. */
 :root{
@@ -31,7 +31,8 @@
   --ai-wash:#E4EAF4;
   --matcha-wash:#E6EEE2;
 
-  --f-kana:"Klee One","Hiragino Mincho ProN","Yu Mincho",serif;
+  /* 假名用黑體（使用者 2026-12-08 指定）：原本的手寫字體 Klee One 濁音的兩點（゛）太細，ど 看起來像 と、ぶ 像 ふ */
+  --f-kana:"Zen Kaku Gothic New","Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif;
   --f-ui:"Zen Kaku Gothic New","Hiragino Sans","Noto Sans TC",system-ui,sans-serif;
 }
 @media (prefers-color-scheme: dark){
@@ -394,7 +395,7 @@ header{display:flex;flex-direction:column;gap:14px}
 .glyph{
   position:relative;
   font-family:var(--f-kana);
-  font-weight:400;
+  font-weight:500;                    /* 黑體 500：濁音的 ゛ 清楚，又不會太粗 */
   line-height:1;
   color:var(--ink);
   text-align:center;
