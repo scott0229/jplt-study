@@ -263,6 +263,7 @@ header{display:flex;flex-direction:column;gap:14px}
 .weak-clear:focus-visible{outline:2px solid var(--ai);outline-offset:2px}
 
 .chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips.folded{display:none}   /* 開始用字卡之後收起來（跟 eng-study 一樣）；點第一排目前選的組再打開 */
 .chip{
   appearance:none;
   font-family:var(--f-kana);
@@ -1258,6 +1259,7 @@ header{display:flex;flex-direction:column;gap:14px}
   // 選了一個：對的變綠、錯的變紅，記進熟練度；答對自動下一題，答錯等按卡片右邊的 >
   function pick(c){
     if(!state.current || state.revealed) return;
+    closePrefs();                                  // 用鍵盤作答也收起選行和設定
     var ok = c.kana === state.current.kana;
     state.picked = c.kana;
     state.revealed = true;
@@ -1436,7 +1438,7 @@ header{display:flex;flex-direction:column;gap:14px}
     el.cardwords.hidden = !ws.length || !state.words || asking;
 
     if(state.revealed){
-      el.cardanswer.hidden = state.mode === "card";   // 字卡：正確的羅馬拼音已經在綠色選項上，卡片右上角不再重複
+      el.cardanswer.hidden = true;   // 卡片右上角不顯示羅馬拼音：字卡、聽音都不要（使用者 2026-12-08 指定）
       el.cardanswer.textContent = c.romaji;
 
       var html = "";
@@ -1758,12 +1760,21 @@ header{display:flex;flex-direction:column;gap:14px}
     save(); render();
   });
 
-  // 右上角三個點：展開／收起 顯示單詞、發音、音量
+  // 右上角三個點：展開／收起 登入、顯示單詞
   el.gear.addEventListener("click", function(){
     var open = el.prefs.hidden;
     el.prefs.hidden = !open;
     el.gear.setAttribute("aria-expanded", open ? "true" : "false");
   });
+
+  // 開始用下面的字卡（點卡片、作答、換題、愛心）：跟 eng-study 一樣，選行那一排和 ⋮ 的設定自動收起來。
+  // 選行那一排：點第一排目前選的組再打開（見上面 presets 的 click）；設定：點 ⋮ 再打開
+  function closePrefs(){
+    el.chips.classList.add("folded");
+    if(!el.prefs.hidden){ el.prefs.hidden = true; el.gear.setAttribute("aria-expanded", "false"); }
+  }
+  el.card.addEventListener("click", closePrefs, true);      // capture：卡片裡的按鈕（< > 愛心）會擋掉往上傳的 click，所以在往下傳時就先收
+  el.choices.addEventListener("click", closePrefs, true);
 
   el.sound.addEventListener("click", function(){
     state.sound = !state.sound;
@@ -1805,6 +1816,9 @@ header{display:flex;flex-direction:column;gap:14px}
     b.addEventListener("click", function(){
       // 換到別組＝第二排只顯示那一組，並全選；這一組已經全選時再點一次＝全部取消，方便重新挑行
       var p = b.dataset.preset, want = presetRows(p);
+      // 選行那一排收起來時：點目前選的組＝只把它打開（跟 eng-study 點目前的考試一樣），不動選了哪些行
+      if(el.chips.classList.contains("folded") && !state.weak && state.set === p){ el.chips.classList.remove("folded"); return; }
+      el.chips.classList.remove("folded");
       var allOn = !state.weak && state.set === p && want.every(function(id){ return state.rows.indexOf(id) !== -1; });
       clearHistory();
       state.set = p;
@@ -1829,6 +1843,11 @@ header{display:flex;flex-direction:column;gap:14px}
 
     // 兩種模式：← ＝卡片左邊的 <，空白鍵＝作答前 再聽一次（聽音），作答後 跟 > 一樣
     // ↑↓ 選選項，Enter／→ 作答（沒選選項時＝卡片右邊的 >）
+    // Esc＝點卡片左上角的愛心：加進／移出加強練習（跟 eng-study 一樣）。帳號對話框開著時 Esc 是關對話框，不會傳到這裡
+    if(e.key === "Escape"){
+      if(!state.current) return;
+      e.preventDefault(); el.cardHeart.click(); return;
+    }
     if(e.code === "Space"){ e.preventDefault(); spaceKey(); return; }
     if(e.key === "ArrowLeft"){ e.preventDefault(); goBack(); return; }
     if(e.key === "ArrowUp" || e.key === "ArrowDown"){ if(kbMove(e.key === "ArrowDown" ? 1 : -1)) e.preventDefault(); return; }
