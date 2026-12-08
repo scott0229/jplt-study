@@ -350,7 +350,7 @@ header{display:flex;flex-direction:column;gap:14px}
 /* ---- 聽音：先發音，從四個字選一個 ---- */
 .listen{display:flex;flex-direction:column;align-items:center;color:var(--ai)}
 .listen-btn{width:5.5rem;height:5.5rem;border-radius:999px;background:var(--ai-wash);display:grid;place-items:center}
-.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px 6px;width:100%;max-width:300px;margin-top:10px}   /* 上下兩排間距 10px，左右 6px */
+.choices{display:grid;grid-template-columns:1fr;gap:10px;width:100%;max-width:300px;margin-top:10px}   /* 四個選項一行一個（字卡、聽音都一樣，跟 eng-study 一樣），間距 10px */
 /* 卡片下面的「下一題」：跟卡片右邊的 > 一樣 */
 .controls{display:flex;gap:8px;width:100%;max-width:300px;margin-top:10px}
 .controls:empty{display:none}   /* 沒有按鈕時整排收起來，下面「測驗結果」的間距才一致 */
@@ -390,8 +390,7 @@ header{display:flex;flex-direction:column;gap:14px}
 .choice[data-state="right"]::after{content:"\2713\FE0E"}
 .choice[data-state="wrong"]::after{content:"\2717\FE0E"}
 .choice[data-state]{cursor:default}
-/* 字卡模式的選項是羅馬拼音：一行一個（跟 eng-study 一樣），用介面字體，高度跟假名選項一樣 */
-.choices.rows{grid-template-columns:1fr}
+/* 字卡模式的選項是羅馬拼音：用介面字體，高度跟假名選項一樣 */
 .choice.romaji{font-family:var(--f-ui);font-size:1.15rem;padding:.42em 0;letter-spacing:.02em}
 .choice.kb{border-color:var(--ai);box-shadow:inset 0 0 0 1px var(--ai)}   /* 鍵盤 ↑↓ 選到的選項（跟 eng-study 一樣） */
 
@@ -1340,7 +1339,6 @@ header{display:flex;flex-direction:column;gap:14px}
     el.choices.innerHTML = "";
     if(el.choices.hidden) return;
     var romaji = state.mode === "card";
-    el.choices.classList.toggle("rows", romaji);
     state.choices.forEach(function(c, i){
       var b = document.createElement("button");
       b.className = "choice" + (romaji ? " romaji" : "") + (!state.revealed && i === kbIdx ? " kb" : ""); b.type = "button";
