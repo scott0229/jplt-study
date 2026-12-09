@@ -306,8 +306,8 @@ header{display:flex;flex-direction:column;gap:14px}
 .filters-head{
   display:flex;align-items:center;gap:10px;flex-wrap:wrap;
 }
-.presets{display:flex;gap:6px;flex-wrap:wrap}
-.presets button{
+.presets,.lvrow{display:flex;gap:6px;flex-wrap:wrap}
+.presets button,.lvrow button{
   appearance:none;
   border:1px solid var(--rule-strong);
   background:var(--card);
@@ -316,10 +316,11 @@ header{display:flex;flex-direction:column;gap:14px}
   padding:.3em .7em;border-radius:4px;cursor:pointer;
   transition:border-color .12s,color .12s,background .12s;
 }
-@media (hover:hover){.presets button:hover{border-color:var(--ink-faint);color:var(--ink)}}
-.presets button[aria-pressed="true"]{font-weight:700}
+@media (hover:hover){.presets button:hover,.lvrow button:not(:disabled):hover{border-color:var(--ink-faint);color:var(--ink)}}
+.presets button[aria-pressed="true"],.lvrow button[aria-pressed="true"]{font-weight:700}
 /* 選到的組一律藍色（使用者 2026-12-08 指定：濁音、拗音、全部不用別的顏色，跟清音一樣） */
-.presets button[aria-pressed="true"]{border-color:var(--ai);background:var(--ai-wash);color:var(--ai)}
+.presets button[aria-pressed="true"],.lvrow button[aria-pressed="true"]{border-color:var(--ai);background:var(--ai-wash);color:var(--ai)}
+.lvrow button:disabled{opacity:.4;cursor:default}
 /* 加強練習：在下面清單的標題列最右邊（「刪除」右邊），只練清單裡的字，再點一次回到選行。
    樣式跟 eng-study 的「加強複習」一樣：沒有外框、淡色字，開著時朱紅底 */
 .weakchip{
@@ -586,7 +587,7 @@ header{display:flex;flex-direction:column;gap:14px}
 /* 手機（觸控螢幕）：同樣 12.8px 在手機上實際尺寸比電腦螢幕小很多，iPhone 畫字又比 Windows 細，
    所以這幾種小按鈕在手機上放大、加粗。電腦不變。放在最後，才蓋得過上面各自的設定。 */
 @media (hover:none) and (pointer:coarse){
-  .seg button,.soundbtn,.volume,.presets button{font-size:.85rem;font-weight:500}
+  .seg button,.soundbtn,.volume,.presets button,.lvrow button{font-size:.85rem;font-weight:500}
   #reset-count{font-size:calc(.82rem + 1px)}   /* 測驗結果在手機上跟 eng-study 一樣大（上面那行會把它蓋成 .85rem） */
 }
 
@@ -630,6 +631,16 @@ header{display:flex;flex-direction:column;gap:14px}
         <button id="mode-zh" aria-pressed="false" title="看中文意思，從四個日文單詞選一個">中→日</button>
         <button id="mode-mix" aria-pressed="false" title="字卡、聽音、日→中、中→日混著出題，每一題隨機一種（長按或按右鍵可以挑選類型）">混合</button>
       </div>
+    </div>
+    <!-- 日→中、中→日的單詞範圍（使用者 2026-12-09 指定）：例詞＝原本每個音配的例詞，跟著上面選的行；N5…N1＝JLPT 那一級的單詞（public/vocab.js）。
+         只在日→中、中→日顯示；還沒有單詞的等級是灰的 -->
+    <div class="lvrow" id="lvrow" role="group" aria-label="單詞範圍" hidden>
+      <button type="button" data-level="" title="每個音配的例詞，跟著上面選的行">例詞</button>
+      <button type="button" data-level="n5">N5</button>
+      <button type="button" data-level="n4">N4</button>
+      <button type="button" data-level="n3">N3</button>
+      <button type="button" data-level="n2">N2</button>
+      <button type="button" data-level="n1">N1</button>
     </div>
   </header>
 
@@ -838,6 +849,7 @@ header{display:flex;flex-direction:column;gap:14px}
 
 </div>
 
+<script src="/vocab.js"></script>
 <script>
 (function(){
   "use strict";
@@ -1049,6 +1061,8 @@ header{display:flex;flex-direction:column;gap:14px}
     fxEvery:5,                                   // 連對特效：連續答對幾題放一次（0＝關）
     again:10, retention:0.9,                     // 複習頻率：剛答錯的字隔幾題再出、FSRS 目標記憶保留率
     prefsT:0,                                    // 上面三個設定最後一次改的時間（毫秒）：跟著帳號同步，後改的贏
+    level:"",                                    // 日→中、中→日的單詞範圍：""＝例詞（跟著選的行），n5…n1＝JLPT 那一級的單詞
+    vfsrs:{},                                    // JLPT 單詞的 FSRS：「寫法|讀音」-> 跟 fsrs 一樣的格式；登入後跟著帳號同步
     fsrs:{},                                     // FSRS：假名 -> [S, D, 上次作答時間（秒）]（起始狀態多一格到期日），見 seedFsrs
     rightBase:0, wrongBase:0,                    // 把「測驗結果」歸零當下的 right／wrong；畫面顯示的是之後多出來的次數
     answered:{},                                 // 歸零之後答過的字（不重複），「字數」顯示它的數量
@@ -1114,6 +1128,8 @@ header{display:flex;flex-direction:column;gap:14px}
         if(RETENTIONS.indexOf(d.retention) !== -1) state.retention = d.retention;
         if(typeof d.prefsT === "number") state.prefsT = d.prefsT;
         if(d.fsrs && typeof d.fsrs === "object") state.fsrs = d.fsrs;
+        if(d.vfsrs && typeof d.vfsrs === "object") state.vfsrs = d.vfsrs;
+        if(typeof d.level === "string" && /^(n[1-5])?$/.test(d.level)) state.level = d.level;
       }
     }catch(e){ /* 無痕視窗或封鎖 storage：照常運作 */ }
   }
@@ -1125,7 +1141,8 @@ header{display:flex;flex-direction:column;gap:14px}
         right:state.right, wrong:state.wrong, rightBase:state.rightBase, wrongBase:state.wrongBase, answered:state.answered,
         owner:state.owner, account:state.account, nick:state.nick, statE:state.statE, others:state.others,
         statAdopt:state.statAdopt, rev:state.rev,
-        streak:state.streak, fxEvery:state.fxEvery, again:state.again, retention:state.retention, prefsT:state.prefsT, fsrs:state.fsrs
+        streak:state.streak, fxEvery:state.fxEvery, again:state.again, retention:state.retention, prefsT:state.prefsT, fsrs:state.fsrs,
+        vfsrs:state.vfsrs, level:state.level
       }));
     }catch(e){}
   }
@@ -1372,11 +1389,12 @@ header{display:flex;flex-direction:column;gap:14px}
   // 這個字哪一天到期：上次作答那天＋照目標記憶保留率算出來的間隔；起始狀態直接用第四格記的那一天
   function fsrsDueDay(st){ return st.length > 3 ? st[3] : dayIndex(st[2] * 1000) + fsrsInterval(st[0], state.retention); }
   // 作答之後更新這個字的 FSRS 狀態（record 呼叫）
-  function fsrsAnswer(w, ok){
-    var now = Date.now(), st = state.fsrs[w];
+  function fsrsAnswer(w, ok, map){       // map：哪一份（不給＝假名的 state.fsrs；JLPT 單詞是 state.vfsrs）
+    map = map || state.fsrs;
+    var now = Date.now(), st = map[w];
     var t = st ? Math.max(0, dayIndex(now) - dayIndex(st[2] * 1000)) : 0;
     var n = fsrsNext(st, t, ok ? 3 : 1);
-    state.fsrs[w] = [Math.round(n[0] * 10000) / 10000, Math.round(n[1] * 1000) / 1000, Math.round(now / 1000)];
+    map[w] = [Math.round(n[0] * 10000) / 10000, Math.round(n[1] * 1000) / 1000, Math.round(now / 1000)];
   }
   /* 起始狀態：還沒有 FSRS 以前答過的字、在別台裝置答對後同步過來的字，沒有作答時間可以算，先給一個起點：
      答對比答錯多的（以前算「已熟」）：當成「現在」答對過一次，到期日分散在明天起的 60 天，陸續回來複習一次，不會同一天全部湧進來；
@@ -1459,6 +1477,72 @@ header{display:flex;flex-direction:column;gap:14px}
     }
   }
 
+  /* ---------- JLPT 單詞（日→中、中→日選了 N 幾） ----------
+     單詞在 public/vocab.js（VOCAB.n5 = [[寫法, 讀音, 中文], …]）。跟假名一樣照 FSRS 排：
+     到期的先出（最不記得的在前），再來是沒練過的新字，都沒有就提前複習；剛答錯的隔 N 題再出。
+     記錄在 state.vfsrs（鍵＝「寫法|讀音」），跟假名的熟練度、加強練習分開。
+     一題是 {v:1, vi:[等級, 第幾個], w:[寫法, 讀音, 中文]}，跟原本的例詞題（c.w）長得一樣，畫面沿用日→中／中→日 */
+  var vqueue = [], vqueueDay = null, vqueueLv = null, vrelearn = {};
+  function vList(lv){ return (window.VOCAB && lv && VOCAB[lv]) || []; }
+  function vkey(w){ return w[0] + "|" + w[1]; }
+  function vcard(vi){
+    var w = vi && vList(vi[0])[vi[1]];
+    return w ? {v:1, vi:[vi[0], vi[1]], kana:null, romaji:"", note:"", w:w} : null;
+  }
+  function vocabOn(){ return (state.mode === "word" || state.mode === "zh") && !state.weak && vList(state.level).length > 0; }
+  function vRefill(){
+    var lv = state.level, list = vList(lv), today = dayIndex(Date.now()), due = [], fresh = [], later = [];
+    list.forEach(function(w, i){
+      var st = state.vfsrs[vkey(w)], c = vcard([lv, i]);
+      if(!st) fresh.push(c);
+      else (fsrsDueDay(st) <= today ? due : later).push(c);
+    });
+    var byRecall = function(l){
+      return shuffle(l).map(function(c){
+        var st = state.vfsrs[vkey(c.w)];
+        return {c:c, r:fsrsR(Math.max(0, today - dayIndex(st[2] * 1000)), st[0])};
+      }).sort(function(a, b){ return a.r - b.r; }).map(function(x){ return x.c; });
+    };
+    vqueue = due.length || fresh.length ? byRecall(due).concat(shuffle(fresh)) : byRecall(later);
+    vqueueDay = today; vqueueLv = lv;
+  }
+  function vNext(){
+    if(!vqueue.length || vqueueLv !== state.level || vqueueDay !== dayIndex(Date.now())) vRefill();
+    var prev = state.current;
+    if(prev && prev.v && vqueue.length > 1 && vkey(vqueue[0].w) === vkey(prev.w)) vqueue.push(vqueue.shift());   // 不要連續出同一個
+    state.current = vqueue.shift() || null;
+  }
+  // 剛答錯的單詞隔 N 題再出（跟假名的 requeue 一樣）
+  function vRequeue(c, ok){
+    var k = vkey(c.w), n = state.again;
+    if(!ok) vrelearn[k] = 1;
+    else if(vrelearn[k] === 1){ vrelearn[k] = 2; n = n * 2; }
+    else{ delete vrelearn[k]; return; }
+    var q = vqueue.filter(function(x){ return vkey(x.w) !== k; });
+    if(q.length < n){
+      var have = {};
+      q.forEach(function(x){ have[vkey(x.w)] = true; });
+      vRefill();
+      q = q.concat(vqueue.filter(function(x){ return vkey(x.w) !== k && !have[vkey(x.w)]; }));
+    }
+    q.splice(Math.min(n, q.length), 0, vcard(c.vi));
+    vqueue = q;
+  }
+  // 選項：同一級裡隨機挑三個寫法、讀音、中文都不一樣的
+  function vChoices(c){
+    var out = [c], used = {};
+    used[c.w[0]] = used["r" + c.w[1]] = used["z" + c.w[2]] = true;
+    var list = vList(c.vi[0]);
+    shuffle(list.map(function(w, i){ return i; })).some(function(i){
+      var w = list[i];
+      if(used[w[0]] || used["r" + w[1]] || used["z" + w[2]]) return false;
+      used[w[0]] = used["r" + w[1]] = used["z" + w[2]] = true;
+      out.push(vcard([c.vi[0], i]));
+      return out.length >= 4;
+    });
+    return shuffle(out);
+  }
+
   /* 剛答錯的字隔 N 題（複習頻率的對話框選 5／10／20／30）再出一次；那次答對，再隔 2N 題出一次；再答對就交給 FSRS 照天數排。
      中間任何一次答錯，都從「隔 N 題」重來。只記在這次練習裡，重新整理就重來（那個字隔天還是會到期）。
      後面又有別的字答錯排進來時，會被往後擠一兩題，所以「隔 2N 題」是大約。跟 eng-study 一樣 */
@@ -1491,12 +1575,17 @@ header{display:flex;flex-direction:column;gap:14px}
     var shatterRun = null;
     if(fxShatterKind){ var shKind = fxShatterKind; fxShatterKind = null; if(state.current) shatterRun = fxShatterStart(shKind); }
     fxCardSeq++;
-    if(!state.queue.length) refill();
-    else if(!state.weak && queueDay !== dayIndex(Date.now())) rebuildQueue();   // 過了換日時間（網頁開著過夜）：重新看哪些字到期
-    avoidRepeat();
-    state.current = state.queue.shift() || null;
-    state.qm = state.mode === "mix" && state.current ? drawMix() : null;   // 混合：這一題用哪一種
-    if(state.current && isWordQ()) state.current = wordOf(state.current);   // 詞卡：從這個音的例詞挑一個出題
+    if(vocabOn()){                       // 日→中、中→日選了 N 幾：從那一級的單詞出題（vqueue）
+      vNext();
+      state.qm = null;
+    }else{
+      if(!state.queue.length) refill();
+      else if(!state.weak && queueDay !== dayIndex(Date.now())) rebuildQueue();   // 過了換日時間（網頁開著過夜）：重新看哪些字到期
+      avoidRepeat();
+      state.current = state.queue.shift() || null;
+      state.qm = state.mode === "mix" && state.current ? drawMix() : null;   // 混合：這一題用哪一種
+      if(state.current && isWordQ()) state.current = wordOf(state.current);   // 詞卡：從這個音的例詞挑一個出題
+    }
     state.revealed = false;
     state.picked = null;
     kbIdx = -1;
@@ -1505,7 +1594,7 @@ header{display:flex;flex-direction:column;gap:14px}
     render();
     if(shatterRun) shatterRun();
     // 聽音：新題目自動唸一次。還沒點過畫面時瀏覽器不准出聲，等點喇叭再唸
-    if(state.current && qMode() === "listen" && touched) speak(state.current.kana, true);
+    if(state.current && !state.current.v && qMode() === "listen" && touched) speak(state.current.kana, true);
   }
 
   /* 混合（跟 eng-study 一樣）：字卡、聽音、日→中、中→日混著出，每一題隨機一種。
@@ -1547,6 +1636,7 @@ header{display:flex;flex-direction:column;gap:14px}
   function saveHist(){
     try{
       sessionStorage.setItem(HKEY, JSON.stringify({mode:state.mode, items:past.map(function(sn){
+        if(sn.current.v) return {v:sn.current.vi, chv:sn.choices.map(function(x){ return x.vi; }), p:sn.picked};   // JLPT 單詞：[等級, 第幾個]
         var it = {c:sn.current.kana, ch:sn.choices.map(function(x){ return x.kana; }), p:sn.picked};
         if(sn.qm) it.q = sn.qm;                    // 混合：那一題是哪一種
         if(sn.current.w){ it.wi = sn.current.wi; it.chw = sn.choices.map(function(x){ return x.wi; }); }   // 詞卡：出的是哪個例詞
@@ -1559,6 +1649,11 @@ header{display:flex;flex-direction:column;gap:14px}
       var d = JSON.parse(sessionStorage.getItem(HKEY) || "null");
       if(!d || d.mode !== state.mode || !Array.isArray(d.items)) return;   // 別的模式的紀錄不要
       past = d.items.map(function(it){
+        if(it.v){                                  // JLPT 單詞
+          var vc = vcard(it.v), vch = (it.chv || []).map(vcard);
+          if(!vc || vch.some(function(x){ return !x; })) return null;
+          return {current:vc, choices:vch, picked:it.p || null, revealed:true, qm:null};
+        }
         var cur = CARD_BY_KANA[it.c];
         var ch = (it.ch || []).map(function(k){ return CARD_BY_KANA[k]; });   // 字卡沒有選項＝空的
         var qm = state.mode === "mix" ? (MIX_MODES.indexOf(it.q) !== -1 ? it.q : "card") : null;
@@ -1627,6 +1722,7 @@ header{display:flex;flex-direction:column;gap:14px}
 
   // 答案＋三個發音不同的字：先從正在練的字裡挑，不夠再從同一組（清音／濁音／拗音），最後從全部補
   function makeChoices(c){
+    if(c.v) return vChoices(c);          // JLPT 單詞
     var out = [c], used = {};
     used[soundKey(c)] = true;
     function take(pool){
@@ -1697,10 +1793,10 @@ header{display:flex;flex-direction:column;gap:14px}
     return shuffle(out);
   }
   // 選項是不是同一個：單詞題看單詞（同一個音可能有兩個例詞都在選項裡），其他看假名
-  function choiceKey(x){ return x.w ? x.w[0] : x.kana; }
+  function choiceKey(x){ return x.v ? vkey(x.w) : x.w ? x.w[0] : x.kana; }   // JLPT 單詞看「寫法|讀音」（同一個寫法可能有兩種讀音）
   function sayCurrent(force){              // 唸目前這題：詞卡唸整個詞，其他唸這個音
     var c = state.current;
-    if(c) speak(c.w ? c.w[0] : c.kana, force);
+    if(c) speak(c.v ? c.w[1] : c.w ? c.w[0] : c.kana, force);   // JLPT 單詞唸讀音（音檔照讀音命名）
   }
 
   // 選了一個：對的變綠、錯的變紅，記進熟練度；答對自動下一題，答錯等按卡片右邊的 >
@@ -1711,7 +1807,8 @@ header{display:flex;flex-direction:column;gap:14px}
     state.picked = choiceKey(c);
     state.revealed = true;
     record(ok);
-    requeue(CARD_BY_KANA[state.current.kana], ok);   // 剛答錯的字隔幾題再出（複習頻率）
+    if(state.current.v) vRequeue(state.current, ok);   // 剛答錯的字隔幾題再出（複習頻率）
+    else requeue(CARD_BY_KANA[state.current.kana], ok);
     render();
     if(qMode() !== "listen") sayCurrent();        // 字卡、詞卡：選完唸出正確的音／整個詞
     else if(!ok) speak(state.current.kana, true);         // 聽音答錯：再唸一次正確的音
@@ -1721,6 +1818,13 @@ header{display:flex;flex-direction:column;gap:14px}
 
   /* ---------- 計分 ---------- */
   function record(ok){
+    if(state.current.v){                 // JLPT 單詞：記在 vfsrs（不進加強練習、不算「字數」）
+      if(ok){ state.right++; state.streak++; } else { state.wrong++; state.streak = 0; }
+      fsrsAnswer(vkey(state.current.w), ok, state.vfsrs);
+      if(ok && state.fxEvery && state.streak % state.fxEvery === 0) fxPlay(state.streak);
+      save(); scheduleSync();
+      return;
+    }
     var k = cardKey(state.current);
     var m = state.marks[k] || {r:0,w:0};
     if(ok){ m.r++; state.right++; state.streak++; }
@@ -2975,7 +3079,8 @@ header{display:flex;flex-direction:column;gap:14px}
     rfAgain:document.getElementById("rf-again"),
     rfAgainDesc:document.getElementById("rf-again-desc"),
     rfRet:document.getElementById("rf-ret"),
-    rfTbody:document.getElementById("rf-tbody")
+    rfTbody:document.getElementById("rf-tbody"),
+    lvRow:document.getElementById("lvrow")
   };
 
   function buildChips(){
@@ -3030,11 +3135,12 @@ header{display:flex;flex-direction:column;gap:14px}
     var zh = word && qMode() === "zh";                         // 中→日：卡片上是中文意思，選日文單詞
     el.card.setAttribute("aria-label", qMode() === "listen" || state.revealed ? "按一下再聽一次"
       : zh ? "中→日，從下面四個日文單詞選一個" : word ? "日→中，從下面四個中文意思選一個" : "字卡，從下面四個讀音選一個");
-    el.cardmean.hidden = !(word && state.revealed);           // 作答後，卡片下面出現羅馬拼音
+    el.cardmean.hidden = !(word && state.revealed) || !!(c.v && c.w[1] === c.w[0]);   // 作答後，卡片下面出現羅馬拼音（JLPT 單詞是讀音，全是假名的不用）
     if(word) el.cardmean.textContent = c.w[1];
     el.cardNext.hidden = el.cardPrev.hidden = el.cardHeart.hidden = !c;
+    if(c && c.v) el.cardHeart.hidden = true;                  // JLPT 單詞沒有加強練習（愛心）
     el.cardPrev.disabled = !past.length || histPos === 0;
-    if(c){
+    if(c && !c.v){
       var hearted = inList(state.marks[cardKey(c)]);
       el.cardHeart.setAttribute("aria-pressed", hearted ? "true" : "false");
       el.cardHeart.title = hearted ? "已在加強練習，點一下移除" : "加入加強練習";
@@ -3054,7 +3160,7 @@ header{display:flex;flex-direction:column;gap:14px}
       return;
     }
     if(word){
-      var wt = zh ? c.w[2] : disp(c.w[0]);
+      var wt = zh ? c.w[2] : c.v ? c.w[0] : disp(c.w[0]);
       el.glyph.textContent = wt;
       el.glyph.className = zh ? "glyph mean" : "glyph kana word";
       el.glyph.style.setProperty("--n", Array.from(wt).length);
@@ -3114,7 +3220,7 @@ header{display:flex;flex-direction:column;gap:14px}
       var b = document.createElement("button");
       b.className = "choice" + cls + (!state.revealed && i === kbIdx ? " kb" : ""); b.type = "button";
       b.textContent = !c.w ? (qm === "listen" ? disp(c.kana) : c.romaji)
-        : qm === "zh" ? disp(c.w[0]) : c.w[2];
+        : qm === "zh" ? (c.v ? c.w[0] : disp(c.w[0])) : c.w[2];
       if(state.revealed){
         b.dataset.state = choiceKey(c) === choiceKey(state.current) ? "right" : (choiceKey(c) === state.picked ? "wrong" : "dim");
       }
@@ -3135,6 +3241,7 @@ header{display:flex;flex-direction:column;gap:14px}
     el.scriptToggle.setAttribute("aria-label", "目前練" + sName + "，點一下換成" + (state.script === "kata" ? "平假名" : "片假名"));
     el.scriptVal.textContent = sName;                   // 帳號對話框裡的「假名種類」
     renderSettings();
+    renderLevels();
     el.mCard.setAttribute("aria-pressed", state.mode === "card" ? "true" : "false");
     el.mListen.setAttribute("aria-pressed", state.mode === "listen" ? "true" : "false");
     el.mWord.setAttribute("aria-pressed", state.mode === "word" ? "true" : "false");
@@ -3292,7 +3399,7 @@ header{display:flex;flex-direction:column;gap:14px}
   el.cardHeart.addEventListener("click", function(e){
     e.stopPropagation();
     var c = state.current;
-    if(!c) return;
+    if(!c || c.v) return;
     var k = cardKey(c);
     if(inList(state.marks[k])){
       unlist(k);
@@ -3476,6 +3583,23 @@ header{display:flex;flex-direction:column;gap:14px}
     clearHistory();
     state.mode = m; save(); nextCard();
   }
+  // 日→中、中→日的單詞範圍：只在這兩個模式、不是加強練習時顯示
+  function renderLevels(){
+    el.lvRow.hidden = !(state.mode === "word" || state.mode === "zh") || state.weak;
+    Array.prototype.forEach.call(el.lvRow.children, function(b){
+      var lv = b.dataset.level, n = lv ? vList(lv).length : 0;
+      b.disabled = !!lv && !n;
+      b.title = !lv ? "每個音配的例詞，跟著上面選的行" : n ? "JLPT " + lv.toUpperCase() + " 的單詞，共 " + n + " 個" : "準備中";
+      b.setAttribute("aria-pressed", lv === (vList(state.level).length ? state.level : "") ? "true" : "false");
+    });
+  }
+  el.lvRow.addEventListener("click", function(e){
+    var b = e.target.closest && e.target.closest("button");
+    if(!b || b.disabled || b.dataset.level === state.level) return;
+    clearHistory();
+    state.level = b.dataset.level; vqueue = [];
+    save(); nextCard();
+  });
   el.mCard.addEventListener("click", function(){ setMode("card"); });
   el.mListen.addEventListener("click", function(){ setMode("listen"); });
   el.mWord.addEventListener("click", function(){ setMode("word"); });
@@ -3850,6 +3974,7 @@ header{display:flex;flex-direction:column;gap:14px}
     state.retention = v;
     prefsChanged(); save();
     rebuildQueue();                                       // 到期的字變了：後面的牌重新排（畫面上這一題不動）
+    vqueue = [];                                          // JLPT 單詞：下一題重排
     renderFreq();
   });
 
@@ -3934,6 +4059,7 @@ header{display:flex;flex-direction:column;gap:14px}
     };
     if(state.nick.t) body.nick = state.nick;               // 改過名字才送（帳號那邊比較時間，晚改的贏）
     body.fsrs = state.fsrs;                                // 最多兩百多個字，整份送（帳號那邊照 pickFsrs 合併）
+    body.vfsrs = state.vfsrs;                              // JLPT 單詞：答過的才有，整份送
     if(state.prefsT) body.prefs = {again:state.again, retention:state.retention, fx:state.fxEvery, t:state.prefsT};   // 改過設定才送
     return body;
   }
@@ -4007,7 +4133,16 @@ header{display:flex;flex-direction:column;gap:14px}
       if(pickFsrs(a, b) === b && !sameFsrs(a, b)){ state.fsrs[k] = b; fsrsChanged = true; }
     });
     Object.keys(state.fsrs).forEach(function(k){ if(!sameFsrs(state.fsrs[k], rf[k])) again = true; });   // 這台比較新的：再送上去
-    if(seedFsrs()){ fsrsChanged = true; again = true; }     // 帳號裡同步進來、還沒有 FSRS 狀態的字：給起始狀態
+    if(seedFsrs()){ fsrsChanged = true; again = true; }
+    var rv = d.vfsrs && typeof d.vfsrs === "object" ? d.vfsrs : {}, vChanged = false;   // JLPT 單詞：同樣的規則
+    Object.keys(rv).forEach(function(k){
+      var b = rv[k];
+      if(!validFsrs(b)) return;
+      var a = state.vfsrs[k];
+      if(pickFsrs(a, b) === b && !sameFsrs(a, b)){ state.vfsrs[k] = b; vChanged = true; }
+    });
+    Object.keys(state.vfsrs).forEach(function(k){ if(!sameFsrs(state.vfsrs[k], rv[k])) again = true; });
+    if(vChanged && vocabOn()) vqueue = [];                // 下一題照新的紀錄重排     // 帳號裡同步進來、還沒有 FSRS 狀態的字：給起始狀態
     var rp = d.prefs, rt = rp && typeof rp === "object" ? num(rp.t) : 0;
     if(rt > state.prefsT && AGAINS.indexOf(rp.again) !== -1 && RETENTIONS.indexOf(rp.retention) !== -1){
       if(rp.retention !== state.retention) fsrsChanged = true;

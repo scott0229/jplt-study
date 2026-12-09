@@ -1,7 +1,8 @@
 """Generate pronunciation MP3s for every kana and example word with Google Cloud Text-to-Speech.
 
 Reads the kana (ROWS) and example words (WORDS, WORDS2) straight out of public/index.html,
-so adding a word to the page and re-running this script is all it takes.
+plus the readings of the JLPT words in public/vocab.js, so adding a word and re-running
+this script is all it takes.
 
     py scripts/make_audio.py                 # only clips that don't exist yet
     py scripts/make_audio.py --force         # regenerate everything
@@ -49,8 +50,11 @@ def texts_from_page():
     kana = re.findall(r'\["([ぁ-ゖ]+)","', rows)
     words_block = src[src.index("var WORDS = {"): src.index("function wordsFor(")]
     words = re.findall(r'"[^"]+":\["([^"]+)"', words_block)
+    # JLPT 單詞（public/vocab.js）：照讀音產生（網頁也是唸讀音）
+    vocab = ROOT / "public" / "vocab.js"
+    readings = re.findall(r'^\s*\["[^"]+","([^"]+)","', vocab.read_text(encoding="utf-8"), re.M) if vocab.exists() else []
     seen, out = set(), []
-    for t in kana + words:
+    for t in kana + words + readings:
         if t not in seen:
             seen.add(t)
             out.append(t)
