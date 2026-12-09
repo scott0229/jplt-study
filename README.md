@@ -9,7 +9,7 @@
 ## 架構
 
 - `public/index.html`：整個字卡網頁（單一檔案）。由 Cloudflare Workers Assets 直接提供。
-- `public/vocab.js`：JLPT 單詞（目前 N5、N4），日→中、中→日選了 N 幾時從這裡出題。單詞和分級來自 tanos.co.uk 的 JLPT 單詞表（CC BY），
+- `public/vocab.js`：JLPT 單詞（N5～N1，共約 7,700 個），日→中、中→日選了 N 幾時從這裡出題。單詞和分級來自 tanos.co.uk 的 JLPT 單詞表（CC BY），
   經 [open-anki-jlpt-decks](https://github.com/jamsinclair/open-anki-jlpt-decks)（MIT）整理；中文意思是另外翻的。
 - `public/audio/`：每個假名和例詞的發音 MP3（檔名是 Unicode 碼位，例如 ほし → `307b-3057.mp3`）。
 - `scripts/make_audio.py`：用 Google Cloud Text-to-Speech（`ja-JP-Neural2-B`）產生上面的音檔。
