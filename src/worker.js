@@ -5,7 +5,7 @@
 // GET  /api/auth/start     → 轉到 Google 的登入畫面
 // POST /api/auth/callback  → Google 登入完把 id_token 送回這裡（form_post），建立登入狀態後轉回首頁
 // POST /api/auth/logout    → 登出這台裝置
-// POST /api/progress       → 要先登入。body {"marks":{…}, "stats":{e,r,w,ws}, "dev":"…", "nick":{v,t}, "pull":true, "since":rev}
+// POST /api/progress       → 要先登入。body {"marks":{…}, "fsrs":{…}, "prefs":{…}, "stats":{e,r,w,ws}, "dev":"…", "nick":{v,t}, "pull":true, "since":rev}
 //                            跟這個帳號在 D1 裡的紀錄合併；pull 是 true 就回傳合併後的整份紀錄（加上版本 rev），不然只回 {"ok":true,"rev","prev"}。
 //                            pull 時帶 since＝網頁手上的版本：別的裝置沒改過就只回 {"ok":true,"same":true,"rev"}，所以網頁可以每分鐘問一次。
 //
@@ -30,10 +30,14 @@
 //   stats：測驗結果（選項下面的 ✗／✓／字數）。{e: 上次歸零的時間, d: {裝置代號: {r, w}}, ws: [答過的假名]}
 //          每台裝置只管自己答的次數，網頁顯示的是所有裝置加起來。ws 是所有裝置合起來答過哪些（不重複），就是「字數」。
 //   nick ：自己設定的名字 {v: 名字（最多 20 字，空字串＝用 Google 的名字）, t: 改的時間（毫秒）}
+//   fsrs ：假名 -> [S, D, 上次作答時間（秒）]，起始狀態多一格到期日（見 public/index.html 的 seedFsrs）。跟 eng-study 一樣（2026-12-09）
+//   prefs：{again: 剛答錯的字隔幾題, retention: 目標記憶保留率, fx: 連對幾題放特效（0＝關）, t: 改的時間（毫秒）}
 // 合併規則（送舊資料上來不會讓紀錄倒退，兩台裝置各自練習後也能合在一起）：
 //   marks：r、w、c 各取較大值（c 不超過 w）；f 看 ft，比較晚改的贏。
 //   stats：e 比較新的整個取代（歸零過了，舊的不算）；e 一樣就各裝置各自取較大值，ws 取聯集；e 比較舊的不理。
 //   nick ：比較晚改的贏。
+//   fsrs ：真的答過的贏過起始狀態；兩邊都答過，上次作答時間比較晚的贏；兩邊都是起始狀態，留 D1 原本的。
+//   prefs：改的時間比較晚的贏。
 
 const USER = "u:", SESSION = "s:";
 const KANA_KEY = /^[ぁ-ゖァ-ヶ]{1,3}$/;                  // 一個假名或拗音（平/片假名）
@@ -42,6 +46,8 @@ const MAX_KEYS = 400;                                 // 平假名＋片假名�
 const MAX_COUNT = 1_000_000;
 const DEV_ID = /^[a-z0-9]{8,32}$/;                     // 裝置代號：網頁自己產生的亂數
 const MAX_DEVICES = 64;
+const AGAINS = [5, 10, 20, 30], RETENTIONS = [0.85, 0.9, 0.95], FX_OPTS = [0, 3, 5, 10, 20];
+const S_MIN = 0.001, S_MAX = 36500;                   // FSRS 穩定度的範圍（跟網頁一樣）
 
 const GOOGLE_AUTH = "https://accounts.google.com/o/oauth2/v2/auth";
 const GOOGLE_JWKS = "https://www.googleapis.com/oauth2/v3/certs";
@@ -212,7 +218,7 @@ async function progress(request, env, url) {
   const key = USER + s.sub;
 
   // 開著的網頁每分鐘問一次「別台裝置有沒有改過」：只讀版本號，沒變就回一句話
-  const hasData = ["marks", "stats", "nick"].some((k) => body[k] && typeof body[k] === "object" && Object.keys(body[k]).length);
+  const hasData = ["marks", "fsrs", "prefs", "stats", "nick"].some((k) => body[k] && typeof body[k] === "object" && Object.keys(body[k]).length);
   if (body.pull && !hasData && Number(body.since) > 0) {
     const v = await env.DB.prepare("SELECT updated_at FROM progress WHERE id = ?1").bind(key).first();
     if (v && Number(v.updated_at) === Number(body.since)) return json({ ok: true, same: true, rev: Number(v.updated_at) });
@@ -262,11 +268,13 @@ function storedUser(row) {
   if (obj(row.marks)) out.marks = row.marks;
   if (obj(row.stats) && obj(row.stats.d)) out.stats = { e: resetTime(row.stats.e), d: row.stats.d, ws: Array.isArray(row.stats.ws) ? row.stats.ws : [] };
   if (obj(row.nick)) out.nick = row.nick;
+  if (obj(row.fsrs)) out.fsrs = row.fsrs;
+  if (obj(row.prefs)) out.prefs = row.prefs;
   return out;
 }
 
 function emptyUser() {
-  return { marks: {}, stats: null, nick: null };
+  return { marks: {}, fsrs: {}, prefs: null, stats: null, nick: null };
 }
 
 // 時間（毫秒）：不是正整數就當 0，也不收離現在太遠的未來
@@ -287,6 +295,26 @@ function count(x) {
   return Number.isFinite(n) && n > 0 ? Math.min(n, MAX_COUNT) : 0;
 }
 
+// FSRS 的一格：[S, D, 上次作答時間（秒）] 或多一格到期日（起始狀態）。格式或範圍不對就回 null
+function cleanFsrs(x) {
+  if (!Array.isArray(x) || (x.length !== 3 && x.length !== 4)) return null;
+  if (!x.every((v) => typeof v === "number" && Number.isFinite(v))) return null;
+  const [s, d, t, due] = x;
+  if (!(s >= S_MIN && s <= S_MAX) || !(d >= 1 && d <= 10)) return null;
+  if (!Number.isInteger(t) || t < 0 || t > nowSec() + 2 * DAY) return null;
+  if (x.length === 4 && (!Number.isInteger(due) || due < 0 || due > 1_000_000)) return null;
+  return x.length === 4 ? [s, d, t, due] : [s, d, t];
+}
+
+// a 是 D1 裡的、b 是送上來的：回傳要留哪一個（規則見最上面）
+function pickFsrs(a, b) {
+  if (!a) return b;
+  const aSeed = a.length > 3, bSeed = b.length > 3;
+  if (aSeed !== bSeed) return aSeed ? b : a;
+  if (aSeed) return a;
+  return b[2] > a[2] ? b : a;
+}
+
 // 只留下格式正確的欄位，其他一律丟掉
 function cleanUser(body) {
   const out = emptyUser();
@@ -297,6 +325,17 @@ function cleanUser(body) {
     if (!KANA_KEY.test(k) || !m || typeof m !== "object") continue;
     const r = count(m.r), w = count(m.w), c = Math.min(count(m.c), w), f = m.f ? 1 : 0, ft = stamp(m.ft);
     if (r || w || c || f || ft) out.marks[k] = { r, w, c, f, ft };
+  }
+  const fsrs = body.fsrs && typeof body.fsrs === "object" ? body.fsrs : {};
+  for (const k of Object.keys(fsrs).slice(0, MAX_KEYS)) {
+    if (!KANA_KEY.test(k)) continue;
+    const x = cleanFsrs(fsrs[k]);
+    if (x) out.fsrs[k] = x;
+  }
+  const p = body.prefs;                                 // 複習頻率的兩個設定、連對特效
+  if (p && typeof p === "object" && AGAINS.includes(p.again) && RETENTIONS.includes(p.retention) && stamp(p.t)) {
+    out.prefs = { again: p.again, retention: p.retention, t: stamp(p.t) };
+    if (FX_OPTS.includes(p.fx)) out.prefs.fx = p.fx;
   }
   // 測驗結果：網頁送「這台裝置」的 {e, r, w, ws}，裝置代號在 body.dev
   const st = body.stats;
@@ -339,6 +378,11 @@ function mergeInto(merged, incoming) {
     // b.e 比較舊：歸零之前的數字，不理
   }
   if (incoming.nick && (!merged.nick || incoming.nick.t > merged.nick.t)) { merged.nick = incoming.nick; changed = true; }
+  for (const [k, x] of Object.entries(incoming.fsrs)) {
+    const keep = pickFsrs(merged.fsrs[k], x);
+    if (keep !== merged.fsrs[k]) { merged.fsrs[k] = keep; changed = true; }
+  }
+  if (incoming.prefs && (!merged.prefs || incoming.prefs.t > merged.prefs.t)) { merged.prefs = incoming.prefs; changed = true; }
   return changed;
 }
 

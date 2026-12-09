@@ -206,6 +206,63 @@ header{display:flex;flex-direction:column;gap:14px}
 .rfh{color:var(--ink);font-weight:600}
 .rfd{font-size:.86rem;margin-top:4px}
 #acct-title{font-size:1rem;padding-right:2rem}
+
+/* ---------- 連對特效、複習頻率（2026-12-09 從 eng-study 搬過來，樣式一樣） ---------- */
+/* 連對特效的選項（關、3、5、10、20）：帳號對話框裡那一列右邊的一排小按鈕 */
+.setrow.static{cursor:default}
+.fxopts{display:inline-flex;gap:4px;flex:none}
+.fxopts button{appearance:none;min-width:30px;padding:.28em .35em;border:1px solid var(--rule-strong);border-radius:6px;background:none;cursor:pointer;font-family:inherit;font-size:.8rem;color:var(--ink-soft);font-variant-numeric:tabular-nums}
+.fxopts button[aria-pressed="true"]{border-color:var(--ai);background:var(--ai-wash);color:var(--ai);font-weight:600}
+.fxopts button:focus{outline:none}
+.fxopts button:focus-visible{outline:2px solid var(--ai);outline-offset:1px}
+/* 連續答對的特效（煙火、彩帶、星星）：畫在字卡上面一層，不擋點擊 */
+.fxcanvas{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;border-radius:inherit}   /* 不用 inset：舊一點的 iPhone 不認得 */
+/* 特效一起跳出來的「連對 N 題」：字卡上緣中間，彈一下再淡掉（使用者 2026-12-08 指定，簡單、困難模式都要有） */
+.fxtxt{position:absolute;top:8px;left:50%;white-space:nowrap;font-size:1.3rem;font-weight:700;color:#A87410;opacity:0;transform:translateX(-50%) scale(.5);transition:opacity .18s,transform .28s cubic-bezier(.2,1.6,.4,1);pointer-events:none}
+/* 特效播放時（文字還在、或 canvas 還在畫）把左上角的愛心、星星和右上角的 × 藏起來（使用者 2026-12-08 指定）；
+   窄手機上文字本來會蓋到星星，所以以前文字有底色，現在不用了 */
+.fxtxt.on{opacity:1;transform:translateX(-50%) scale(1)}
+@media (prefers-color-scheme:dark){.fxtxt{color:#E8C56B}}
+/* 字卡碎掉的特效：字卡碎成立體的彩色碎片。.shatter 疊在字卡正上方（放在 body 底下，用頁面座標），
+   裡面每一片都是字卡的複製品，各自用 clip-path 只露出一塊三角形；最上面再一層 canvas 畫彩帶、火花、星星 */
+.shatter{position:absolute;z-index:5;pointer-events:none;perspective:650px;perspective-origin:50% 35%;
+  overflow:hidden;border-radius:3px;isolation:isolate}   /* 碎片只在字卡的框裡：超出字卡邊緣就切掉，不蓋到下面的選項（使用者 2026-12-08 指定）。isolation：Safari 圓角裁切用 */
+.shatter .card{position:absolute;top:0;left:0;width:100%;max-width:none;height:100%;min-height:0;margin:0;box-shadow:none;pointer-events:none;will-change:transform}
+.shatter .tint{position:absolute;top:0;left:0;width:100%;height:100%;opacity:0}
+.shatter canvas{position:absolute;top:0;left:0;width:100%;height:100%}
+/* 「所有特效」對話框：一列一個特效（只有名字；說明小字使用者 2026-12-09 說不用），右邊圓形的播放鈕；手機上太高就在對話框裡捲 */
+#fxdlg{max-height:calc(100vh - 32px);overflow-y:auto;padding-bottom:6px}   /* 沒有「確定」鈕（使用者 2026-12-09 說不用）：按右上角的 ✕ 或點外面關掉 */
+.fxdlg-h{font-size:1rem;padding-right:2rem}
+.fxgo{flex:none;display:grid;place-items:center;width:28px;height:28px;border:1px solid var(--rule-strong);border-radius:50%;color:var(--ai)}
+
+/* 特效播放時把左上角的愛心、行名藏起來（跟 eng-study 一樣） */
+.card-heart,.card-rowtag{transition:opacity .18s}
+.card.fxon .card-heart,.card.fxon .card-rowtag{opacity:0;pointer-events:none}
+.lvstats.rfdlg{width:330px;padding-top:26px;padding-bottom:14px}
+.rfdlg .rfsec{padding-bottom:6px}
+.rfdlg .rfsec:first-of-type .rfh{padding-right:2rem}
+.rfdlg .rfsec:last-of-type{padding-bottom:0}
+.rfdlg .lvbtns{margin-top:4px}
+.rfdlg .rfsec + .rfsec{border-top:1px solid var(--rule);padding-top:14px}
+.rfopts{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0}
+.rfopt{
+  appearance:none;cursor:pointer;min-width:3.4em;
+  border:1px solid var(--rule-strong);border-radius:6px;background:var(--card);
+  color:var(--ink-soft);font-family:inherit;font-size:.92rem;font-variant-numeric:tabular-nums;
+  padding:.45em .7em;transition:border-color .12s,color .12s,background .12s;
+}
+.rfopt[aria-pressed="true"]{border-color:var(--ai);background:var(--ai-wash);color:var(--ai);font-weight:600}
+.rfopt:focus{outline:none}
+.rfopt:focus-visible{outline:2px solid var(--ai);outline-offset:2px}
+/* 保留率的對照表：85%／90%／95% 各一列，目前選的那一列用藍色 */
+.rftable{width:100%;border-collapse:collapse;font-size:.84rem;font-variant-numeric:tabular-nums;margin-top:2px}
+.rftable th{font-weight:500;text-align:left;vertical-align:bottom;padding:.3em .5em .4em;border-bottom:1px solid var(--rule-strong)}
+.rftable td{padding:.45em .5em;border-bottom:1px solid var(--rule)}
+.rftable tr:last-child td{border-bottom:0}
+.rftable th:first-child,.rftable td:first-child{padding-left:0;white-space:nowrap}
+.rftable th:last-child,.rftable td:last-child{padding-right:0;text-align:right}
+.rftable tr.on td{color:var(--ai);font-weight:600}
+
 /* 對話框最上面的名字：看起來像標題，點了就能改（下面一條虛線提示可以改） */
 .acct-nick{
   width:calc(100% - 2rem);margin:0;padding:2px 0 3px;
@@ -223,6 +280,8 @@ header{display:flex;flex-direction:column;gap:14px}
 .lvreset:focus{outline:none}
 .lvreset:focus-visible{outline:2px solid var(--ai);outline-offset:2px}
 @media (hover:hover){.lvreset:hover{border-color:var(--shu);color:var(--shu)}.lvclose:hover{border-color:var(--ink-faint);color:var(--ink)}}
+#acctdlg .lvbtns{gap:10px}
+#acctdlg .lvreset{min-width:0;flex:1;white-space:nowrap;padding-left:.6em;padding-right:.6em}   /* 多了「所有特效」：三顆平分寬度，字不要折行 */
 
 /* 測驗結果：跟 eng-study 一樣「✗ N・✓ N・字數 N・正確率 N%」，膠囊大小也一樣 */
 #reset-count{margin-top:6px;font-size:calc(.88rem + 1px);padding:.65em 1.3em}
@@ -617,6 +676,20 @@ header{display:flex;flex-direction:column;gap:14px}
       <button class="setrow" id="script-row" type="button" title="點一下切換平假名／片假名">
         <span>假名種類</span><span class="setval"><span class="againval" id="script-val">平假名</span></span>
       </button>
+      <!-- 連對特效（跟 eng-study 一樣，使用者 2026-12-09 指定）：連續答對幾題，在字卡裡隨機放一種特效；預設 5，可以關掉 -->
+      <div class="setrow static" title="連續答對這麼多題，字卡裡會放一次特效（隨機一種）">
+        <span>連對幾題放特效</span>
+        <span class="fxopts" id="fx-opts" role="group" aria-label="連續答對幾題放一次特效">
+          <button type="button" data-v="0">關</button><button type="button" data-v="3">3</button><button type="button" data-v="5">5</button><button type="button" data-v="10">10</button><button type="button" data-v="20">20</button>
+        </span>
+      </div>
+      <!-- 複習頻率（跟 eng-study 一樣）：右邊是目前的兩個設定（剛答錯的字隔幾題・目標記憶保留率），點了跳出「複習頻率」對話框 -->
+      <button class="setrow" id="freq" type="button" aria-haspopup="dialog" title="剛答錯的字隔幾題再出、目標記憶保留率，點一下設定">
+        <span>複習頻率</span>
+        <span class="setval"><span class="againval" id="again-val">10・90%</span>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+        </span>
+      </button>
       <!-- 發音開關、音量：使用者 2026-12-08 說不需要了。按鈕和程式都留著（hidden），發音固定是開的、音量 100%（見 load） -->
       <button class="soundbtn" id="sound" type="button" aria-pressed="true" title="翻牌時發音" hidden>
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -634,8 +707,66 @@ header{display:flex;flex-direction:column;gap:14px}
       </div>
     </div>
     <div class="lvbtns">
+      <button class="lvreset" id="fx-all" type="button">所有特效</button>
       <button class="lvreset" id="acct-out" type="button">登出</button>
       <button class="lvreset lvclose" id="acct-close" type="button">確定</button>
+    </div>
+  </dialog>
+  <!-- 所有特效（跟 eng-study 一樣）：帳號對話框下面的「所有特效」打開。連對特效一列一個，
+       點一個就先把對話框收起來、在現在這張字卡上試放一次（不跳「連對 N 題」、不影響連對），放完自動回到這個清單 -->
+  <dialog class="lvstats rfdlg" id="fxdlg" aria-label="所有特效" tabindex="-1">
+    <button class="lvx" id="fxdlg-x" type="button" title="關閉" aria-label="關閉">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <div class="rfsec"><div class="rfh fxdlg-h">所有特效</div></div>
+    <div class="setrows" id="fxdlg-list">
+      <button class="setrow fxrow" type="button" data-k="confetti"><span>彩帶</span><span class="fxgo"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></span></button>
+      <button class="setrow fxrow" type="button" data-k="sparkle"><span>星星閃光</span><span class="fxgo"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></span></button>
+      <button class="setrow fxrow" type="button" data-k="spray"><span>機關槍亂射</span><span class="fxgo"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></span></button>
+      <button class="setrow fxrow" type="button" data-k="rockets"><span>連發煙火</span><span class="fxgo"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></span></button>
+      <button class="setrow fxrow" type="button" data-k="cannons"><span>彩帶砲</span><span class="fxgo"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></span></button>
+      <button class="setrow fxrow" type="button" data-k="check"><span>機關槍打勾</span><span class="fxgo"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></span></button>
+      <button class="setrow fxrow" type="button" data-k="burn"><span>噴火燒焦</span><span class="fxgo"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></span></button>
+      <button class="setrow fxrow" type="button" data-k="plane"><span>飛機撞字</span><span class="fxgo"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></span></button>
+      <button class="setrow fxrow" type="button" data-k="bird"><span>小鳥叼字</span><span class="fxgo"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></span></button>
+      <button class="setrow fxrow" type="button" data-k="flush"><span>沖進馬桶</span><span class="fxgo"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></span></button>
+      <button class="setrow fxrow" type="button" data-k="shell"><span>大砲轟字</span><span class="fxgo"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></span></button>
+      <button class="setrow fxrow" type="button" data-k="eleph"><span>大象踩扁字</span><span class="fxgo"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></span></button>
+      <button class="setrow fxrow" type="button" data-k="shatter"><span>字卡碎片</span><span class="fxgo"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></span></button>
+    </div>
+  </dialog>
+  <!-- 混合的類型：長按（電腦上也可以按右鍵）混合鈕打開。勾選的類型混著出題，可以多選，至少一種；點了馬上生效，只記在這台裝置 -->
+  <!-- 複習頻率的對話框（跟 eng-study 一樣）：兩個設定，點了馬上生效 -->
+  <dialog class="lvstats rfdlg" id="rfdlg" aria-label="複習頻率" tabindex="-1">
+    <button class="lvx" id="rf-x" type="button" title="關閉" aria-label="關閉">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <div class="rfsec">
+      <div class="rfh">剛答錯的字</div>
+      <div class="rfd" id="rf-again-desc">隔 10 題再出一次，那次答對再隔 20 題出一次</div>
+      <div class="rfopts" id="rf-again" role="group" aria-label="剛答錯的字隔幾題再出一次">
+        <button class="rfopt" type="button" data-v="5">5</button>
+        <button class="rfopt" type="button" data-v="10">10</button>
+        <button class="rfopt" type="button" data-v="20">20</button>
+        <button class="rfopt" type="button" data-v="30">30</button>
+      </div>
+    </div>
+    <div class="rfsec">
+      <div class="rfh">FSRS 目標記憶保留率</div>
+      <div class="rfd">估計記得的機率低於這個數字，就排進複習。越高複習越勤</div>
+      <div class="rfopts" id="rf-ret" role="group" aria-label="目標記憶保留率">
+        <button class="rfopt" type="button" data-v="0.85">85%</button>
+        <button class="rfopt" type="button" data-v="0.9">90%</button>
+        <button class="rfopt" type="button" data-v="0.95">95%</button>
+      </div>
+      <!-- 三個選項各自的效果：目前選的那一列亮起來 -->
+      <table class="rftable">
+        <thead><tr><th>保留率</th><th>一直答對時，隔幾天再出</th></tr></thead>
+        <tbody id="rf-tbody"></tbody>
+      </table>
+    </div>
+    <div class="lvbtns">
+      <button class="lvreset lvclose" id="rf-close" type="button">離開</button>
     </div>
   </dialog>
 
@@ -672,6 +803,8 @@ header{display:flex;flex-direction:column;gap:14px}
       <div class="card-answer" id="cardanswer" hidden></div>
       <div class="card-words" id="cardwords" hidden></div>
       <div class="card-mean" id="cardmean" hidden></div>
+      <canvas class="fxcanvas" id="fx" aria-hidden="true"></canvas>
+      <div class="fxtxt" id="fx-txt" aria-hidden="true"></div>
     </div>
 
     <div class="choices" id="choices" hidden></div>
@@ -896,6 +1029,8 @@ header{display:flex;flex-direction:column;gap:14px}
      沒登入時只存在這台（使用者 2026-12-06 要的）；2026-12-08 起可以用 Google 帳號登入（跟 eng-study 一樣），
      登入後熟練度、加強練習、測驗結果同步到 D1（見下面「帳號」和「存到 D1」）。 */
   var KEY = "hiragana-flashcards-v1";
+  var FX_OPTS = [0, 3, 5, 10, 20];                // 連對特效：連續答對幾題放一次（0＝關）
+  var AGAINS = [5, 10, 20, 30];                   // 剛答錯的字隔幾題再出
 
   var state = {
     script:"hira",                               // hira | kata
@@ -910,7 +1045,11 @@ header{display:flex;flex-direction:column;gap:14px}
     rows:ROWS.filter(function(r){return r.set==="seion";}).map(function(r){return r.id;}),
     groupRows:{},                                // 每一組（清音／濁音・半濁音／拗音／全部）上次選了哪些行，換組時換回來
     marks:{},                                    // kana -> {r:n,w:n}
-    right:0, wrong:0, streak:0,
+    right:0, wrong:0, streak:0,                  // streak＝現在連續答對幾題（連對特效用，存起來，重新整理不會斷）
+    fxEvery:5,                                   // 連對特效：連續答對幾題放一次（0＝關）
+    again:10, retention:0.9,                     // 複習頻率：剛答錯的字隔幾題再出、FSRS 目標記憶保留率
+    prefsT:0,                                    // 上面三個設定最後一次改的時間（毫秒）：跟著帳號同步，後改的贏
+    fsrs:{},                                     // FSRS：假名 -> [S, D, 上次作答時間（秒）]（起始狀態多一格到期日），見 seedFsrs
     rightBase:0, wrongBase:0,                    // 把「測驗結果」歸零當下的 right／wrong；畫面顯示的是之後多出來的次數
     answered:{},                                 // 歸零之後答過的字（不重複），「字數」顯示它的數量
     seen:0,
@@ -969,6 +1108,12 @@ header{display:flex;flex-direction:column;gap:14px}
         if(d.others && typeof d.others === "object") state.others = {r:+d.others.r || 0, w:+d.others.w || 0};
         if(d.statAdopt === true) state.statAdopt = true;
         if(typeof d.rev === "number") state.rev = d.rev;
+        if(typeof d.streak === "number" && d.streak >= 0) state.streak = Math.floor(d.streak);
+        if(FX_OPTS.indexOf(d.fxEvery) !== -1) state.fxEvery = d.fxEvery;
+        if(AGAINS.indexOf(d.again) !== -1) state.again = d.again;
+        if(RETENTIONS.indexOf(d.retention) !== -1) state.retention = d.retention;
+        if(typeof d.prefsT === "number") state.prefsT = d.prefsT;
+        if(d.fsrs && typeof d.fsrs === "object") state.fsrs = d.fsrs;
       }
     }catch(e){ /* 無痕視窗或封鎖 storage：照常運作 */ }
   }
@@ -979,7 +1124,8 @@ header{display:flex;flex-direction:column;gap:14px}
         set:state.set, rows:state.rows, groupRows:state.groupRows, marks:state.marks,
         right:state.right, wrong:state.wrong, rightBase:state.rightBase, wrongBase:state.wrongBase, answered:state.answered,
         owner:state.owner, account:state.account, nick:state.nick, statE:state.statE, others:state.others,
-        statAdopt:state.statAdopt, rev:state.rev
+        statAdopt:state.statAdopt, rev:state.rev,
+        streak:state.streak, fxEvery:state.fxEvery, again:state.again, retention:state.retention, prefsT:state.prefsT, fsrs:state.fsrs
       }));
     }catch(e){}
   }
@@ -1178,20 +1324,162 @@ header{display:flex;flex-direction:column;gap:14px}
     return a;
   }
 
+  /* ---------- 記憶排程（FSRS） ----------
+     FSRS（Free Spaced Repetition Scheduler，open-spaced-repetition 公開的演算法；這裡是 FSRS-6 的公式和預設參數）。
+     每個字記「穩定度 S」（過幾天後，記得的機率會掉到 90%）、「難度 D」（1–10）和上次作答的時間。
+     答對 S 變大，下次隔更久才出；答錯 S 掉回很小，隔天就再出。四選一只有對／錯，對應 FSRS 的 Good(3)／Again(1)。
+     時間以「天」為單位（凌晨 4 點換日）：同一天內再答幾次，S 幾乎不變，不會因為狂刷就變熟。
+     state.fsrs：假名 -> [S, D, 上次作答時間（秒）]；「起始狀態」（見 seedFsrs，還沒真的照 FSRS 答過）多一格：到期日（第幾天，見 dayIndex）。
+     字卡、聽音、日→中、中→日、混合共用同一份（平假名、片假名各算各的，跟 marks 一樣用 cardKey）；登入後跟著帳號同步。
+     2026-12-09 從 eng-study 搬過來（使用者指定「跟 ENG 網頁一樣」）。 */
+  //#fsrs-begin
+  var FSRS_W = [0.212, 1.2931, 2.3065, 8.2956, 6.4133, 0.8334, 3.0194, 0.001, 1.8722, 0.1666, 0.796, 1.4835, 0.0614, 0.2629, 1.6483, 0.6014, 1.8729, 0.5425, 0.0912, 0.0658, 0.1542];
+  var FSRS_S_MIN = 0.001, FSRS_S_MAX = 36500, DAY_MS = 86400000;
+  var FSRS_DECAY = -FSRS_W[20], FSRS_FACTOR = Math.pow(0.9, 1 / FSRS_DECAY) - 1;
+  function fsrsClamp(x, lo, hi){ return Math.min(Math.max(x, lo), hi); }
+  // 過了 t 天還記得的機率（t＝S 時剛好 90%）
+  function fsrsR(t, s){ return Math.pow(1 + FSRS_FACTOR * t / s, FSRS_DECAY); }
+  // 記得的機率掉到 retention 要幾天：最少 1 天
+  function fsrsInterval(s, retention){
+    return fsrsClamp(Math.round(s * (Math.pow(retention, 1 / FSRS_DECAY) - 1) / FSRS_FACTOR), 1, FSRS_S_MAX);
+  }
+  function fsrsInitD(g){ return FSRS_W[4] - Math.exp((g - 1) * FSRS_W[5]) + 1; }
+  // 作答一次之後的 [S, D]。st＝作答前的 [S, D]（第一次作答給 null），t＝距離上次作答幾天（同一天是 0），g＝1 答錯／3 答對
+  function fsrsNext(st, t, g){
+    var w = FSRS_W;
+    if(!st) return [fsrsClamp(w[g - 1], FSRS_S_MIN, FSRS_S_MAX), fsrsClamp(fsrsInitD(g), 1, 10)];
+    var s = st[0], d = st[1], r = fsrsR(t, s);
+    var nd = d + (-w[6] * (g - 3)) * (10 - d) / 9;                    // 答錯變難，越接近 10 加得越少；答對不變
+    nd = fsrsClamp(w[7] * fsrsInitD(4) + (1 - w[7]) * nd, 1, 10);     // 再往起始難度拉回一點點
+    var ns;
+    if(t === 0){                                                       // 同一天又答一次：答對只加一點點（不會變小），答錯縮小
+      var inc = Math.pow(s, -w[19]) * Math.exp(w[17] * (g - 3 + w[18]));
+      ns = s * (g >= 2 ? Math.max(inc, 1) : inc);
+    }else if(g === 1){                                                 // 隔天以後答錯（忘了）：S 掉回很小，而且不會比原本大
+      var fail = w[11] * Math.pow(d, -w[12]) * (Math.pow(s + 1, w[13]) - 1) * Math.exp((1 - r) * w[14]);
+      ns = Math.min(fsrsClamp(fail, FSRS_S_MIN, FSRS_S_MAX), s / Math.exp(w[17] * w[18]));
+    }else{                                                             // 隔天以後答對：越難的字、S 越大的字加得越少；快忘了才答對加得越多
+      ns = s * (1 + Math.exp(w[8]) * (11 - d) * Math.pow(s, -w[9]) * (Math.exp((1 - r) * w[10]) - 1));
+    }
+    return [fsrsClamp(ns, FSRS_S_MIN, FSRS_S_MAX), nd];
+  }
+  //#fsrs-end
+
+  var RETENTIONS = [0.85, 0.9, 0.95];                  // 目標記憶保留率的選項
+  var TZ_MS = new Date().getTimezoneOffset() * 60000;
+  // 這個時間是「第幾天」：凌晨 4 點換日（跟 Anki 一樣），半夜練到過 12 點還算同一天
+  function dayIndex(ms){ return Math.floor((ms - TZ_MS - 4 * 3600000) / DAY_MS); }
+  // 這個字哪一天到期：上次作答那天＋照目標記憶保留率算出來的間隔；起始狀態直接用第四格記的那一天
+  function fsrsDueDay(st){ return st.length > 3 ? st[3] : dayIndex(st[2] * 1000) + fsrsInterval(st[0], state.retention); }
+  // 作答之後更新這個字的 FSRS 狀態（record 呼叫）
+  function fsrsAnswer(w, ok){
+    var now = Date.now(), st = state.fsrs[w];
+    var t = st ? Math.max(0, dayIndex(now) - dayIndex(st[2] * 1000)) : 0;
+    var n = fsrsNext(st, t, ok ? 3 : 1);
+    state.fsrs[w] = [Math.round(n[0] * 10000) / 10000, Math.round(n[1] * 1000) / 1000, Math.round(now / 1000)];
+  }
+  /* 起始狀態：還沒有 FSRS 以前答過的字、在別台裝置答對後同步過來的字，沒有作答時間可以算，先給一個起點：
+     答對比答錯多的（以前算「已熟」）：當成「現在」答對過一次，到期日分散在明天起的 60 天，陸續回來複習一次，不會同一天全部湧進來；
+     其他的（答錯過、還沒補回來）：當成昨天答錯，今天就到期。
+     起始狀態多一格（第四格）記到期日，不照 S 算。上次作答時間是真的給起點的時間，所以到期那天作答時，
+     FSRS 會算進中間實際隔了幾天：隔了一個月還答對，下次就隔得很久（約兩週），不會從 1、3、8 天一格一格重爬。
+     真的照 FSRS 答過一次之後，第四格就拿掉，照實際的作答時間算。 */
+  var SEED_SPREAD = 60;
+  function seedFsrs(){
+    var now = Date.now(), today = dayIndex(now), changed = false;
+    Object.keys(state.marks).forEach(function(w){
+      var m = state.marks[w];
+      if(state.fsrs[w] || !m || !((m.r || 0) + (m.w || 0))) return;
+      var known = (m.r || 0) > weakCount(m);
+      var n = fsrsNext(null, 0, known ? 3 : 1);
+      var due = known ? today + 1 + Math.floor(Math.random() * SEED_SPREAD) : today;
+      state.fsrs[w] = [n[0], Math.round(n[1] * 1000) / 1000, Math.round((known ? now : now - DAY_MS) / 1000), due];
+      changed = true;
+    });
+    return changed;
+  }
+
+
+  /* 牌堆（2026-12-09 起跟 eng-study 一樣照 FSRS 排）。
+     一般練習：選了的行裡，到期的字先出（估計最不記得的排最前面），後面接還沒練過的新字（隨機）；
+       兩種都沒有，就把還沒到期的拿出來提前複習（一樣最不記得的先）。
+     加強練習（state.weak）：只練清單裡的字，隨機排，不看到期日；不熟的字多放一張。 */
+  var queueDay = null;                  // 牌堆是哪一天排的：網頁開著過了換日時間，nextCard 會重新排
   function refill(){
     var cards = activeCards();
     var bag = [];
-    cards.forEach(function(c){
-      bag.push(c);
-      var m = mark(cardKey(c));
-      if(weakCount(m) > m.r) bag.push(c); // 不熟的字多放一張，會比較常出現
-    });
-    shuffle(bag);
-    if(bag.length > 1 && state.lastKana && bag[0].kana === state.lastKana){
+    if(state.weak){
+      cards.forEach(function(c){
+        bag.push(c);
+        var m = mark(cardKey(c));
+        if(weakCount(m) > m.r) bag.push(c); // 不熟的字多放一張，會比較常出現
+      });
+      shuffle(bag);
+    }else{
+      var today = dayIndex(Date.now()), due = [], fresh = [], later = [];
+      cards.forEach(function(c){
+        var st = state.fsrs[cardKey(c)];
+        if(!st) fresh.push(c);
+        else (fsrsDueDay(st) <= today ? due : later).push(c);
+      });
+      // 估計記得的機率低的排前面；機率一樣的隨機排（先洗牌，sort 不會動到一樣大的順序）
+      var byRecall = function(list){
+        return shuffle(list).map(function(c){
+          var st = state.fsrs[cardKey(c)];
+          return {c:c, r:fsrsR(Math.max(0, today - dayIndex(st[2] * 1000)), st[0])};
+        }).sort(function(a, b){ return a.r - b.r; }).map(function(x){ return x.c; });
+      };
+      bag = due.length || fresh.length ? byRecall(due).concat(shuffle(fresh)) : byRecall(later);
+      queueDay = today;
+    }
+    if(bag.length > 1 && state.lastKana && cardKey(bag[0]) === state.lastKana){
       var t = bag[0]; bag[0] = bag[bag.length-1]; bag[bag.length-1] = t;
     }
     state.queue = bag;
     state.seen = 0;
+  }
+  /* 練到一半重新排牌堆（改了目標記憶保留率、同步進來別台的紀錄、過了換日時間）：
+     畫面上這一題不動，也不會再排進去；剛答錯、等著隔幾題再出的字留在原本的位置。 */
+  function rebuildQueue(){
+    if(state.weak) return;
+    var keep = [], kept = {}, cur = state.current ? state.current.kana : null;
+    state.queue.forEach(function(c, i){ if(relearn[c.kana] && !kept[c.kana]){ kept[c.kana] = true; keep.push([i, c]); } });
+    var seen = state.seen;
+    refill();
+    state.seen = seen;
+    state.queue = state.queue.filter(function(c){ return c.kana !== cur && !kept[c.kana]; });
+    keep.forEach(function(k){ state.queue.splice(Math.min(k[0], state.queue.length), 0, k[1]); });
+  }
+  // 下一張跟現在這張是同一個字：換成後面第一張不一樣的（字很少時才會碰到）
+  function avoidRepeat(){
+    var prev = state.current;
+    if(!prev || !state.queue.length || state.queue[0].kana !== prev.kana) return;
+    for(var i = 1; i < state.queue.length; i++){
+      if(state.queue[i].kana !== prev.kana){ state.queue.unshift(state.queue.splice(i, 1)[0]); return; }
+    }
+  }
+
+  /* 剛答錯的字隔 N 題（複習頻率的對話框選 5／10／20／30）再出一次；那次答對，再隔 2N 題出一次；再答對就交給 FSRS 照天數排。
+     中間任何一次答錯，都從「隔 N 題」重來。只記在這次練習裡，重新整理就重來（那個字隔天還是會到期）。
+     後面又有別的字答錯排進來時，會被往後擠一兩題，所以「隔 2N 題」是大約。跟 eng-study 一樣 */
+  var relearn = {};                     // 假名 -> 1（答錯後等著再出）／2（再出那次答對了，等著隔久一點再出）
+  function requeue(c, ok){
+    if(!c) return;
+    var k = c.kana, n = state.again;
+    if(!ok) relearn[k] = 1;
+    else if(relearn[k] === 1){ relearn[k] = 2; n = n * 2; }
+    else{ delete relearn[k]; return; }
+    var q = state.queue.filter(function(x){ return x.kana !== k; });   // 牌堆後面原本排到的同一個字先拿掉，照這裡排的時間出
+    if(q.length < n){                                           // 這一輪剩下的不夠 N 題：先把下一輪接上來
+      var have = {}, seen = state.seen;
+      if(!state.weak) q.forEach(function(x){ have[x.kana] = true; });   // 一般練習：已經排著的字不要再接一張（加強練習是整輪接上來，可以重複）
+      state.queue = [];
+      refill();
+      state.seen = seen;
+      q = q.concat(state.queue.filter(function(x){ return x.kana !== k && !have[x.kana]; }));
+    }
+    q.splice(Math.min(n, q.length), 0, c);                     // 前面隔 N 題
+    state.queue = q;
   }
 
   function nextCard(){
@@ -1199,7 +1487,13 @@ header{display:flex;flex-direction:column;gap:14px}
     if(histPos === -1 && state.current && !histSkip) pushPast();   // 答過的、跳過的都存，按 < 可以回去看
     histSkip = false;
     if(updateReady){ location.reload(); return; }   // 有新版本：趁換下一張時更新（紀錄已經存進 sessionStorage）
+    // 字卡碎掉的特效：換內容之前先把現在這張字卡複製成碎片，換完再讓它們飛走
+    var shatterRun = null;
+    if(fxShatterKind){ var shKind = fxShatterKind; fxShatterKind = null; if(state.current) shatterRun = fxShatterStart(shKind); }
+    fxCardSeq++;
     if(!state.queue.length) refill();
+    else if(!state.weak && queueDay !== dayIndex(Date.now())) rebuildQueue();   // 過了換日時間（網頁開著過夜）：重新看哪些字到期
+    avoidRepeat();
     state.current = state.queue.shift() || null;
     state.qm = state.mode === "mix" && state.current ? drawMix() : null;   // 混合：這一題用哪一種
     if(state.current && isWordQ()) state.current = wordOf(state.current);   // 詞卡：從這個音的例詞挑一個出題
@@ -1209,6 +1503,7 @@ header{display:flex;flex-direction:column;gap:14px}
     state.choices = state.current ? makeChoices(state.current) : [];   // 字卡選羅馬拼音、聽音選假名，同一組選項
     if(state.current) state.seen++;
     render();
+    if(shatterRun) shatterRun();
     // 聽音：新題目自動唸一次。還沒點過畫面時瀏覽器不准出聲，等點喇叭再唸
     if(state.current && qMode() === "listen" && touched) speak(state.current.kana, true);
   }
@@ -1286,6 +1581,7 @@ header{display:flex;flex-direction:column;gap:14px}
   function clearHistory(){
     if(histPos !== -1 && liveSnap) applySnap(liveSnap);   // 正在看舊題目：先回到原本那一題
     past = []; histPos = -1; liveSnap = null;
+    fxShatterKind = null;                // 換模式、換行：等著放的字卡碎掉特效不放了
     histSkip = true;                     // 接下來的 nextCard 不要把舊題目存進新的紀錄
     saveHist();
   }
@@ -1415,10 +1711,12 @@ header{display:flex;flex-direction:column;gap:14px}
     state.picked = choiceKey(c);
     state.revealed = true;
     record(ok);
+    requeue(CARD_BY_KANA[state.current.kana], ok);   // 剛答錯的字隔幾題再出（複習頻率）
     render();
     if(qMode() !== "listen") sayCurrent();        // 字卡、詞卡：選完唸出正確的音／整個詞
     else if(!ok) speak(state.current.kana, true);         // 聽音答錯：再唸一次正確的音
-    if(ok) quizTimer = setTimeout(nextCard, 1000);
+    // 答對自動換題：噴火燒焦、飛機撞字、小鳥叼字這些特效在放時多停一下，讓人看完（跟 eng-study 一樣）
+    if(ok) quizTimer = setTimeout(nextCard, fxBird ? 2700 : fxEleph ? 2600 : fxBurn || fxPlane || fxShell ? 2300 : fxFlush ? 1900 : 1000);
   }
 
   /* ---------- 計分 ---------- */
@@ -1428,6 +1726,9 @@ header{display:flex;flex-direction:column;gap:14px}
     if(ok){ m.r++; state.right++; state.streak++; }
     else  { m.w++; state.wrong++; state.streak = 0; }
     state.marks[k] = m;
+    fsrsAnswer(k, ok);                   // FSRS：更新這個字的記憶狀態，決定下次哪一天到期
+    // 連對特效：每連續答對 fxEvery 題，在字卡裡隨機放一種（0＝關）
+    if(ok && state.fxEvery && state.streak % state.fxEvery === 0) fxPlay(state.streak);
     state.lastKana = k;
     state.answered[k] = 1;               // 測驗結果的「字數」：歸零之後答過的不重複的字
     save();
@@ -1437,6 +1738,1169 @@ header{display:flex;flex-direction:column;gap:14px}
   function totalRight(){ return state.right - state.rightBase + (state.others.r || 0); }
   function totalWrong(){ return state.wrong - state.wrongBase + (state.others.w || 0); }
 
+  /* ---------- 連續答對的特效（2026-12-09 從 eng-study 原樣搬過來；那邊的「分數」沒有搬） ----------
+     每連續答對 state.fxEvery 題（帳號對話框裡設定，預設 5，可以關），在字卡裡隨機放一種。
+     eng-study 的「單字」在這裡是字卡中間的大字（#glyph），「音標」是單詞題作答後下面的羅馬拼音（#cardmean）。
+     畫在字卡最上面一層的 canvas（#fx），不擋點擊；答對後 1.2 秒換下一張時字卡還是同一個元素，特效不會被切掉。
+     連對幾題記在 state.streak，會存起來，重新整理不會斷 */
+  var fxParts = [], fxRaf = 0, fxTimers = [], fxW = 0, fxH = 0, fxCtx = null, fxCol = [], fxTrail = "#E9EAE5", FX_GOLD = "#E8C56B", fxGlow = false;
+  function fxSize(cv){                   // cv：畫在哪一塊 canvas（不給就是字卡裡那一塊）
+    cv = cv || el.fx;
+    if(fxCtx && fxCtx.canvas !== cv) fxCtx.clearRect(0, 0, fxW, fxH);   // 換一塊畫：原本那塊先清乾淨
+    var r = el.card.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+    fxW = r.width; fxH = r.height;
+    cv.width = Math.round(fxW * d); cv.height = Math.round(fxH * d);
+    fxCtx = cv.getContext("2d"); fxCtx.setTransform(d, 0, 0, d, 0, 0);
+    var cs = getComputedStyle(document.documentElement);   // 顏色跟著淺色／深色主題
+    fxCol = ["--ai", "--matcha", "--shu"].map(function(v){ return cs.getPropertyValue(v).trim() || "#84A7DE"; }).concat([FX_GOLD, "#C59BE8"]);
+    fxTrail = cs.getPropertyValue("--ink-soft").trim() || "#A5ACBF";   // 升空的尾巴、金色煙火裡夾的第二種顏色
+  }
+  function fxPick(){ return fxCol[Math.floor(Math.random() * fxCol.length)]; }
+  // 一圈火花：n 顆，sp＝速度倍率，dec＝每一格消失多少，g＝往下掉的力道，tw＝消失的地方留下閃爍的餘燼
+  function fxRing(x, y, n, sp, c, c2, dec, g, tw, thick){   // thick＝線條粗細的倍率
+    for(var i = 0; i < n; i++){
+      var a = Math.PI * 2 * i / n + Math.random() * 0.25, v = sp * (2.2 + Math.random() * 2.4);
+      fxParts.push({k:"f", x:x, y:y, px:x, py:y, vx:Math.cos(a) * v, vy:Math.sin(a) * v, life:1, dec:dec * (0.8 + Math.random() * 0.6), g:g, tw:tw, c:Math.random() < 0.7 ? c : c2, r:(thick || 1) * (1.5 + Math.random() * 1.2)});
+    }
+  }
+  // 一朵煙火：粒子往四周散開、往下掉、慢慢消失。o.two＝內外兩圈
+  function fxBurst(x, y, o){
+    o = o || {};
+    var c = o.c || fxPick(), c2 = o.c2 || fxPick(), n = o.n || 34, sp = o.sp || 1, dec = o.dec || 0.02, g = o.g || 0.055;
+    fxRing(x, y, n, sp, c, c2, dec, g, o.tw, o.thick);
+    if(o.two) fxRing(x, y, Math.round(n * 0.6), sp * 0.55, c2, c, dec, g, o.tw, o.thick);
+  }
+  // 從字卡底部升空的一發：飛到 ty 的高度（或快停下來）就炸開
+  function fxRocket(x, ty, o){ fxParts.push({k:"r", x:x, y:fxH + 6, py:fxH + 6, vy:-(7 + Math.random() * 2), ty:ty, o:o, life:1}); }
+  function fxConfetti(){                 // 彩帶：小紙片從字卡上緣飄下來
+    for(var i = 0; i < 70; i++) fxParts.push({k:"c", x:Math.random() * fxW, y:-10 - Math.random() * 60, vx:(Math.random() - 0.5) * 1.6, vy:2.2 + Math.random() * 2.6, g:0, rot:Math.random() * 6.3, vr:(Math.random() - 0.5) * 0.35, w:5 + Math.random() * 4, h:8 + Math.random() * 5, c:fxPick(), life:1});
+  }
+  function fxCannon(left){               // 彩帶砲：從底下的角落往上噴，再掉下來
+    for(var i = 0; i < 55; i++){
+      var a = 0.35 + Math.random() * 0.75, v = 7 + Math.random() * 6;
+      fxParts.push({k:"c", x:left ? 0 : fxW, y:fxH, vx:(left ? 1 : -1) * Math.sin(a) * v * 0.75, vy:-Math.cos(a) * v, g:0.2, rot:Math.random() * 6.3, vr:(Math.random() - 0.5) * 0.4, w:5 + Math.random() * 4, h:8 + Math.random() * 5, c:fxPick(), life:1});
+    }
+  }
+  function fxSparkles(){                 // 星星：單字周圍閃幾顆
+    for(var i = 0; i < 16; i++){
+      var a = Math.random() * 6.3;
+      fxParts.push({k:"s", x:fxW / 2 + Math.cos(a) * fxW * 0.32 * (0.55 + Math.random() * 0.5), y:fxH / 2 + Math.sin(a) * fxH * 0.3 * (0.55 + Math.random() * 0.5), t:-Math.random() * 26, s:5 + Math.random() * 7, c:Math.random() < 0.6 ? FX_GOLD : fxPick(), life:1});
+    }
+  }
+  // 機關槍的一發：在 (x, y) 留一個彈孔（有裂痕，剛打上去閃一下火光），噴幾顆碎屑。until＝幾點開始淡掉（所有彈孔一起淡）
+  function fxShot(x, y, until){
+    var cr = [], n = Math.floor(fxRnd(5, 8)), i;
+    for(i = 0; i < n; i++) cr.push([fxRnd(0, 6.3), fxRnd(7, 19)]);
+    fxParts.push({k:"h", x:x, y:y, r:fxRnd(4.2, 6), cr:cr, age:0, until:until, life:1});
+    for(i = 0; i < 9; i++){
+      var a = fxRnd(0, 6.3), v = fxRnd(1.5, 5.5);
+      fxParts.push({k:"d", x:x, y:y, vx:Math.cos(a) * v, vy:Math.sin(a) * v - 1.2, life:1, c:Math.random() < 0.6 ? FX_GOLD : fxTrail});
+    }
+  }
+  // 機關槍掃射：pts＝彈孔的位置（照順序一發一發打），gap＝每一發隔幾毫秒。打完停 1.3 秒，彈孔一起淡掉。字卡不震動（使用者指定）
+  function fxGun(pts, gap){
+    var until = Date.now() + pts.length * gap + 1300;
+    pts.forEach(function(pt, i){ fxLater(function(){ fxShot(pt[0], pt[1], until); }, i * gap); });
+  }
+  function fxStars(n){                   // 整張字卡閃金色星星
+    for(var i = 0; i < n; i++) fxParts.push({k:"s", x:fxW * (0.08 + Math.random() * 0.84), y:fxH * (0.1 + Math.random() * 0.8), t:-Math.random() * 60, s:5 + Math.random() * 8, c:Math.random() < 0.75 ? FX_GOLD : fxPick(), life:1});
+  }
+  function fxFrame(){
+    var ctx = fxCtx;
+    if(!ctx){ fxRaf = 0; fxCorner(); return; }       // 畫的那塊 canvas 已經拿掉了（字卡碎掉的特效收掉時）
+    ctx.globalCompositeOperation = "source-over";
+    ctx.clearRect(0, 0, fxW, fxH);
+    if(fxBurn) fxBurnStep(ctx);
+    if(fxPlane) fxPlaneStep(ctx);
+    if(fxBird) fxBirdStep(ctx);
+    if(fxFlush) fxFlushStep(ctx);
+    if(fxShell) fxShellStep(ctx);
+    if(fxEleph) fxElephStep(ctx);
+    if(fxSpark) fxSparkStep(ctx);
+    if(fxGlow) ctx.globalCompositeOperation = "lighter";   // 加亮：火花重疊的地方會更亮（困難模式的升空大煙火）
+    for(var i = fxParts.length - 1; i >= 0; i--){
+      var p = fxParts[i];
+      if(p.k === "f"){
+        p.px = p.x; p.py = p.y; p.vx *= 0.975; p.vy = p.vy * 0.975 + p.g; p.x += p.vx; p.y += p.vy; p.life -= p.dec;
+        ctx.globalAlpha = Math.max(0, p.life); ctx.strokeStyle = p.c; ctx.lineWidth = p.r; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(p.px, p.py); ctx.lineTo(p.x, p.y); ctx.stroke();
+        if(fxGlow){ ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 0.9, 0, 6.3); ctx.fill(); }   // 火花頭上的亮點
+        // 餘燼：火花消失的地方留兩顆小點，一閃一閃慢慢往下飄
+        if(p.life <= 0 && p.tw) for(var j = 0; j < 2; j++) fxParts.push({k:"e", x:p.x + (Math.random() - 0.5) * 6, y:p.y + (Math.random() - 0.5) * 6, vy:0.25 + Math.random() * 0.5, life:1, dec:0.018 + Math.random() * 0.02, c:p.c});
+      }else if(p.k === "h"){             // 彈孔：裂痕、外圈、黑洞；剛打上去的前幾格有一朵火光
+        p.age++; if(Date.now() > p.until) p.life -= 0.035;
+        var ha = Math.max(0, p.life), hj, hc;
+        ctx.globalAlpha = ha; ctx.strokeStyle = "#0A0D18"; ctx.lineWidth = 1.3; ctx.lineCap = "round";
+        for(hj = 0; hj < p.cr.length; hj++){
+          hc = p.cr[hj];
+          ctx.beginPath(); ctx.moveTo(p.x + Math.cos(hc[0]) * p.r * 0.8, p.y + Math.sin(hc[0]) * p.r * 0.8);
+          ctx.lineTo(p.x + Math.cos(hc[0]) * (p.r + hc[1]), p.y + Math.sin(hc[0]) * (p.r + hc[1])); ctx.stroke();
+        }
+        ctx.fillStyle = "#4A5478"; ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 1.6, 0, 6.3); ctx.fill();
+        ctx.fillStyle = "#05070D"; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.3); ctx.fill();
+        if(p.age < 4){
+          ctx.globalAlpha = (4 - p.age) / 4; ctx.fillStyle = "#FFF3C4"; ctx.beginPath();
+          for(hj = 0; hj < 10; hj++){ var ang = 6.3 * hj / 10, rr = hj % 2 ? p.r * 1.2 : p.r * 4.2; ctx.lineTo(p.x + Math.cos(ang) * rr, p.y + Math.sin(ang) * rr); }
+          ctx.closePath(); ctx.fill();
+        }
+      }else if(p.k === "d"){             // 彈孔噴出來的碎屑
+        p.vy += 0.25; p.x += p.vx; p.y += p.vy; p.life -= 0.045;
+        ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.c; ctx.fillRect(p.x - 1, p.y - 1, 2.2, 2.2);
+      }else if(p.k === "e"){
+        p.y += p.vy; p.life -= p.dec;
+        ctx.globalAlpha = Math.max(0, p.life) * (Math.random() < 0.5 ? 1 : 0.25); ctx.fillStyle = p.c;
+        ctx.beginPath(); ctx.arc(p.x, p.y, 1.3, 0, 6.3); ctx.fill();
+      }else if(p.k === "r"){
+        p.py = p.y; p.y += p.vy; p.vy *= 0.985;
+        ctx.globalAlpha = 0.9; ctx.strokeStyle = fxTrail; ctx.lineWidth = 2; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(p.x, p.py + 10); ctx.lineTo(p.x, p.y); ctx.stroke();
+        if(p.y <= p.ty || p.vy > -1.2){ fxBurst(p.x, p.y, p.o); p.life = 0; }
+      }else if(p.k === "c"){
+        p.vy += p.g; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+        if(p.y > fxH * 0.75 && (!p.g || p.vy > 0)) p.life -= 0.05;      // 往下掉到字卡下緣附近才淡掉（剛噴出來往上飛的不算）
+        var f = Math.abs(Math.cos(p.rot));
+        ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.c;
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillRect(-p.w / 2, -p.h / 2 * f, p.w, p.h * f); ctx.restore();
+      }else{
+        p.t++; if(p.t > 44) p.life = 0;
+        var k = p.t < 0 ? 0 : Math.sin(Math.PI * p.t / 44), z = p.s * k;
+        ctx.globalAlpha = k; ctx.fillStyle = p.c;
+        ctx.beginPath(); ctx.moveTo(p.x, p.y - z); ctx.quadraticCurveTo(p.x, p.y, p.x + z, p.y); ctx.quadraticCurveTo(p.x, p.y, p.x, p.y + z);
+        ctx.quadraticCurveTo(p.x, p.y, p.x - z, p.y); ctx.quadraticCurveTo(p.x, p.y, p.x, p.y - z); ctx.fill();
+      }
+      if(p.life <= 0 || p.y > fxH + 30) fxParts.splice(i, 1);
+    }
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+    if(fxParts.length || fxTimers.length || fxBurn || fxPlane || fxBird || fxFlush || fxSpark || fxShell || fxEleph) fxRaf = requestAnimationFrame(fxFrame);
+    else{ fxRaf = 0; ctx.clearRect(0, 0, fxW, fxH); fxCorner(); }
+  }
+  /* 噴火燒焦（困難模式，使用者 2026-12-09 加的）：一道火焰從字卡左下角外面噴進來，由左往右掃過單字，
+     燒到的字母先燒紅發亮，再冷卻成焦黑夾一點灰燼，同時冒煙、飄火星。整段約 2.5 秒。
+     單字分成 BURN_N 欄記「多燙」和「焦了多少」：火焰粒子飛過單字的範圍就加熱那幾欄，夠燙就慢慢焦掉；
+     每一格照這兩個數字組一條 linear-gradient，用 background-clip:text 塗在 #word 上（字型、位置都不用另外畫）。
+     焦掉的字留到換下一張（render 換字時 fxBurnSync 拿掉）；這個特效放的時候答對後晚一點才換題（autoNext），讓人看得到燒焦。
+     粒子照實際經過的時間動（dt），120Hz 的螢幕不會變快。fxBurn 有值時 fxFrame 每一格呼叫 fxBurnStep */
+  var fxBurn = null, BURN_N = 56;
+  function fxHex(c){
+    c = (c || "").replace("#", "");
+    if(c.length === 3) c = c.replace(/./g, "$&$&");
+    return [0, 2, 4].map(function(i){ return parseInt(c.substr(i, 2), 16) || 0; });
+  }
+  function fxMix(a, b, t){ return a.map(function(v, i){ return Math.round(v + (b[i] - v) * t); }); }
+  function fxTarget(){ return !el.glyph.hidden ? el.glyph : null; }   // 字卡中間現在顯示的那個字（假名、單詞或中文意思）
+  function fxBurnStart(){
+    var cs = getComputedStyle(document.documentElement);
+    var card = fxHex(cs.getPropertyValue("--card").trim()), dark = card[0] + card[1] + card[2] < 300;
+    var spot = [], i;
+    for(i = 0; i < BURN_N; i++) spot.push(Math.random() < 0.3 ? fxRnd(0.4, 0.9) : fxRnd(0, 0.15));
+    fxBurn = {
+      t0:performance.now(), last:performance.now(), parts:[], heat:new Array(BURN_N + 1).join("0").split("").map(Number), char:[], spot:spot, w:fxKey(),
+      el:null, wb:null,                  // 燒哪一個字、它在字卡裡的位置：第一格才量（fxBurnStep），這時字卡已經照作答結果畫好
+      ink:fxHex(cs.getPropertyValue("--ink").trim()), ch:dark ? [110, 74, 51] : [74, 38, 14], ash:dark ? [75, 70, 80] : [107, 98, 91], smoke:dark ? "170,170,175" : "110,110,110"
+    };
+    fxBurn.char = fxBurn.heat.slice();
+  }
+  function fxBurnSync(w){                // 換了字（或沒有字）：拿掉燒焦的顏色，還在燒就停掉
+    if(fxBurn && fxBurn.w !== w) fxBurn = null;
+    if(!fxBurn) [el.glyph, el.cardmean].forEach(function(n){ if(n.style.backgroundImage) n.style.backgroundImage = n.style.webkitBackgroundClip = n.style.backgroundClip = n.style.color = n.style.filter = ""; });
+  }
+  function fxBurnPaint(b){
+    b.els.forEach(function(o){           // 單字和音標各塗一次：同一排溫度，照各自的左右位置對上去
+      var stops = [], hot = 0, i, h, c, g;
+      for(i = 0; i < BURN_N; i++){
+        h = Math.min(1, b.heat[i]); if(h > hot) hot = h;
+        c = fxMix(o.ink, fxMix(b.ch, b.ash, b.spot[i]), Math.min(1, b.char[i]));   // 焦黑裡夾一點灰燼
+        if(h > 0.02){
+          g = h < 0.55 ? fxMix([200, 40, 10], [255, 110, 20], h / 0.55) : fxMix([255, 110, 20], [255, 225, 120], (h - 0.55) / 0.45);
+          c = fxMix(c, g, Math.min(1, h * 1.4));
+        }
+        stops.push("rgb(" + c + ") " + ((b.wb.x + i / (BURN_N - 1) * b.wb.w - o.x) / o.w * 100).toFixed(1) + "%");
+      }
+      var st = o.el.style;
+      st.backgroundImage = "linear-gradient(90deg," + stops.join(",") + ")";
+      st.webkitBackgroundClip = st.backgroundClip = "text";   // 只塗在字上
+      st.color = "transparent";
+      st.filter = hot > 0.05 ? "drop-shadow(0 0 " + (4 + hot * 10).toFixed(1) + "px rgba(255,100,10," + (hot * 0.85).toFixed(2) + "))" : "";
+    });
+  }
+  function fxBurnStep(ctx){
+    var b = fxBurn, now = performance.now(), i, j, p;
+    if(!b.el){                           // 第一格才量（聽音作答後才顯示單字；中→英燒的是中文意思）
+      b.el = fxTarget();
+      if(!b.el){ fxBurn = null; return; }
+      var cr = el.card.getBoundingClientRect(), x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+      var list = [b.el]; if(b.el === el.glyph && !el.cardmean.hidden && el.cardmean.textContent) list.push(el.cardmean);   // 音標也一起燒
+      b.els = list.map(function(n){
+        var wr = n.getBoundingClientRect(), col = (getComputedStyle(n).color.match(/[\d.]+/g) || [0, 0, 0]).slice(0, 3).map(Number);
+        x0 = Math.min(x0, wr.left); y0 = Math.min(y0, wr.top); x1 = Math.max(x1, wr.right); y1 = Math.max(y1, wr.bottom);
+        return {el:n, x:wr.left - cr.left, w:wr.width || 1, ink:n === b.el ? b.ink : col};
+      });
+      b.wb = {x:x0 - cr.left, y:y0 - cr.top, w:(x1 - x0) || 1, h:(y1 - y0) || 1};   // 單字加音標合起來的範圍
+      b.t0 = b.last = now;
+    }
+    var t = now - b.t0, wb = b.wb;
+    var dt = Math.min(3, Math.max(0.25, (now - b.last) / 16.667)); b.last = now;
+    var nz = {x:-14, y:Math.min(fxH - 20, wb.y + wb.h + 50)};
+    if(t < 1180){                        // 噴火：瞄準點從單字左邊掃到右邊
+      var q = Math.min(1, Math.max(0, (t - 120) / 950)), e = q < 0.5 ? 2 * q * q : 1 - Math.pow(-2 * q + 2, 2) / 2;
+      var ax = wb.x - wb.w * 0.08 + wb.w * 1.16 * e, ay = wb.y + wb.h * (0.55 + Math.sin(t / 70) * 0.12);
+      var dist = Math.sqrt((ax - nz.x) * (ax - nz.x) + (ay - nz.y) * (ay - nz.y)), base = Math.atan2(ay - nz.y, ax - nz.x);
+      for(i = 0; i < 9 * dt; i++){
+        var ang = base + fxRnd(-0.09, 0.09), v = dist / fxRnd(15, 19);
+        b.parts.push({k:"f", x:nz.x, y:nz.y, vx:Math.cos(ang) * v, vy:Math.sin(ang) * v, life:1, dec:fxRnd(0.026, 0.036), r0:fxRnd(2.5, 4)});
+      }
+    }
+    for(i = 0; i < BURN_N; i++){         // 溫度慢慢降，夠燙的地方焦掉；焦掉的地方冒煙、還燙的地方跳火星
+      if(b.heat[i] > 0.35) b.char[i] = Math.min(1, b.char[i] + b.heat[i] * 0.05 * dt);
+      b.heat[i] *= Math.pow(t < 1300 ? 0.965 : 0.955, dt);
+      var cx = wb.x + (i + 0.5) / BURN_N * wb.w;
+      if(b.char[i] > 0.3 && t < 2600 && Math.random() < 0.035 * dt * b.char[i])
+        b.parts.push({k:"s", x:cx + fxRnd(-4, 4), y:wb.y + wb.h * fxRnd(0.2, 0.7), vx:fxRnd(-0.2, 0.25), vy:fxRnd(-1.1, -0.6), life:1, dec:fxRnd(0.012, 0.018), r:fxRnd(5, 9)});
+      if(b.heat[i] > 0.25 && Math.random() < 0.05 * dt * b.heat[i])
+        b.parts.push({k:"e", x:cx, y:wb.y + wb.h * fxRnd(0.3, 0.8), vx:fxRnd(-0.5, 0.5), vy:fxRnd(-1.6, -0.6), life:1, dec:fxRnd(0.015, 0.03)});
+    }
+    for(i = b.parts.length - 1; i >= 0; i--){
+      p = b.parts[i];
+      p.x += p.vx * dt; p.y += p.vy * dt; p.life -= p.dec * dt;
+      if(p.life <= 0){ b.parts.splice(i, 1); continue; }
+      var L = p.life, gr;
+      if(p.k === "f"){
+        var dr = Math.pow(0.975, dt); p.vx *= dr; p.vy = p.vy * dr - 0.1 * dt * (1 - L);   // 火往上飄
+        var r = p.r0 + (1 - L) * 20;
+        if(L < 0.85 && L > 0.25 && p.y > wb.y - 8 && p.y < wb.y + wb.h + 8){
+          var col = Math.floor((p.x - wb.x) / wb.w * BURN_N);
+          for(j = col - 1; j <= col + 1; j++) if(j >= 0 && j < BURN_N) b.heat[j] += 0.05 * dt;
+        }
+        var c = L > 0.8 ? "255,240,190" : L > 0.6 ? "255,190,60" : L > 0.4 ? "255,120,25" : "220,60,15";
+        ctx.globalCompositeOperation = "lighter";
+        gr = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+        gr.addColorStop(0, "rgba(" + c + "," + (0.55 * Math.min(1, L * 1.6) * Math.min(1, L / 0.4)).toFixed(3) + ")");   // 尾巴淡掉，不在白底上留一片暗紅
+        gr.addColorStop(1, "rgba(" + c + ",0)");
+        ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 6.3); ctx.fill();
+        ctx.globalCompositeOperation = "source-over";
+        if(L < 0.3 && Math.random() < 0.08 * dt) b.parts.push({k:"s", x:p.x, y:p.y, vx:p.vx * 0.3, vy:-0.8, life:1, dec:0.02, r:r * 0.5});
+      }else if(p.k === "s"){             // 煙
+        p.vx *= Math.pow(0.99, dt); p.r += 0.35 * dt;
+        gr = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
+        gr.addColorStop(0, "rgba(" + b.smoke + "," + (Math.sin(L * Math.PI) * 0.16).toFixed(3) + ")"); gr.addColorStop(1, "rgba(" + b.smoke + ",0)");
+        ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.3); ctx.fill();
+      }else{                             // 火星
+        p.vy += 0.03 * dt;
+        ctx.globalCompositeOperation = "lighter";
+        ctx.fillStyle = "rgba(255," + Math.round(150 + 90 * L) + ",60," + (L * (0.6 + Math.random() * 0.4)).toFixed(2) + ")";
+        ctx.beginPath(); ctx.arc(p.x, p.y, 1.3 + L, 0, 6.3); ctx.fill();
+        ctx.globalCompositeOperation = "source-over";
+      }
+    }
+    if(t < 1180){                        // 噴嘴口的亮光
+      gr = ctx.createRadialGradient(nz.x + 14, nz.y, 0, nz.x + 14, nz.y, 26);
+      gr.addColorStop(0, "rgba(255,230,160,.7)"); gr.addColorStop(1, "rgba(255,120,20,0)");
+      ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(nz.x + 14, nz.y, 26, 0, 6.3); ctx.fill();
+      ctx.globalCompositeOperation = "source-over";
+    }
+    fxBurnPaint(b);
+    if(t > 3200 && !b.parts.length){ fxBurn = null; if(b.demo) fxBurnSync(b.w); }   // 燒完：焦掉的顏色留在字上，等換字時拿掉（試放的馬上還原）
+  }
+  /* 飛機撞字（困難模式，使用者 2026-12-09 加的）：一架小飛機拖著白煙從字卡左邊飛進來，俯衝撞上單字爆炸，
+     字母被炸飛、翻滾著掉下去。整段約 3 秒。
+     撞上的那一刻用 Range 量出每個字元的位置，把原本的字藏起來（visibility:hidden，版面不動），改在 canvas 上畫會飛的字，
+     所以字母飛到字卡邊緣就看不到，不會蓋到下面的選項。字留著不見到換下一張（render 換字時 fxGoneSync 放回來）。
+     跟噴火一樣，放的時候答對後晚一點才換題、粒子照實際經過的時間動。fxPlane 有值時 fxFrame 每一格呼叫 fxPlaneStep */
+  var fxPlane = null, PLANE_FLY = 1150;
+  function fxPlaneStart(){ fxPlane = {t0:performance.now(), last:performance.now(), parts:[], letters:[], boom:false, el:null, w:fxKey()}; }
+  var fxShatterHold = false, fxShatterHoldTimer = null;   // 試放字卡碎片時，底下那張的字先藏著
+  function fxGoneSync(w){                // 換了字（或沒有字）：把飛機、小鳥、馬桶藏起來的字（和音標）放回來，還在放就停掉
+    if(fxPlane && fxPlane.w !== w) fxPlane = null;
+    if(fxBird && fxBird.w !== w) fxBird = null;
+    if(fxFlush && fxFlush.w !== w) fxFlush = null;
+    if(fxShell && fxShell.w !== w) fxShell = null;
+    if(fxEleph && fxEleph.w !== w) fxEleph = null;
+    if(fxFlat && fxFlat.w !== w) fxFlatClear();   // 被大象踩扁的字還原
+    if(fxSpark && fxSpark.w !== w) fxSpark.chars = [];   // 星星閃光：字母上的金光停掉，星星照樣放完
+    if(!fxPlane && !fxBird && !fxFlush && !fxShell && !fxEleph && !fxShatterHold) [el.glyph, el.cardmean].forEach(function(n){ if(n.style.visibility) n.style.visibility = ""; });
+  }
+  /* 星星閃光・加強版（使用者 2026-12-09 說原本 16 顆小星星太弱，看過預覽後定的；中間不要大星星）：
+     單字後面先亮一團淡淡的金光，一圈星星從中間往外飛；金光由左往右掃過單字，字母一個一個變金色亮一下（疊畫在 canvas 上，字本身不動）；
+     整張字卡分三波閃大大小小的星星，三顆流星斜斜劃過、沿路掉星塵。整段約 2.1 秒，照實際經過的時間動。
+     fxSpark 有值時 fxFrame 每一格呼叫 fxSparkStep；換了字卡就只把字母上的金光停掉，星星照樣放完 */
+  var fxSpark = null, SPARK_COLS = ["#F2C94C", "#FFE08A", "#F29E4C", "#7FC8F8", "#F78FB3", "#B39DFF"], SPARK_GOLD = "#E8B93A";
+  function fxSparkStart(){
+    var card = fxHex(getComputedStyle(document.documentElement).getPropertyValue("--card").trim());
+    fxSpark = {t0:performance.now(), last:performance.now(), init:false, stars:[], dust:[], shots:[], chars:[], cx:fxW / 2, cy:fxH / 2, dark:card[0] + card[1] + card[2] < 300, w:fxKey()};
+  }
+  function fxHexA(h, a){ var c = fxHex(h); return "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + a + ")"; }
+  function fxSparkStar(ctx, b, x, y, s, rot, col, alpha, glow){   // 四角星：s＝一支的長度，glow＝外面那圈光暈
+    if(s <= 0.3 || alpha <= 0.01) return;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha = alpha;
+    if(glow){
+      var g = ctx.createRadialGradient(0, 0, 0, 0, 0, s * 1.5);
+      g.addColorStop(0, fxHexA(col, b.dark ? 0.55 : 0.42)); g.addColorStop(1, fxHexA(col, 0));
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, s * 1.5, 0, 6.3); ctx.fill();
+    }
+    var n = s * 0.1;
+    ctx.fillStyle = col;
+    ctx.beginPath(); ctx.moveTo(0, -s); ctx.quadraticCurveTo(n, -n, s, 0); ctx.quadraticCurveTo(n, n, 0, s);
+    ctx.quadraticCurveTo(-n, n, -s, 0); ctx.quadraticCurveTo(-n, -n, 0, -s); ctx.fill();
+    ctx.fillStyle = "#FFFBEA"; ctx.beginPath(); ctx.arc(0, 0, Math.max(0.8, s * 0.16), 0, 6.3); ctx.fill();   // 中間一點亮白
+    ctx.restore();
+  }
+  function fxSparkInit(b){               // 第一格才量（聽音作答後才顯示單字；中→英閃的是中文意思），並排好所有星星
+    var r = el.card.getBoundingClientRect(), tg = fxTarget(), i, a, v;
+    if(tg){
+      var wr = tg.getBoundingClientRect(), rg = document.createRange(), walk = document.createTreeWalker(tg, NodeFilter.SHOW_TEXT, null, false), node;
+      b.cx = wr.left - r.left + wr.width / 2; b.cy = wr.top - r.top + wr.height / 2;
+      while((node = walk.nextNode())){
+        var pcs = getComputedStyle(node.parentNode), txt = node.nodeValue;
+        for(i = 0; i < txt.length; i++){
+          if(/\s/.test(txt.charAt(i))) continue;
+          rg.setStart(node, i); rg.setEnd(node, i + 1);
+          var q = rg.getBoundingClientRect();
+          if(!q.width) continue;
+          b.chars.push({ch:txt.charAt(i), x:q.left - r.left + q.width / 2, y:q.top - r.top + q.height / 2, top:q.top - r.top, w:q.width,
+            font:pcs.fontStyle + " " + pcs.fontWeight + " " + pcs.fontSize + " " + pcs.fontFamily, flare:false});
+        }
+      }
+      var x0 = wr.left - r.left, ww = wr.width || 1;
+      b.chars.forEach(function(c){ c.at = 150 + Math.min(1, Math.max(0, (c.x - x0) / ww)) * 650; });   // 光照左右位置掃過去（中文意思有好幾行也一樣）
+    }
+    for(i = 0; i < 20; i++){             // 一圈星星從中間往外飛
+      a = i / 20 * 6.283 + fxRnd(-0.12, 0.12); v = fxRnd(3.2, 6.8);
+      b.stars.push({k:"fly", x:b.cx, y:b.cy, vx:Math.cos(a) * v * 1.25, vy:Math.sin(a) * v * 0.8, t:0, life:fxRnd(750, 1100), s:fxRnd(7, 13), c:i % 3 ? SPARK_GOLD : SPARK_COLS[i % 6], ph:fxRnd(0, 6.3), rot:fxRnd(0, 0.8)});
+    }
+    for(i = 0; i < 54; i++)              // 整張字卡分三波閃大大小小的星星
+      b.stars.push({k:"tw", x:fxRnd(14, fxW - 14), y:fxRnd(12, fxH - 12), t:-((i % 3) * 420 + fxRnd(0, 520)), life:fxRnd(480, 760), s:i % 6 === 0 ? fxRnd(17, 25) : fxRnd(6, 13), c:Math.random() < 0.62 ? SPARK_GOLD : SPARK_COLS[i % 6], rot:fxRnd(-0.3, 0.3)});
+    [[220, 0.12, -0.1], [620, 0.55, -0.16], [1050, 0.25, 0.05]].forEach(function(q){   // 三顆流星
+      b.shots.push({t:-q[0], x0:fxW * (q[1] + 0.5), y0:fxH * q[2] - 10, life:520, len:fxRnd(70, 100), dx:-fxW * 0.75, dy:fxH * 0.95});
+    });
+    b.init = true;
+  }
+  function fxSparkStep(ctx){
+    var b = fxSpark, now = performance.now(), i, j, p, L, k, g;
+    if(!b.init){ fxSparkInit(b); b.t0 = b.last = now; }
+    var t = now - b.t0, ms = Math.min(50, now - b.last), dt = ms / 16.667; b.last = now;
+    if(t < 560){                         // 開場：單字後面一團淡淡的金光
+      k = Math.sin(Math.PI * t / 560);
+      g = ctx.createRadialGradient(b.cx, b.cy, 0, b.cx, b.cy, 60 + 120 * (t / 560));
+      g.addColorStop(0, fxHexA("#FFD75E", ((b.dark ? 0.32 : 0.4) * k).toFixed(3))); g.addColorStop(0.5, fxHexA("#FFD75E", (0.16 * k).toFixed(3))); g.addColorStop(1, fxHexA("#FFD75E", 0));
+      ctx.fillStyle = g; ctx.fillRect(0, 0, fxW, fxH);
+    }
+    for(i = 0; i < b.chars.length; i++){ // 光掃過單字：掃到的字母變金色、亮一下，頭上跳一顆星
+      var c = b.chars[i], u = (t - c.at) / 420;
+      if(u < 0 || u > 1) continue;
+      k = Math.sin(Math.PI * u);
+      if(!c.flare){
+        c.flare = true;
+        b.stars.push({k:"tw", x:c.x + fxRnd(-3, 3), y:c.top + fxRnd(0, 8), t:0, life:420, s:fxRnd(9, 14), c:"#FFD75E", rot:0});
+        for(j = 0; j < 3; j++) b.dust.push({x:c.x + fxRnd(-c.w / 2, c.w / 2), y:c.y + fxRnd(-10, 10), vx:fxRnd(-0.6, 0.6), vy:fxRnd(-1.4, 0.2), life:1, dec:fxRnd(0.018, 0.03), r:fxRnd(1, 2.1), c:SPARK_COLS[j]});
+      }
+      ctx.save(); ctx.globalAlpha = k; ctx.font = c.font; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.shadowColor = "rgba(255,200,60,.95)"; ctx.shadowBlur = 16 * k;
+      ctx.fillStyle = b.dark ? "#FFE08A" : "#D99A0B";
+      ctx.fillText(c.ch, c.x, c.y + 1);
+      ctx.restore();
+    }
+    for(i = b.shots.length - 1; i >= 0; i--){   // 流星：亮的頭＋淡掉的尾巴，沿路掉星塵
+      p = b.shots[i]; p.t += ms;
+      if(p.t < 0) continue;
+      L = p.t / p.life; if(L >= 1.25){ b.shots.splice(i, 1); continue; }
+      var q2 = Math.min(1, L), hx = p.x0 + p.dx * q2, hy = p.y0 + p.dy * q2, d = Math.sqrt(p.dx * p.dx + p.dy * p.dy), ux = p.dx / d, uy = p.dy / d;
+      var fade = L > 1 ? 1 - (L - 1) / 0.25 : 1, tl = p.len * Math.min(1, L * 3);
+      g = ctx.createLinearGradient(hx, hy, hx - ux * tl, hy - uy * tl);
+      g.addColorStop(0, fxHexA("#FFE9A6", (0.95 * fade).toFixed(3))); g.addColorStop(1, fxHexA("#FFD75E", 0));
+      ctx.strokeStyle = g; ctx.lineWidth = 3; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx - ux * tl, hy - uy * tl); ctx.stroke();
+      fxSparkStar(ctx, b, hx, hy, 11, p.t / 160, "#FFE08A", fade, true);
+      if(L < 1 && Math.random() < 0.7 * dt) b.dust.push({x:hx + fxRnd(-3, 3), y:hy + fxRnd(-3, 3), vx:fxRnd(-0.4, 0.4), vy:fxRnd(0, 0.6), life:1, dec:fxRnd(0.02, 0.035), r:fxRnd(0.9, 1.9), c:SPARK_COLS[Math.floor(fxRnd(0, 3))]});
+    }
+    for(i = b.stars.length - 1; i >= 0; i--){   // 星星：飛出去的那一圈、原地閃的
+      p = b.stars[i]; p.t += ms;
+      if(p.t < 0) continue;
+      L = p.t / p.life; if(L >= 1){ b.stars.splice(i, 1); continue; }
+      if(p.k === "fly"){
+        p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= Math.pow(0.955, dt); p.vy *= Math.pow(0.955, dt);
+        k = (L < 0.15 ? L / 0.15 : 1 - (L - 0.15) / 0.85) * (0.72 + 0.28 * Math.sin(p.t / 55 + p.ph));   // 邊飛邊閃
+        fxSparkStar(ctx, b, p.x, p.y, p.s * (0.55 + 0.45 * k), p.rot + p.t / 500, p.c, Math.min(1, k * 1.5), true);
+        if(Math.random() < 0.35 * dt && L < 0.7) b.dust.push({x:p.x, y:p.y, vx:fxRnd(-0.3, 0.3), vy:fxRnd(-0.2, 0.5), life:1, dec:fxRnd(0.025, 0.04), r:fxRnd(0.8, 1.7), c:p.c});
+      }else{
+        k = Math.sin(Math.PI * L);
+        fxSparkStar(ctx, b, p.x, p.y, p.s * k, p.rot + (1 - k) * 0.5, p.c, Math.min(1, k * 1.6), p.s > 8);
+      }
+    }
+    for(i = b.dust.length - 1; i >= 0; i--){    // 星塵：小亮點慢慢往下掉
+      p = b.dust[i]; p.life -= p.dec * dt; if(p.life <= 0){ b.dust.splice(i, 1); continue; }
+      p.vy += 0.035 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      ctx.globalAlpha = p.life * (0.6 + 0.4 * Math.random()); ctx.fillStyle = p.c;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.3); ctx.fill(); ctx.globalAlpha = 1;
+    }
+    if(t > 2100 && !b.stars.length && !b.dust.length && !b.shots.length) fxSpark = null;
+  }
+  /* 大砲轟字（使用者 2026-12-09 加的，看過預覽後定的）：一門大砲從字卡左下角推進來，引信燒完開砲（砲口噴火冒煙、砲身往後座），
+     砲彈直直打中單字爆炸，單字和音標的字母一起被轟飛。跟飛機撞字一樣：打中的那一刻把字藏起來、改在 canvas 上畫會飛的字，
+     字留著不見到換下一張（fxGoneSync）；答對後停 2.3 秒才換題。fxShell 有值時 fxFrame 每一格呼叫 fxShellStep */
+  var fxShell = null, SHELL_ROLL = 260, SHELL_FUSE = 380, SHELL_FLY = 230;   // 大砲推進來、引信燒、砲彈飛到字（毫秒）
+  function fxDark(){ var c = fxHex(getComputedStyle(document.documentElement).getPropertyValue("--card").trim()); return c[0] + c[1] + c[2] < 300; }
+  function fxShellStart(){ fxShell = {t0:performance.now(), last:performance.now(), parts:[], letters:[], fired:false, boom:false, el:null, hit:null, gun:null, smoke:fxDark() ? "190,192,200" : "150,150,150", w:fxKey()}; }
+  function fxChars(els, each){            // 量這幾個元素裡每個字元的位置（相對字卡），一個字元呼叫一次 each
+    var r = el.card.getBoundingClientRect(), rg = document.createRange();
+    els.forEach(function(node0, ni){
+      var walk = document.createTreeWalker(node0, NodeFilter.SHOW_TEXT, null, false), node, i;
+      while((node = walk.nextNode())){
+        var pcs = getComputedStyle(node.parentNode), txt = node.nodeValue;
+        for(i = 0; i < txt.length; i++){
+          if(/\s/.test(txt.charAt(i))) continue;
+          rg.setStart(node, i); rg.setEnd(node, i + 1);
+          var q = rg.getBoundingClientRect();
+          if(!q.width) continue;
+          each({ch:txt.charAt(i), x:q.left - r.left + q.width / 2, y:q.top - r.top + q.height / 2, top:q.top - r.top, bottom:q.bottom - r.top, w:q.width, h:q.height,
+            font:pcs.fontStyle + " " + pcs.fontWeight + " " + pcs.fontSize + " " + pcs.fontFamily, c:pcs.color}, ni);
+        }
+      }
+    });
+  }
+  function fxWithIpa(t){ var els = [t]; if(t === el.glyph && !el.cardmean.hidden && el.cardmean.textContent) els.push(el.cardmean); return els; }   // 單字的話音標也一起
+  function fxShellBoom(b){               // 砲彈打中：把字（和音標）藏起來，全部炸飛
+    var i, a, v, els = fxWithIpa(b.el), hit = b.hit;
+    fxChars(els, function(c){
+      var dx = c.x - hit.x, dy = c.y - hit.y, d = Math.sqrt(dx * dx + dy * dy) || 1, f = 5 + 12 / (d / 40 + 1);
+      b.letters.push({ch:c.ch, x:c.x, y:c.y, vx:dx / d * f * fxRnd(0.7, 1.1) + fxRnd(2, 4.5), vy:dy / d * f * 0.5 - fxRnd(4, 8), rot:0, vr:fxRnd(-0.3, 0.3), font:c.font, c:c.c});   // 往外炸，整體再往右上衝
+    });
+    els.forEach(function(n){ n.style.visibility = "hidden"; });
+    b.boom = true;
+    b.parts.push({k:"flash", life:1, dec:0.1}); b.parts.push({k:"ring", r:8, life:1, dec:0.045}); b.parts.push({k:"ring", r:2, life:1.25, dec:0.045});
+    for(i = 0; i < 80; i++){ a = fxRnd(0, 6.3); v = fxRnd(1, 8); b.parts.push({k:"f", x:hit.x, y:hit.y, vx:Math.cos(a) * v + 1.2, vy:Math.sin(a) * v * 0.8 - 1, life:1, dec:fxRnd(0.028, 0.05), r0:fxRnd(5, 11)}); }
+    for(i = 0; i < 30; i++){ a = fxRnd(0, 6.3); v = fxRnd(3, 11); b.parts.push({k:"d", x:hit.x, y:hit.y, vx:Math.cos(a) * v + 2, vy:Math.sin(a) * v - 3, life:1, dec:fxRnd(0.012, 0.02), rot:fxRnd(0, 6), vr:fxRnd(-0.4, 0.4), w:fxRnd(3, 6), h:fxRnd(2, 4), c:["#2B2B2F", "#6B6B70", "#F0A63A", "#444"][i % 4]}); }
+    for(i = 0; i < 16; i++) b.parts.push({k:"s", x:hit.x + fxRnd(-30, 30), y:hit.y + fxRnd(-14, 14), vx:fxRnd(-0.5, 0.9), vy:fxRnd(-1.4, -0.4), life:1, dec:fxRnd(0.008, 0.013), r:fxRnd(12, 20)});
+  }
+  function fxShellGun(ctx, b, x, y, recoil, fuse, alpha){   // 大砲：(x, y)＝輪軸，recoil＝往後退多少，fuse＝引信燒到哪（0–1，<0 不畫火花）
+    var i, a, l;
+    ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x - recoil, y);
+    ctx.lineJoin = ctx.lineCap = "round";
+    ctx.strokeStyle = "#7A5230"; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(0, -4); ctx.lineTo(-30, 14); ctx.stroke();
+    ctx.save(); ctx.translate(0, -14); ctx.rotate(b.gun.ang);
+    ctx.fillStyle = "#2B2D36";
+    ctx.beginPath(); ctx.moveTo(-18, -11); ctx.quadraticCurveTo(-26, 0, -18, 11); ctx.lineTo(44, 8); ctx.lineTo(44, -8); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.arc(-22, 0, 5, 0, 6.3); ctx.fill();
+    ctx.fillStyle = "#4A4D5A"; ctx.fillRect(40, -10, 7, 20); ctx.fillRect(4, -10.5, 4, 21);
+    ctx.fillStyle = "rgba(255,255,255,.16)"; ctx.fillRect(-14, -8, 54, 3);
+    if(fuse >= 0){
+      var fl = 12 * (1 - fuse), sx = -12 - 6 * (1 - fuse), sy = -11 - fl;
+      ctx.strokeStyle = "#B89A6A"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(-12, -11); ctx.quadraticCurveTo(-14, -11 - fl * 0.6, -18, -11 - fl); ctx.stroke();
+      for(i = 0; i < 5; i++){ a = fxRnd(0, 6.3); l = fxRnd(3, 8); ctx.strokeStyle = i % 2 ? "#FFD75E" : "#FF8A2B"; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + Math.cos(a) * l, sy + Math.sin(a) * l); ctx.stroke(); }
+      ctx.fillStyle = "#FFF3C4"; ctx.beginPath(); ctx.arc(sx, sy, 2.2, 0, 6.3); ctx.fill();
+    }
+    ctx.restore();
+    ctx.fillStyle = "#8A5A30"; ctx.beginPath(); ctx.arc(0, 0, 17, 0, 6.3); ctx.fill();
+    ctx.strokeStyle = "#5E3B1C"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, 15.5, 0, 6.3); ctx.stroke();
+    ctx.lineWidth = 2;
+    for(i = 0; i < 6; i++){ a = i * Math.PI / 3 - recoil / 14; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * 14, Math.sin(a) * 14); ctx.stroke(); }
+    ctx.fillStyle = "#3A2410"; ctx.beginPath(); ctx.arc(0, 0, 4, 0, 6.3); ctx.fill();
+    ctx.restore();
+  }
+  function fxShellStep(ctx){
+    var b = fxShell, now = performance.now(), i, p, L, g, a, v;
+    if(!b.el){                           // 第一格才量（聽音作答後才顯示單字；中→英轟的是中文意思）
+      b.el = fxTarget();
+      if(!b.el){ fxShell = null; return; }
+      var cr = el.card.getBoundingClientRect(), wr = b.el.getBoundingClientRect();
+      b.hit = {x:wr.left - cr.left + wr.width / 2, y:wr.top - cr.top + wr.height * 0.55};
+      b.gun = {x:44, y:fxH - 30};
+      b.gun.ang = Math.atan2(b.hit.y - (b.gun.y - 14), b.hit.x - b.gun.x);
+      b.t0 = b.last = now;
+    }
+    var t = now - b.t0, dt = Math.min(3, Math.max(0.25, (now - b.last) / 16.667)); b.last = now;
+    var T_FIRE = SHELL_ROLL + SHELL_FUSE, T_HIT = T_FIRE + SHELL_FLY, gun = b.gun, hit = b.hit;
+    var mx = gun.x + Math.cos(gun.ang) * 46, my = gun.y - 14 + Math.sin(gun.ang) * 46;
+    if(!b.fired && t >= T_FIRE){         // 開砲：砲口噴火、一大團白煙
+      b.fired = true;
+      b.parts.push({k:"mz", x:mx, y:my, life:1, dec:0.11});
+      for(i = 0; i < 16; i++){ a = gun.ang + fxRnd(-0.5, 0.5); v = fxRnd(0.6, 3.4); b.parts.push({k:"s", x:mx, y:my, vx:Math.cos(a) * v, vy:Math.sin(a) * v - 0.2, life:1, dec:fxRnd(0.011, 0.018), r:fxRnd(7, 13)}); }
+    }
+    if(!b.boom && t >= T_HIT) fxShellBoom(b);
+    for(i = b.letters.length - 1; i >= 0; i--){
+      p = b.letters[i]; p.vy += 0.42 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+      if(p.y > fxH + 60 || p.x < -60 || p.x > fxW + 60){ b.letters.splice(i, 1); continue; }
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.font = p.font; ctx.fillStyle = p.c; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(p.ch, 0, 0); ctx.restore();
+    }
+    if(b.fired && !b.boom){              // 砲彈：從砲口直直飛向單字，後面拖一道煙
+      var q = (t - T_FIRE) / SHELL_FLY, bx = mx + (hit.x - mx) * q, by = my + (hit.y - my) * q;
+      b.parts.push({k:"s", x:bx, y:by, vx:fxRnd(-0.2, 0.2), vy:fxRnd(-0.4, 0), life:0.7, dec:0.03, r:fxRnd(4, 7)});
+      ctx.strokeStyle = "rgba(60,60,70,.35)"; ctx.lineWidth = 9; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx - Math.cos(gun.ang) * 26, by - Math.sin(gun.ang) * 26); ctx.stroke();
+      ctx.fillStyle = "#1E1F26"; ctx.beginPath(); ctx.arc(bx, by, 8, 0, 6.3); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.beginPath(); ctx.arc(bx - 2.5, by - 2.5, 2.4, 0, 6.3); ctx.fill();
+    }
+    var inq = Math.min(1, t / SHELL_ROLL), slide = (1 - inq) * (1 - inq) * 90;   // 大砲：推進來 → 開砲時往後座 → 最後淡掉
+    var rt = t - T_FIRE, recoil = rt < 0 ? 0 : rt < 90 ? 16 * rt / 90 : 16 * Math.max(0, 1 - (rt - 90) / 420);
+    var al = t < 1500 ? 1 : Math.max(0, 1 - (t - 1500) / 350);
+    if(al > 0) fxShellGun(ctx, b, gun.x - slide, gun.y, recoil, t > SHELL_ROLL && t < T_FIRE ? (t - SHELL_ROLL) / SHELL_FUSE : -1, al);
+    for(i = b.parts.length - 1; i >= 0; i--){
+      p = b.parts[i]; p.life -= p.dec * dt; if(p.life <= 0){ b.parts.splice(i, 1); continue; }
+      L = Math.min(1, p.life);
+      if(p.vx !== undefined){ p.x += p.vx * dt; p.y += p.vy * dt; }
+      if(p.k === "flash"){
+        g = ctx.createRadialGradient(hit.x, hit.y, 0, hit.x, hit.y, 150);
+        g.addColorStop(0, "rgba(255,250,225," + L.toFixed(3) + ")"); g.addColorStop(0.35, "rgba(255,190,70," + (0.6 * L).toFixed(3) + ")"); g.addColorStop(1, "rgba(255,150,40,0)");
+        ctx.fillStyle = g; ctx.fillRect(0, 0, fxW, fxH);
+      }else if(p.k === "ring"){
+        p.r += 7.5 * dt; if(p.life > 1) continue;
+        ctx.strokeStyle = "rgba(255,205,110," + (0.75 * L).toFixed(3) + ")"; ctx.lineWidth = 5 * L + 1; ctx.beginPath(); ctx.arc(hit.x, hit.y, p.r, 0, 6.3); ctx.stroke();
+      }else if(p.k === "mz"){
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(gun.ang); ctx.globalCompositeOperation = "lighter";
+        g = ctx.createRadialGradient(10, 0, 0, 10, 0, 46);
+        g.addColorStop(0, "rgba(255,245,200," + L.toFixed(3) + ")"); g.addColorStop(0.4, "rgba(255,160,40," + (0.8 * L).toFixed(3) + ")"); g.addColorStop(1, "rgba(255,90,20,0)");
+        ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(18, 0, 46, 22 * L + 6, 0, 0, 6.3); ctx.fill(); ctx.restore();
+      }else if(p.k === "f"){
+        p.vx *= Math.pow(0.93, dt); p.vy *= Math.pow(0.93, dt);
+        var r = p.r0 * (0.5 + L);
+        ctx.globalCompositeOperation = "lighter";
+        g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+        g.addColorStop(0, "rgba(255," + Math.round(120 + 120 * L) + "," + Math.round(40 + 120 * L * L) + "," + (0.85 * L).toFixed(3) + ")"); g.addColorStop(1, "rgba(255,80,10,0)");
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 6.3); ctx.fill();
+        ctx.globalCompositeOperation = "source-over";
+      }else if(p.k === "d"){
+        p.vy += 0.35 * dt; p.rot += p.vr * dt;
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.globalAlpha = Math.min(1, L * 3); ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx.restore();
+      }else{
+        p.vx *= Math.pow(0.97, dt); p.r += 0.4 * dt;
+        g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
+        g.addColorStop(0, "rgba(" + b.smoke + "," + (Math.sin(L * Math.PI) * 0.3).toFixed(3) + ")"); g.addColorStop(1, "rgba(" + b.smoke + ",0)");
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.3); ctx.fill();
+      }
+    }
+    if(t > 1900 && !b.parts.length && !b.letters.length){ fxShell = null; if(b.demo) fxGoneSync(b.w); }
+  }
+  /* 大象踩扁字（使用者 2026-12-09 加的，看過預覽後定的：小一點、可愛版的小象，從右走到左）：
+     一隻小象從字卡右邊走進來、走到左邊出去，腳踩到哪個字母，那個字母（和音標）就扁掉，每踏一步腳邊噴灰塵。約 2 秒。
+     走的時候把字藏起來、改在 canvas 上一個字母一個字母畫（各自壓扁）；走完把真的字放回來，用 CSS transform 壓成一樣扁，
+     留到換下一張（fxFlat 記著，fxGoneSync 還原）。答對後停 2.6 秒才換題。fxEleph 有值時 fxFrame 每一格呼叫 fxElephStep */
+  var fxEleph = null, fxFlat = null, ELEPH_WALK = 2000, ELEPH_STRIDE = 95;
+  function fxElephStart(){ fxEleph = {t0:performance.now(), last:performance.now(), parts:[], chars:[], els:null, gy:0, step:-1, smoke:fxDark() ? "190,192,200" : "150,150,150", w:fxKey()}; }
+  function fxFlatClear(){ if(fxFlat){ fxFlat.forEach(function(o){ o.el.style.transform = o.el.style.transformOrigin = ""; }); fxFlat = null; } }
+  function fxElephDraw(ctx, x, y, sx, sy, walk){   // 小象（可愛版，側面，頭朝右畫）：(0,0)＝腳底正中間，walk＝腳擺到哪
+    var hi = "#BAC4D3", mid = "#9DA9BC", lo = "#8490A6", far = "#76829A", line = "rgba(58,68,92,.5)", g;
+    function grad(x0, y0, x1, y1){ var gg = ctx.createLinearGradient(x0, y0, x1, y1); gg.addColorStop(0, hi); gg.addColorStop(0.6, mid); gg.addColorStop(1, lo); return gg; }
+    function leg(lx, isFar, ph){
+      var sw = Math.sin(walk + ph) * 0.34, h = 46;
+      function side(){ ctx.lineTo(16, h - 8); ctx.quadraticCurveTo(17, h, 9, h); ctx.lineTo(-9, h); ctx.quadraticCurveTo(-17, h, -16, h - 8); ctx.lineTo(-16, 0); }
+      ctx.save(); ctx.translate(lx, -h); ctx.rotate(sw);
+      ctx.beginPath(); ctx.moveTo(-16, 0); ctx.quadraticCurveTo(0, -22, 16, 0); side(); ctx.closePath();
+      if(isFar) ctx.fillStyle = far; else { g = ctx.createLinearGradient(0, -20, 0, h); g.addColorStop(0, "#95A1B5"); g.addColorStop(1, lo); ctx.fillStyle = g; }
+      ctx.fill();
+      ctx.beginPath(); ctx.moveTo(16, 0); side(); ctx.strokeStyle = line; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.fillStyle = isFar ? "#C9CFDA" : "#F4EFE4";
+      [-8, 0, 8].forEach(function(tx){ ctx.beginPath(); ctx.ellipse(tx + 2, h - 1.5, 3.4, 3.6, 0, Math.PI, 0); ctx.fill(); });
+      ctx.restore();
+    }
+    ctx.save(); ctx.translate(x, y); ctx.scale(sx, sy);
+    ctx.lineCap = ctx.lineJoin = "round";
+    ctx.strokeStyle = lo; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-80, -92); ctx.quadraticCurveTo(-98, -92, -96, -70); ctx.stroke();   // 尾巴
+    ctx.fillStyle = "#5B6680"; ctx.beginPath(); ctx.ellipse(-96, -65, 4, 6.5, 0.15, 0, 6.3); ctx.fill();
+    leg(-34, true, Math.PI); leg(44, true, 0);
+    ctx.beginPath(); ctx.ellipse(-14, -80, 70, 50, 0, 0, 6.3); ctx.fillStyle = grad(0, -130, 0, -30); ctx.fill(); ctx.strokeStyle = line; ctx.lineWidth = 1.4; ctx.stroke();   // 身體
+    ctx.fillStyle = "rgba(255,255,255,.16)"; ctx.beginPath(); ctx.ellipse(-26, -106, 40, 15, -0.1, 0, 6.3); ctx.fill();
+    leg(-56, false, 0); leg(22, false, Math.PI);
+    ctx.beginPath(); ctx.moveTo(96, -122);                                    // 鼻子
+    ctx.bezierCurveTo(124, -112, 120, -76, 118, -60); ctx.bezierCurveTo(117, -50, 124, -47, 131, -53); ctx.bezierCurveTo(138, -58, 143, -50, 137, -42);
+    ctx.bezierCurveTo(126, -30, 102, -34, 101, -58); ctx.bezierCurveTo(100, -72, 98, -80, 86, -86); ctx.closePath();
+    ctx.fillStyle = grad(90, -120, 130, -36); ctx.fill(); ctx.strokeStyle = line; ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.strokeStyle = "rgba(58,68,92,.25)"; ctx.lineWidth = 1.2;
+    [[-78, 104, 119], [-68, 103, 118], [-58, 102, 117]].forEach(function(q){ ctx.beginPath(); ctx.moveTo(q[1] + 2, q[0] + 2); ctx.quadraticCurveTo((q[1] + q[2]) / 2, q[0] + 5, q[2] - 1, q[0]); ctx.stroke(); });
+    ctx.beginPath(); ctx.arc(64, -110, 46, 0, 6.3); ctx.fillStyle = grad(40, -156, 90, -64); ctx.fill(); ctx.strokeStyle = line; ctx.lineWidth = 1.4; ctx.stroke();   // 頭
+    ctx.beginPath(); ctx.moveTo(98, -120); ctx.bezierCurveTo(118, -112, 116, -84, 110, -72); ctx.lineTo(92, -82); ctx.closePath(); ctx.fillStyle = mid; ctx.fill();
+    ctx.fillStyle = "#FDFAF1"; ctx.strokeStyle = "rgba(120,110,90,.5)"; ctx.lineWidth = 0.8;   // 小象牙
+    ctx.beginPath(); ctx.moveTo(90, -88); ctx.quadraticCurveTo(96, -72, 110, -74); ctx.quadraticCurveTo(100, -80, 98, -90); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = "rgba(58,68,92,.6)"; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(70, -80); ctx.quadraticCurveTo(79, -73, 88, -80); ctx.stroke();   // 微笑
+    ctx.fillStyle = "rgba(244,143,177,.5)"; ctx.beginPath(); ctx.ellipse(72, -93, 9, 5.5, 0, 0, 6.3); ctx.fill();   // 腮紅
+    ctx.beginPath(); ctx.ellipse(30, -112, 30, 38, -0.15, 0, 6.3); ctx.fillStyle = grad(0, -150, 50, -76); ctx.fill(); ctx.strokeStyle = line; ctx.lineWidth = 1.4; ctx.stroke();   // 耳朵
+    ctx.beginPath(); ctx.ellipse(28, -110, 19, 27, -0.15, 0, 6.3); ctx.fillStyle = "#F2C2CC"; ctx.fill();
+    ctx.fillStyle = "#232838"; ctx.beginPath(); ctx.ellipse(84, -116, 6.2, 7.2, 0, 0, 6.3); ctx.fill();   // 眼睛
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(86.2, -119, 2.5, 0, 6.3); ctx.fill(); ctx.beginPath(); ctx.arc(82, -112.6, 1.1, 0, 6.3); ctx.fill();
+    ctx.strokeStyle = "rgba(58,68,92,.6)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(76, -128); ctx.quadraticCurveTo(83, -133, 91, -129); ctx.stroke();
+    ctx.restore();
+  }
+  function fxElephStep(ctx){
+    var b = fxEleph, now = performance.now(), i, j, p, L, g, s, a;
+    if(!b.els){                          // 第一格才量：把字（和音標）藏起來，改在 canvas 上一個字母一個字母畫
+      var tg = fxTarget();
+      if(!tg){ fxEleph = null; return; }
+      fxFlatClear();
+      var cr = el.card.getBoundingClientRect(), list = fxWithIpa(tg);
+      b.els = list.map(function(n){ var r = n.getBoundingClientRect(); return {el:n, cx:r.left - cr.left + r.width / 2, bottom:r.bottom - cr.top, sy:n === el.cardmean ? 0.2 : 0.11, drop:0}; });
+      b.gy = Math.min(fxH - 8, Math.max(b.els[b.els.length - 1].bottom, 126));   // 地面：最下面那一行的底；但至少離字卡上緣 126px，小象（高約 110px，使用者說再小一點點所以是 0.7 倍）才不會被字卡上緣截掉（使用者 2026-12-09 回報）
+      b.els.forEach(function(o, k){ o.drop = b.gy - o.bottom - (k < b.els.length - 1 ? 7 : 0); });   // 字被踩到地面上，單字貼在音標上面
+      fxChars(list, function(c, ni){ c.o = b.els[ni]; c.t = -1; b.chars.push(c); });
+      list.forEach(function(n){ n.style.visibility = "hidden"; });
+      b.t0 = b.last = now;
+    }
+    var t = now - b.t0, dt = Math.min(3, Math.max(0.25, (now - b.last) / 16.667)); b.last = now;
+    var q = Math.min(1, t / ELEPH_WALK), x = fxW + 120 - (fxW + 240) * q, ph = t / ELEPH_STRIDE, gy = b.gy;
+    for(i = 0; i < b.chars.length; i++){ // 字母：最前面那隻腳一到就在 60 毫秒內扁掉。壓法跟最後套在整個字上的 transform 一樣（對那一行的底、左右對中間）
+      var c = b.chars[i], o = c.o;
+      if(c.t < 0 && x - 44 <= c.x) c.t = t;
+      var e = c.t < 0 ? 0 : Math.min(1, (t - c.t) / 60), kx = 1 + 0.16 * e, ky = 1 - (1 - o.sy) * e;
+      ctx.save(); ctx.translate(o.cx + (c.x - o.cx) * kx, o.bottom + o.drop * e - (o.bottom - c.bottom) * ky); ctx.scale(kx, ky);
+      ctx.font = c.font; ctx.fillStyle = c.c; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(c.ch, 0, -c.h / 2);
+      ctx.restore();
+    }
+    var st = Math.floor(ph / Math.PI);   // 每踏一步噴一次灰塵（前腳、後腳各一處）
+    if(st !== b.step && t < ELEPH_WALK){
+      b.step = st;
+      [x - 30, x + 32].forEach(function(fx0){
+        if(fx0 < -10 || fx0 > fxW + 10) return;
+        for(j = 0; j < 7; j++){ s = j % 2 ? 1 : -1; b.parts.push({k:"s", x:fx0 + s * fxRnd(4, 18), y:gy - fxRnd(0, 6), vx:s * fxRnd(0.6, 2.6), vy:fxRnd(-1.2, -0.2), life:1, dec:fxRnd(0.018, 0.03), r:fxRnd(5, 10)}); }
+        for(j = 0; j < 4; j++){ a = fxRnd(-Math.PI, 0); b.parts.push({k:"d", x:fx0 + fxRnd(-14, 14), y:gy - 2, vx:Math.cos(a) * fxRnd(1, 4), vy:Math.sin(a) * fxRnd(2, 5), life:1, dec:fxRnd(0.025, 0.04), r:fxRnd(1, 2.2)}); }
+      });
+    }
+    if(t < ELEPH_WALK){
+      ctx.fillStyle = "rgba(0,0,0,.13)"; ctx.beginPath(); ctx.ellipse(x - 5, gy - 1, 66, 5.5, 0, 0, 6.3); ctx.fill();   // 影子
+      fxElephDraw(ctx, x, gy - Math.abs(Math.sin(ph)) * 3, -0.7, 0.7, ph);   // 水平翻過來：頭朝左
+    }
+    for(i = b.parts.length - 1; i >= 0; i--){
+      p = b.parts[i]; p.life -= p.dec * dt; if(p.life <= 0){ b.parts.splice(i, 1); continue; }
+      L = p.life;
+      if(p.k === "d"){
+        p.vy += 0.3 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+        ctx.fillStyle = "rgba(" + b.smoke + "," + L.toFixed(3) + ")"; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.3); ctx.fill();
+      }else{
+        p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= Math.pow(0.94, dt); p.r += 0.4 * dt;
+        g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
+        g.addColorStop(0, "rgba(" + b.smoke + "," + (Math.sin(L * Math.PI) * 0.34).toFixed(3) + ")"); g.addColorStop(1, "rgba(" + b.smoke + ",0)");
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.3); ctx.fill();
+      }
+    }
+    if(t >= ELEPH_WALK && !b.parts.length){   // 走完：真的字放回來。正式的壓成一樣扁、留到換字；試放的直接還原
+      fxEleph = null;
+      if(!b.demo){
+        fxFlat = b.els; fxFlat.w = b.w;
+        b.els.forEach(function(o){ o.el.style.transformOrigin = "50% 100%"; o.el.style.transform = "translateY(" + o.drop.toFixed(1) + "px) scale(1.16," + o.sy + ")"; });
+      }
+      fxGoneSync(b.w);
+    }
+  }
+  function fxPlaneDraw(ctx, x, y, ang, t){   // 卡通小飛機，機頭朝右畫
+    ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(1.9, 1.9);
+    ctx.fillStyle = "#B8402E";             // 尾翼
+    ctx.beginPath(); ctx.moveTo(-20, -1); ctx.lineTo(-27, -13); ctx.lineTo(-19, -13); ctx.lineTo(-12, -2); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#9C3424";             // 後面那片機翼
+    ctx.beginPath(); ctx.moveTo(2, 0); ctx.lineTo(-8, -12); ctx.lineTo(-3, -12); ctx.lineTo(9, 0); ctx.closePath(); ctx.fill();
+    var g = ctx.createLinearGradient(0, -7, 0, 7);   // 機身
+    g.addColorStop(0, "#F7F3EA"); g.addColorStop(1, "#C9C2B3");
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.moveTo(-24, -2); ctx.quadraticCurveTo(-6, -8, 14, -6); ctx.quadraticCurveTo(22, -5, 22, 0);
+    ctx.quadraticCurveTo(22, 5, 14, 6); ctx.quadraticCurveTo(-6, 7, -24, 2); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#B8402E"; ctx.fillRect(-14, -1.2, 30, 2.4);   // 紅色腰線
+    ctx.fillStyle = "#4E7FB8";             // 駕駛艙窗戶
+    ctx.beginPath(); ctx.moveTo(6, -5.5); ctx.quadraticCurveTo(12, -10, 15, -5); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#D24A35";             // 前面那片機翼
+    ctx.beginPath(); ctx.moveTo(4, 1); ctx.lineTo(-10, 14); ctx.lineTo(-4, 14); ctx.lineTo(11, 1); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#555"; ctx.fillRect(22, -1.5, 3, 3);          // 螺旋槳
+    ctx.globalAlpha = 0.6; ctx.fillStyle = "#777";
+    ctx.beginPath(); ctx.ellipse(25, 0, 1.5, 11 * Math.abs(Math.sin(t / 18)) + 2, 0, 0, 6.3); ctx.fill();
+    ctx.restore(); ctx.globalAlpha = 1;
+  }
+  function fxPlaneBoom(b){               // 撞上：量每個字元的位置、把字藏起來，放火球、碎片、煙
+    var r = el.card.getBoundingClientRect(), i, a, v;
+    var rg = document.createRange();
+    var els = [b.el]; if(b.el === el.glyph && !el.cardmean.hidden) els.push(el.cardmean);   // 音標也一起炸飛
+    els.forEach(function(node0){
+      var walk = document.createTreeWalker(node0, NodeFilter.SHOW_TEXT, null, false), node;
+      while((node = walk.nextNode())){
+        var pcs = getComputedStyle(node.parentNode), txt = node.nodeValue;
+        for(i = 0; i < txt.length; i++){
+          if(/\s/.test(txt.charAt(i))) continue;
+          rg.setStart(node, i); rg.setEnd(node, i + 1);
+          var q = rg.getBoundingClientRect();
+          if(!q.width) continue;
+          var cx = q.left - r.left + q.width / 2, cy = q.top - r.top + q.height / 2;
+          var dx = cx - b.hit.x, dy = cy - b.hit.y, d = Math.sqrt(dx * dx + dy * dy) || 1, f = 2.5 + 9 / (d / 45 + 1);   // 照離爆炸點的方向炸飛，近的飛得比較快
+          b.letters.push({ch:txt.charAt(i), x:cx, y:cy, vx:dx / d * f * fxRnd(0.7, 1.1), vy:dy / d * f * 0.4 - fxRnd(3, 5.5), rot:0, vr:fxRnd(-0.16, 0.16),
+            font:pcs.fontStyle + " " + pcs.fontWeight + " " + pcs.fontSize + " " + pcs.fontFamily, c:pcs.color});
+        }
+      }
+      node0.style.visibility = "hidden";
+    });
+    b.boom = true;
+    b.parts.push({k:"flash", life:1, dec:0.09}); b.parts.push({k:"ring", r:6, life:1, dec:0.04});
+    for(i = 0; i < 70; i++){ a = fxRnd(0, 6.3); v = fxRnd(1, 6.5); b.parts.push({k:"f", x:b.hit.x, y:b.hit.y, vx:Math.cos(a) * v, vy:Math.sin(a) * v - 1, life:1, dec:fxRnd(0.025, 0.045), r0:fxRnd(4, 9)}); }
+    for(i = 0; i < 26; i++){ a = fxRnd(0, 6.3); v = fxRnd(3, 9); b.parts.push({k:"d", x:b.hit.x, y:b.hit.y, vx:Math.cos(a) * v, vy:Math.sin(a) * v - 3, life:1, dec:fxRnd(0.012, 0.02), rot:fxRnd(0, 6), vr:fxRnd(-0.4, 0.4), w:fxRnd(3, 7), h:fxRnd(2, 4), c:["#D24A35", "#F7F3EA", "#555", "#B8402E"][i % 4]}); }
+    for(i = 0; i < 14; i++) b.parts.push({k:"s", x:b.hit.x + fxRnd(-20, 20), y:b.hit.y + fxRnd(-10, 10), vx:fxRnd(-0.6, 0.6), vy:fxRnd(-1.4, -0.5), life:1, dec:fxRnd(0.008, 0.013), r:fxRnd(10, 18)});
+  }
+  function fxPlaneStep(ctx){
+    var b = fxPlane, now = performance.now(), i, p, gr;
+    if(!b.el){                           // 第一格才量：這時字卡已經照作答結果畫好（聽音作答後才顯示單字）
+      b.el = fxTarget();
+      if(!b.el){ fxPlane = null; return; }
+      var r = el.card.getBoundingClientRect(), a = b.el.getBoundingClientRect(), cs = getComputedStyle(document.documentElement), card = fxHex(cs.getPropertyValue("--card").trim());
+      b.hit = {x:a.left - r.left + a.width * 0.5, y:a.top - r.top + a.height * 0.55};
+      b.smoke = card[0] + card[1] + card[2] < 300 ? "190,192,200" : "150,150,150";
+      b.t0 = b.last = now;
+    }
+    var t = now - b.t0, dt = Math.min(3, Math.max(0.25, (now - b.last) / 16.667)); b.last = now;
+    if(t < PLANE_FLY){                   // 從字卡左上角外面平飛進來，再往下彎衝到單字中間，越飛越快
+      var u = t / PLANE_FLY, e = u * u * (1.6 - 0.6 * u), k = 1 - e;
+      var p0x = -70, p0y = fxH * 0.16, p1x = b.hit.x * 0.55, p1y = fxH * 0.1;
+      var px = k * k * p0x + 2 * k * e * p1x + e * e * b.hit.x, py = k * k * p0y + 2 * k * e * p1y + e * e * b.hit.y;
+      var dx = 2 * k * (p1x - p0x) + 2 * e * (b.hit.x - p1x), dy = 2 * k * (p1y - p0y) + 2 * e * (b.hit.y - p1y);
+      if(Math.random() < 0.9 * dt) b.parts.push({k:"s", x:px - dx * 0.03, y:py - dy * 0.03, vx:fxRnd(-0.2, 0.2), vy:fxRnd(-0.3, 0.1), life:1, dec:fxRnd(0.02, 0.03), r:fxRnd(4, 7)});
+      fxPlaneDraw(ctx, px, py, Math.atan2(dy, dx), t);
+    }else if(!b.boom) fxPlaneBoom(b);
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    for(i = b.letters.length - 1; i >= 0; i--){   // 被炸飛的字母
+      p = b.letters[i];
+      p.vy += 0.42 * dt; p.vx *= Math.pow(0.99, dt); p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+      if(p.y > fxH + 60){ b.letters.splice(i, 1); continue; }
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.font = p.font; ctx.fillStyle = p.c; ctx.fillText(p.ch, 0, 0); ctx.restore();
+    }
+    for(i = b.parts.length - 1; i >= 0; i--){
+      p = b.parts[i];
+      p.life -= p.dec * dt;
+      if(p.life <= 0){ b.parts.splice(i, 1); continue; }
+      var L = p.life;
+      if(p.k === "flash"){
+        gr = ctx.createRadialGradient(b.hit.x, b.hit.y, 0, b.hit.x, b.hit.y, 120);
+        gr.addColorStop(0, "rgba(255,250,220," + L.toFixed(2) + ")"); gr.addColorStop(1, "rgba(255,200,120,0)");
+        ctx.fillStyle = gr; ctx.fillRect(0, 0, fxW, fxH);
+      }else if(p.k === "ring"){
+        p.r += 7 * dt;
+        ctx.strokeStyle = "rgba(255,190,90," + (L * 0.8).toFixed(2) + ")"; ctx.lineWidth = 3 * L + 1;
+        ctx.beginPath(); ctx.arc(b.hit.x, b.hit.y, p.r, 0, 6.3); ctx.stroke();
+      }else if(p.k === "f"){             // 火球
+        p.x += p.vx * dt; p.y += p.vy * dt;
+        var dr = Math.pow(0.94, dt); p.vx *= dr; p.vy = p.vy * dr - 0.08 * dt;
+        var rr = p.r0 + (1 - L) * 22, c = L > 0.75 ? "255,240,190" : L > 0.5 ? "255,180,60" : L > 0.3 ? "255,110,25" : "210,60,20";
+        ctx.globalCompositeOperation = "lighter";
+        gr = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, rr);
+        gr.addColorStop(0, "rgba(" + c + "," + (0.6 * Math.min(1, L / 0.35)).toFixed(3) + ")"); gr.addColorStop(1, "rgba(" + c + ",0)");
+        ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(p.x, p.y, rr, 0, 6.3); ctx.fill();
+        ctx.globalCompositeOperation = "source-over";
+      }else if(p.k === "d"){             // 飛機碎片
+        p.vy += 0.3 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+        ctx.save(); ctx.globalAlpha = Math.min(1, L * 2); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+        ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx.restore();
+      }else{                             // 煙
+        p.x += p.vx * dt; p.y += p.vy * dt; p.r += 0.3 * dt;
+        gr = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
+        gr.addColorStop(0, "rgba(" + b.smoke + "," + (Math.sin(L * Math.PI) * 0.35).toFixed(3) + ")"); gr.addColorStop(1, "rgba(" + b.smoke + ",0)");
+        ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.3); ctx.fill();
+      }
+    }
+    if(b.boom && !b.parts.length && !b.letters.length){ fxPlane = null; if(b.demo) fxGoneSync(b.w); }   // 放完：字留著不見，等換字時放回來（試放的馬上放回來）
+  }
+  /* 小鳥叼字（使用者 2026-12-09 加的）：一隻藍色小鳥拍著翅膀從字卡右上角飛進來，停在單字上面用爪子抓住它，
+     帶著整個字（連同音標）往左上角飛走，字掛在下面跟著晃，留下幾根羽毛慢慢飄落。整段約 2.5 秒。
+     抓住的那一刻跟飛機撞字一樣用 Range 量出每個字元的位置（相對爪子），把原本的字和音標藏起來（visibility:hidden），
+     改在 canvas 上跟著小鳥畫；字留著不見到換下一張（fxGoneSync）。放的時候答對後停 2.7 秒才換題。
+     fxBird 有值時 fxFrame 每一格呼叫 fxBirdStep */
+  var fxBird = null, BIRD_IN = 950, BIRD_HOLD = 300, BIRD_OUT = 1300;   // 飛進來、抓住、飛走各幾毫秒
+  function fxBirdStart(){ fxBird = {t0:performance.now(), last:performance.now(), el:null, chars:[], feathers:[], grabbed:false, swing:0, swingV:0, prevX:0, w:fxKey()}; }
+  function fxBirdDraw(ctx, x, y, flap, tilt, legs){   // 小鳥，朝左畫。flap：翅膀拍到哪裡（-1 在上、1 在下）
+    ctx.save(); ctx.translate(x, y); ctx.rotate(tilt); ctx.scale(1.7, 1.7);
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    if(legs){                            // 爪子往下抓
+      ctx.strokeStyle = "#E39A2B"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-3, 9); ctx.lineTo(-4, 18); ctx.moveTo(5, 9); ctx.lineTo(5, 18); ctx.stroke();
+    }
+    ctx.fillStyle = "#2F5E9E";           // 尾巴
+    ctx.beginPath(); ctx.moveTo(12, -2); ctx.lineTo(30, -8); ctx.lineTo(28, 1); ctx.lineTo(30, 7); ctx.lineTo(12, 5); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#2B5590";           // 後面那片翅膀
+    ctx.beginPath(); ctx.moveTo(-4, -4); ctx.quadraticCurveTo(6, -10 + 10 * flap, 16, -6 + 18 * flap); ctx.quadraticCurveTo(8, 0, 6, 0); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#4A86D4";           // 身體
+    ctx.beginPath(); ctx.ellipse(2, 1, 16, 10.5, 0, 0, 6.3); ctx.fill();
+    ctx.fillStyle = "#F4EBD8";           // 肚子
+    ctx.beginPath(); ctx.ellipse(0, 5, 11, 5.5, 0, 0, 6.3); ctx.fill();
+    ctx.fillStyle = "#4A86D4";           // 頭
+    ctx.beginPath(); ctx.arc(-13, -6, 8.5, 0, 6.3); ctx.fill();
+    ctx.fillStyle = "#F0A63A";           // 嘴
+    ctx.beginPath(); ctx.moveTo(-20, -8); ctx.lineTo(-30, -4.5); ctx.lineTo(-20, -2.5); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(-15, -8, 2.8, 0, 6.3); ctx.fill();
+    ctx.fillStyle = "#1B2030"; ctx.beginPath(); ctx.arc(-15.6, -8, 1.5, 0, 6.3); ctx.fill();
+    ctx.fillStyle = "#6BA4EA";           // 前面那片翅膀：翼尖跟著 flap 上下
+    ctx.beginPath(); ctx.moveTo(-6, -2); ctx.quadraticCurveTo(4, -6 + 20 * flap, 20, -2 + 30 * flap);
+    ctx.quadraticCurveTo(12, 4 + 6 * flap, 9, 4); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  function fxBirdGrab(b, px, py){        // 抓住：量每個字元相對爪子（px, py）的位置，把字（和音標）藏起來，掉幾根羽毛
+    var r = el.card.getBoundingClientRect(), rg = document.createRange(), i;
+    var els = [b.el]; if(b.el === el.glyph && !el.cardmean.hidden) els.push(el.cardmean);
+    els.forEach(function(node0){
+      var walk = document.createTreeWalker(node0, NodeFilter.SHOW_TEXT, null, false), node;
+      while((node = walk.nextNode())){
+        var pcs = getComputedStyle(node.parentNode), txt = node.nodeValue;
+        for(i = 0; i < txt.length; i++){
+          if(/\s/.test(txt.charAt(i))) continue;
+          rg.setStart(node, i); rg.setEnd(node, i + 1);
+          var q = rg.getBoundingClientRect();
+          if(!q.width) continue;
+          b.chars.push({ch:txt.charAt(i), dx:q.left - r.left + q.width / 2 - px, dy:q.top - r.top + q.height / 2 - py,
+            font:pcs.fontStyle + " " + pcs.fontWeight + " " + pcs.fontSize + " " + pcs.fontFamily, c:pcs.color});
+        }
+      }
+      node0.style.visibility = "hidden";
+    });
+    b.grabbed = true;
+    for(i = 0; i < 5; i++) b.feathers.push({x:px + fxRnd(-16, 20), y:py - 30 + fxRnd(-6, 8), vx:fxRnd(-0.7, 0.9), vy:fxRnd(0.2, 0.7), rot:fxRnd(0, 6.3), vr:fxRnd(-0.06, 0.06), ph:fxRnd(0, 6.3), life:1, c:["#4A86D4", "#6BA4EA", "#2F5E9E"][i % 3]});
+  }
+  function fxBirdStep(ctx){
+    var b = fxBird, now = performance.now(), i, p;
+    if(!b.el){                           // 第一格才量：這時字卡已經照作答結果畫好
+      b.el = fxTarget();
+      if(!b.el){ fxBird = null; return; }
+      var r = el.card.getBoundingClientRect(), a = b.el.getBoundingClientRect();
+      b.gx = a.left - r.left + a.width / 2 + 6; b.gy = a.top - r.top - 28;   // 抓住時小鳥的位置：字的正上方
+      b.far = a.width;
+      b.t0 = b.last = now;
+    }
+    var t = now - b.t0, dt = Math.min(3, Math.max(0.25, (now - b.last) / 16.667)); b.last = now;
+    var x, y, tilt = 0, sp = 70, u, e, k, gx = b.gx, gy = b.gy;
+    if(t < BIRD_IN){                     // 從右上角外面飛進來，畫一條往下彎的弧線，越來越慢
+      u = t / BIRD_IN; e = 1 - Math.pow(1 - u, 2.2); k = 1 - e;
+      x = k * k * (fxW + 60) + 2 * k * e * fxW * 0.72 + e * e * gx; y = k * k * fxH * 0.12 + 2 * k * e * -30 + e * e * gy;
+      tilt = -0.18 * k;
+    }else if(t < BIRD_IN + BIRD_HOLD){   // 抓住：往下沉一下再用力拍
+      u = (t - BIRD_IN) / BIRD_HOLD;
+      x = gx; y = gy + Math.sin(u * Math.PI) * 5; sp = 45;
+      if(u > 0.45 && !b.grabbed) fxBirdGrab(b, gx + 1, gy + 29);
+    }else{                               // 帶著字飛走：往左上角，越來越快
+      u = Math.min(1, (t - BIRD_IN - BIRD_HOLD) / BIRD_OUT); e = u * u * (0.6 + 0.4 * u); k = 1 - e;
+      if(!b.grabbed) fxBirdGrab(b, gx + 1, gy + 29);   // 畫面卡了一下、跳過了抓住那一段：補抓
+      x = k * k * gx + 2 * k * e * (gx - fxW * 0.1) + e * e * (-b.far - 90); y = k * k * gy + 2 * k * e * (gy - fxH * 0.42) + e * e * (-fxH * 0.5 - 40);
+      tilt = 0.22 * Math.min(1, u * 3); sp = 50;
+    }
+    y += Math.sin(t / 90) * 2.5;         // 拍翅膀時身體上下晃
+    if(b.grabbed){                       // 被抓走的字：掛在爪子下面跟著晃（小鳥往哪邊飛，字就往反方向甩）
+      b.swingV += (-b.swing * 0.06 - (x - b.prevX) / dt * 0.004) * dt; b.swingV *= Math.pow(0.93, dt); b.swing += b.swingV * dt;
+      b.swing = Math.max(-0.5, Math.min(0.5, b.swing));
+      ctx.save(); ctx.translate(x + 1, y + 29); ctx.rotate(b.swing);
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      for(i = 0; i < b.chars.length; i++){ p = b.chars[i]; ctx.font = p.font; ctx.fillStyle = p.c; ctx.fillText(p.ch, p.dx, p.dy); }
+      ctx.restore();
+    }
+    b.prevX = x;
+    fxBirdDraw(ctx, x, y, Math.sin(t / sp), tilt, t > BIRD_IN * 0.8);
+    for(i = b.feathers.length - 1; i >= 0; i--){   // 羽毛左右搖著慢慢飄下來
+      p = b.feathers[i];
+      p.ph += 0.07 * dt; p.x += (p.vx + Math.sin(p.ph) * 0.9) * dt; p.y += p.vy * dt; p.rot += (p.vr + Math.cos(p.ph) * 0.03) * dt; p.life -= 0.006 * dt;
+      if(p.life <= 0 || p.y > fxH + 10){ b.feathers.splice(i, 1); continue; }
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.globalAlpha = Math.min(1, p.life * 2.5);
+      ctx.fillStyle = p.c; ctx.beginPath(); ctx.ellipse(0, 0, 7, 2.4, 0, 0, 6.3); ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(-7, 0); ctx.lineTo(7, 0); ctx.stroke();
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+    if(t > BIRD_IN + BIRD_HOLD + BIRD_OUT && !b.feathers.length){ fxBird = null; if(b.demo) fxGoneSync(b.w); }   // 放完：字留著不見，等換字時放回來（試放的馬上放回來）
+  }
+  /* 沖進馬桶（使用者 2026-12-09 加的）：一個馬桶直接出現在字卡下緣中間，把手一壓，單字和音標的字母馬上被吸過去——
+     一開始慢、越來越快，越靠近越被拉長，一口氣吸進排水孔；旁邊的水只短短捲一下，最後噴一片水花，馬桶淡掉。
+     整段固定約 1.4 秒，字長字短都一樣（使用者指定：漩渦不要久，字要像被吸進去）。
+     第一格就用 Range 量出每個字元的位置、把原本的字和音標藏起來，改在 canvas 上畫（所以字會在馬桶前面）；
+     字留著不見到換下一張（fxGoneSync）。放的時候答對後停 1.9 秒才換題。fxFlush 有值時 fxFrame 每一格呼叫 fxFlushStep */
+  var fxFlush = null, FLUSH_UP = 180, FLUSH_SUCK = 520, FLUSH_SPREAD = 300, FLUSH_DOWN = 200;   // 出現後多久開始沖、一個字吸進去要多久、第一個到最後一個字隔多久、最後淡掉（毫秒）
+  function fxFlushStart(){ fxFlush = {t0:performance.now(), last:performance.now(), el:null, chars:[], drops:[], water:[], big:false, w:fxKey()}; }
+  function fxRRect(ctx, x, y, w, h, r){ ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+  // 馬桶（正面）：(bx, by)＝馬桶口的位置。spin＝水轉到哪裡，level＝水還剩多少（1 滿、0 沖光），press＝把手壓下去多少
+  function fxToilet(ctx, bx, by, spin, level, press){
+    var line = "#A9A396", body = "#F4F1EA", i;
+    ctx.lineWidth = 1.5; ctx.strokeStyle = line; ctx.lineJoin = "round";
+    ctx.fillStyle = "#DDD8CB"; fxRRect(ctx, bx - 36, by - 64, 72, 50, 6); ctx.fill(); ctx.stroke();   // 水箱
+    ctx.fillStyle = body; fxRRect(ctx, bx - 40, by - 71, 80, 11, 4); ctx.fill(); ctx.stroke();        // 水箱蓋
+    ctx.save(); ctx.translate(bx - 24, by - 50); ctx.rotate(press * 0.7);                              // 把手
+    ctx.strokeStyle = "#8E9AA8"; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(13, 0); ctx.stroke();
+    ctx.fillStyle = "#8E9AA8"; ctx.beginPath(); ctx.arc(0, 0, 3, 0, 6.3); ctx.fill(); ctx.restore();
+    ctx.lineWidth = 1.5; ctx.strokeStyle = line; ctx.fillStyle = body;                                 // 馬桶身
+    ctx.beginPath(); ctx.moveTo(bx - 48, by); ctx.bezierCurveTo(bx - 48, by + 30, bx - 30, by + 40, bx - 24, by + 48);
+    ctx.lineTo(bx + 24, by + 48); ctx.bezierCurveTo(bx + 30, by + 40, bx + 48, by + 30, bx + 48, by); ctx.closePath(); ctx.fill(); ctx.stroke();
+    fxRRect(ctx, bx - 28, by + 46, 56, 11, 4); ctx.fill(); ctx.stroke();                               // 底座
+    ctx.fillStyle = "#FBF9F4"; ctx.beginPath(); ctx.ellipse(bx, by, 50, 14, 0, 0, 6.3); ctx.fill(); ctx.stroke();   // 馬桶口的邊
+    ctx.fillStyle = "#C9C3B4"; ctx.beginPath(); ctx.ellipse(bx, by + 1, 39, 9.5, 0, 0, 6.3); ctx.fill();            // 裡面
+    if(level > 0.02){                    // 水：越沖越少，上面幾道白色的水紋跟著轉
+      var k = 0.25 + 0.75 * level;
+      ctx.fillStyle = "#6FB1E6"; ctx.beginPath(); ctx.ellipse(bx, by + 2, 37 * k, 8.5 * k, 0, 0, 6.3); ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = 1.6; ctx.lineCap = "round";
+      for(i = 0; i < 5; i++){ ctx.beginPath(); ctx.ellipse(bx, by + 2, (32 - 6 * i) * k, (7.2 - 1.4 * i) * k, 0, spin + i * 1.3, spin + i * 1.3 + 1.9); ctx.stroke(); }
+    }
+    ctx.fillStyle = "#3A4252"; ctx.beginPath(); ctx.ellipse(bx, by + 2, 5, 1.8, 0, 0, 6.3); ctx.fill();   // 排水孔
+  }
+  function fxFlushTake(b){               // 量每個字元的位置，把字（和音標）藏起來；離馬桶口近的（中間的字）先被吸走
+    var r = el.card.getBoundingClientRect(), rg = document.createRange(), i, top = null;
+    var els = [b.el]; if(b.el === el.glyph && !el.cardmean.hidden) els.push(el.cardmean);
+    els.forEach(function(node0, ni){
+      var walk = document.createTreeWalker(node0, NodeFilter.SHOW_TEXT, null, false), node;
+      while((node = walk.nextNode())){
+        var pcs = getComputedStyle(node.parentNode), txt = node.nodeValue;
+        for(i = 0; i < txt.length; i++){
+          if(/\s/.test(txt.charAt(i))) continue;
+          rg.setStart(node, i); rg.setEnd(node, i + 1);
+          var q = rg.getBoundingClientRect();
+          if(!q.width) continue;
+          b.chars.push({ch:txt.charAt(i), sx:q.left - r.left + q.width / 2, sy:q.top - r.top + q.height / 2, late:ni ? 30 : 0, turn:fxRnd(0.7, 1) * Math.PI,
+            font:pcs.fontStyle + " " + pcs.fontWeight + " " + pcs.fontSize + " " + pcs.fontFamily, c:pcs.color});
+        }
+      }
+      node0.style.visibility = "hidden";
+    });
+    var n = b.chars.length;
+    b.chars.map(function(c, j){ return [Math.abs(c.sx - b.bx) + c.late, j]; }).sort(function(x, y){ return x[0] - y[0]; })
+      .forEach(function(pr, k){ b.chars[pr[1]].delay = k * FLUSH_SPREAD / Math.max(1, n - 1); });
+  }
+  function fxFlushStep(ctx){
+    var b = fxFlush, now = performance.now(), i, p;
+    if(!b.el){                           // 第一格才量：這時字卡已經照作答結果畫好
+      b.el = fxTarget();
+      if(!b.el){ fxFlush = null; return; }
+      b.bx = fxW / 2; b.by0 = fxH - 46;  // 馬桶口：字卡下緣中間
+      b.t0 = b.last = now;
+      fxFlushTake(b);
+    }
+    var t = now - b.t0, dt = Math.min(3, Math.max(0.25, (now - b.last) / 16.667)); b.last = now;
+    var bx = b.bx, endSuck = FLUSH_UP + FLUSH_SPREAD + FLUSH_SUCK, endAll = endSuck + 150 + FLUSH_DOWN;
+    var on = t > FLUSH_UP && t < endSuck;                 // 沖水中：整個馬桶微微震動
+    var alpha = Math.min(1, t / 110) * (t > endSuck + 150 ? Math.max(0, 1 - (t - endSuck - 150) / FLUSH_DOWN) : 1);
+    var by = b.by0 + (on ? fxRnd(-1.2, 1.2) : 0);
+    var level = t < FLUSH_UP ? 1 : t < endSuck ? 1 - 0.85 * (t - FLUSH_UP) / (endSuck - FLUSH_UP) : Math.min(1, 0.15 + (t - endSuck) / 300);
+    ctx.save(); ctx.globalAlpha = alpha; ctx.translate(on ? fxRnd(-1.2, 1.2) : 0, 0);
+    fxToilet(ctx, bx, by, t / (on ? 38 : 600), level, t > FLUSH_UP - 160 && t < FLUSH_UP + 260 ? Math.sin((t - FLUSH_UP + 160) / 420 * Math.PI) : 0);
+    ctx.restore();
+    if(on && t < endSuck - FLUSH_SUCK * 0.45){            // 一道一道的水從四周被吸進馬桶口，只捲一下
+      for(i = 0; i < 6 * dt; i++) b.water.push({r0:(Math.random() < 0.5 ? -1 : 1) * fxRnd(50, Math.min(fxW * 0.46, 190)), h0:fxRnd(30, Math.max(40, b.by0 - 30)), u:0, sp:fxRnd(0.04, 0.06), turn:fxRnd(1.1, 1.8) * Math.PI, w:fxRnd(1.4, 3), c:Math.random() < 0.3 ? "210,235,255" : "111,177,230"});
+      if(Math.random() < 0.7 * dt) b.drops.push({x:bx + fxRnd(-30, 30), y:by, vx:fxRnd(-2.2, 2.2), vy:fxRnd(-6, -3), life:1, r:fxRnd(1.5, 3)});
+    }
+    var wpos = function(p, u){ var e = u * u, k = 1 - e, a = e * p.turn; return [bx + p.r0 * k * Math.cos(a), by + 2 - p.h0 * Math.pow(k, 1.6) + Math.abs(p.r0) * k * Math.sin(a) * 0.22]; };
+    ctx.lineCap = "round";
+    for(i = b.water.length - 1; i >= 0; i--){
+      p = b.water[i];
+      var u0 = p.u; p.u += p.sp * dt;
+      if(p.u >= 1){ b.water.splice(i, 1); continue; }
+      var w0 = wpos(p, Math.max(0, u0 - 0.05)), w1 = wpos(p, u0), w2 = wpos(p, p.u);
+      ctx.strokeStyle = "rgba(" + p.c + "," + (Math.min(1, p.u * 5) * (1 - p.u * 0.5) * 0.75).toFixed(2) + ")"; ctx.lineWidth = p.w * (1 - p.u * 0.6);
+      ctx.beginPath(); ctx.moveTo(w0[0], w0[1]); ctx.quadraticCurveTo(w1[0], w1[1], w2[0], w2[1]); ctx.stroke();
+    }
+    if(t > endSuck && !b.big){           // 最後一口吸進去：噴一大片水花
+      b.big = true;
+      for(i = 0; i < 26; i++) b.drops.push({x:bx + fxRnd(-24, 24), y:by, vx:fxRnd(-3.4, 3.4), vy:fxRnd(-9, -4), life:1, r:fxRnd(1.5, 3.4)});
+    }
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    for(i = 0; i < b.chars.length; i++){ // 字被吸過去：一開始慢、越來越快，越靠近越小、越被拉長
+      p = b.chars[i];
+      var u = Math.min(1, Math.max(0, (t - FLUSH_UP - p.delay) / FLUSH_SUCK));
+      if(u >= 1){ if(!p.gone){ p.gone = true; for(var j = 0; j < 4; j++) b.drops.push({x:bx + fxRnd(-10, 10), y:by, vx:fxRnd(-2, 2), vy:fxRnd(-6.5, -3), life:1, r:fxRnd(1.5, 2.8)}); } continue; }
+      var e = Math.pow(u, 2.6), k = 1 - e, r0 = p.sx - bx, a = e * p.turn, sc = 1 - 0.85 * e;
+      ctx.save(); ctx.translate(bx + r0 * k * Math.cos(a), by + 2 - (by + 2 - p.sy) * k + Math.abs(r0) * k * Math.sin(a) * 0.12);
+      ctx.rotate(e * p.turn * (r0 < 0 ? -0.5 : 0.5)); ctx.scale(sc * (1 - 0.35 * e), sc * (1 + 1.1 * e));
+      ctx.globalAlpha = u > 0.9 ? (1 - u) * 10 : 1; ctx.font = p.font; ctx.fillStyle = p.c; ctx.fillText(p.ch, 0, 0);
+      ctx.restore();
+    }
+    for(i = b.drops.length - 1; i >= 0; i--){   // 濺起來的水珠
+      p = b.drops[i];
+      p.vy += 0.3 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= 0.035 * dt;
+      if(p.life <= 0){ b.drops.splice(i, 1); continue; }
+      ctx.globalAlpha = p.life; ctx.fillStyle = "#6FB1E6"; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.3); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    if(t > endAll && !b.drops.length && !b.water.length){ fxFlush = null; if(b.demo) fxGoneSync(b.w); }   // 放完：字留著不見，等換字時放回來（試放的馬上放回來）
+  }
+  function fxLater(fn, ms){
+    var id = setTimeout(function(){ fxTimers.splice(fxTimers.indexOf(id), 1); fn(); }, ms);
+    fxTimers.push(id);
+  }
+  /* 放一次特效。n＝連對幾題了，字卡上緣會跳出「連對 n 題」（兩種模式都有）。
+     十一種隨機一種（fire 煙火 2026-12-09 使用者說移除，不再挑到，程式留著），不分模式（使用者 2026-12-09 指定；之前簡單模式只放前四種小的，困難模式只放後面五種大的，字卡碎掉兩邊都有）：
+     fire 煙火（三朵雙圈、有閃爍的餘燼）、confetti 彩帶、sparkle 星星閃光、spray 機關槍亂射留下彈孔；
+     原本困難模式的（使用者 2026-12-08 指定要更厲害）——
+       rockets：九發分三波從字卡底部升空再炸開（內外兩圈、加亮），最後三朵金色的大煙火一起炸開；
+       cannons：兩個底角各噴兩波彩帶，整張卡閃金色星星，中間一朵金色煙火；
+       check：機關槍在字卡上掃出一個勾形的彈孔；
+       burn：噴火把單字燒焦（2026-12-09 加的，見 fxBurnStart）；
+       plane：飛機撞上單字爆炸，字母被炸飛（2026-12-09 加的，見 fxPlaneStart）；
+       bird：小鳥飛進來把單字和音標叼走（2026-12-09 加的，見 fxBirdStart）；
+       flush：馬桶把單字和音標吸進去沖掉（2026-12-09 加的，見 fxFlushStart）。
+     shatter：字卡碎成彩色碎片（見下面 fxShatterStart）。
+     demo＝在「所有特效」對話框裡試放：n 給 0（不跳「連對 N 題」），字卡碎掉不等換字卡馬上放，噴火、飛機放完把字還原。
+     kind 不給就照模式隨機挑。
+     不看系統的「減少動態效果」：一開始有看，結果使用者的手機上完全不放（2026-12-08）；要不要放只看帳號對話框裡的設定（可以選「關」） */
+  var fxTxtTimer = null;
+  var fxCornerTimer = null;
+  function fxCorner(force){              // 特效播完（文字收掉、canvas 也畫完）才把字卡角落的愛心、星星、× 放回來
+    if(force || (!el.fxTxt.classList.contains("on") && !fxRaf)){ clearTimeout(fxCornerTimer); el.card.classList.remove("fxon"); }
+  }
+  function fxText(n, gain){              // 字卡上緣跳出「連對 n 題 ＋gain 分」（gain＝這次加進分數的）
+    el.fxTxt.textContent = "連對 " + n + " 題";
+    el.fxTxt.classList.add("on");
+    el.card.classList.add("fxon");       // 播放時角落的圖示藏起來
+    clearTimeout(fxTxtTimer); clearTimeout(fxCornerTimer);
+    fxTxtTimer = setTimeout(function(){ el.fxTxt.classList.remove("on"); fxCorner(); }, 1700);
+    fxCornerTimer = setTimeout(function(){ fxCorner(true); }, 6000);   // 保險：特效萬一沒正常結束，也不要讓愛心和 × 一直不見
+  }
+  function fxPlay(n, kind, gain, demo){
+    try{
+      if(n) fxText(n, gain);
+      fxTimers.forEach(clearTimeout); fxTimers = []; fxParts = [];
+      fxSize();
+      fxBurn = null; fxPlane = null; fxBird = null; fxFlush = null; fxSpark = null; fxShell = null; fxEleph = null;
+      var pool = ["confetti", "sparkle", "spray", "rockets", "cannons", "check", "burn", "plane", "bird", "flush", "shell", "eleph"];   // 不分模式，十一種共用（使用者 2026-12-09；之前簡單模式只放小的、困難模式只放大的）。fire（三朵煙火）使用者同一天說移除：不再挑到、清單也不列，程式留著
+      if(el.card.animate) pool.push("shatter");   // 字卡碎成彩色碎片（瀏覽器沒有 element.animate 就不放它）
+      kind = kind || pool[Math.floor(Math.random() * pool.length)];
+      var gold = {c:FX_GOLD, c2:fxTrail, dec:0.012, g:0.07};
+      fxGlow = kind === "rockets";
+      if(kind === "shatter"){
+        var shK = ["fall", "pop", "flutter"][Math.floor(Math.random() * 3)];
+        if(demo){                        // 試放：不等換字卡，現在這張直接碎掉。底下還是同一張，所以先把字（和音標）藏起來，
+          var shRun = fxShatterStart(shK);   // 看起來才是字跟著碎掉（使用者 2026-12-09）；碎片掉完再放回來
+          if(shRun){
+            var shEl = fxTarget();
+            if(shEl){ shEl.style.visibility = "hidden"; if(shEl === el.glyph && !el.cardmean.hidden) el.cardmean.style.visibility = "hidden"; }
+            fxShatterHold = true; clearTimeout(fxShatterHoldTimer);
+            fxShatterHoldTimer = setTimeout(function(){ fxShatterHold = false; fxGoneSync(fxKey()); }, 2300);
+            shRun();
+          }
+        }
+        else fxShatterKind = shK;
+        return;
+      }   // 等換下一張字卡的那一刻才放（nextCard），現在只跳文字
+      if(kind === "fire"){               // 三朵，每朵內外兩圈，火花消失的地方留下閃爍的餘燼（使用者 2026-12-08 選的加強版）
+        var em = {n:40, sp:1.2, two:true, tw:true};
+        fxBurst(fxW * 0.3, fxH * 0.36, em);
+        fxLater(function(){ fxBurst(fxW * 0.7, fxH * 0.3, em); }, 190);
+        fxLater(function(){ fxBurst(fxW * 0.5, fxH * 0.52, em); }, 380);
+      }else if(kind === "confetti") fxConfetti();
+      else if(kind === "sparkle") fxSparkStart();
+      else if(kind === "spray"){         // 機關槍亂射：二十發散在整張字卡（簡單模式）
+        var sp = [], si;
+        for(si = 0; si < 20; si++) sp.push([fxW * fxRnd(0.06, 0.94), fxH * fxRnd(0.1, 0.9)]);
+        fxGun(sp, 55);
+      }else if(kind === "check"){        // 機關槍掃出一個勾：先往右下五發，再往右上九發（困難模式）
+        var ck = [], ci;
+        for(ci = 0; ci < 5; ci++) ck.push([fxW * (0.3 + 0.12 * ci / 4) + fxRnd(-3, 3), fxH * (0.5 + 0.22 * ci / 4) + fxRnd(-3, 3)]);
+        for(ci = 1; ci <= 9; ci++) ck.push([fxW * (0.42 + 0.3 * ci / 9) + fxRnd(-3, 3), fxH * (0.72 - 0.46 * ci / 9) + fxRnd(-3, 3)]);
+        fxGun(ck, 70);
+      }
+      else if(kind === "burn"){ fxBurnStart(); fxBurn.demo = !!demo; }      // demo（「所有特效」裡試放）：放完把字還原，不等換字
+      else if(kind === "plane"){ fxPlaneStart(); fxPlane.demo = !!demo; }
+      else if(kind === "bird"){ fxBirdStart(); fxBird.demo = !!demo; }
+      else if(kind === "flush"){ fxFlushStart(); fxFlush.demo = !!demo; }
+      else if(kind === "shell"){ fxShellStart(); fxShell.demo = !!demo; }      // 大砲轟字
+      else if(kind === "eleph"){ fxElephStart(); fxEleph.demo = !!demo; }      // 大象踩扁字
+      else if(kind === "rockets"){       // 九發分三波升空（每朵內外兩圈、線條粗一點），最後三朵金色的一起炸開（使用者 2026-12-08 選的加強版）
+        var big = {n:58, sp:1.45, two:true, thick:1.25};
+        [[[0.16, 0.32], [0.5, 0.2], [0.84, 0.3]], [[0.3, 0.52], [0.7, 0.5], [0.5, 0.38]], [[0.2, 0.24], [0.8, 0.22], [0.5, 0.56]]].forEach(function(wave, wi){
+          wave.forEach(function(r, i){ fxLater(function(){ fxRocket(fxW * r[0], fxH * r[1], big); }, wi * 300 + i * 80); });
+        });
+        fxLater(function(){
+          [[0.25, 0.42], [0.5, 0.3], [0.75, 0.42]].forEach(function(r){
+            fxRocket(fxW * r[0], fxH * r[1], {n:90, sp:1.8, two:true, thick:1.4, c:FX_GOLD, c2:"#FFF3C4", dec:0.021, g:0.07});
+          });
+        }, 920);                        // 整段大約 2.5 秒（使用者 2026-12-08 指定；一開始是 3.5 秒）
+      }else{
+        fxCannon(true); fxCannon(false);
+        fxLater(function(){ fxCannon(true); fxCannon(false); }, 260);
+        fxStars(30);
+        fxLater(function(){ fxBurst(fxW * 0.5, fxH * 0.4, {n:60, sp:1.4, c:gold.c, c2:gold.c2, dec:gold.dec, g:gold.g}); }, 420);
+      }
+      if(!fxRaf) fxRaf = requestAnimationFrame(fxFrame);
+    }catch(e){}
+  }
+
+  /* 字卡碎掉的特效（使用者 2026-12-08 指定；一開始是里程碑特效，連對題數滿「連對幾題放特效」的 2 倍、4 倍…時固定放它，
+     2026-12-09 使用者改成跟其他特效一樣隨機挑，簡單、困難模式都會挑到，fxPlay 的 kind 是 shatter）：
+     在換下一張字卡的那一刻，讓剛答對的那張字卡碎成立體的彩色碎片掉下去，露出下一張；同時噴彩帶、火花、星星。
+     三種動法隨機一種：fall（翻滾往下掉）、pop（朝畫面外炸開再掉落）、flutter（縮小、左右搖擺像彩帶飄落）。
+     答對的當下只先跳「連對 N 題」，記下等一下要放（fxShatterKind）；nextCard 換內容之前呼叫 fxShatterStart 把字卡
+     複製成三十片疊在字卡正上方，換完內容再讓碎片各自飛走（Web Animations），放完整個拿掉。
+     碎片、彩帶、火花都只畫在字卡的框裡（.shatter 有 overflow:hidden），掉到字卡邊緣就看不到了。
+     複製品的 id 都拿掉，頁面上不會有重複的 id。瀏覽器沒有 element.animate 的話，照一般的特效放 */
+  var fxShatterKind = null;
+  function fxRnd(a, b){ return a + Math.random() * (b - a); }
+  function fxParty(cv){                  // 從字卡中間噴出彩帶、一圈火花，整張卡閃星星
+    fxTimers.forEach(clearTimeout); fxTimers = []; fxParts = []; fxGlow = false;
+    fxSize(cv);
+    var i, a, v, x = fxW / 2, y = fxH * 0.45;
+    for(i = 0; i < 90; i++){
+      a = fxRnd(0, 6.3); v = fxRnd(3, 9);
+      fxParts.push({k:"c", x:x, y:y, vx:Math.cos(a) * v, vy:Math.sin(a) * v - 2.5, g:0.2, rot:fxRnd(0, 6.3), vr:fxRnd(-0.4, 0.4), w:fxRnd(5, 9), h:fxRnd(8, 13), c:fxPick(), life:1});
+    }
+    fxRing(x, y, 40, 1.4, fxPick(), fxPick(), 0.019, 0.055);
+    fxStars(26);
+    if(!fxRaf) fxRaf = requestAnimationFrame(fxFrame);
+  }
+  // 把現在這張字卡複製成碎片疊在它上面；回傳一個函式，字卡換成下一題之後呼叫它，碎片才開始動
+  function fxShatterStart(kind){
+    try{
+      var card = el.card, rect = card.getBoundingClientRect();
+      if(!card.animate || !rect.width || !rect.height) return null;
+      var W = rect.width, H = rect.height, R = 3, C = 5, pts = [], jobs = [], last = 0, r, c;
+      var box = document.createElement("div");
+      box.className = "shatter"; box.setAttribute("aria-hidden", "true");
+      box.style.left = (rect.left + (window.pageXOffset || 0)) + "px"; box.style.top = (rect.top + (window.pageYOffset || 0)) + "px";
+      box.style.width = W + "px"; box.style.height = H + "px";
+      var tpl = card.cloneNode(true);
+      ["id", "tabindex", "role", "aria-live", "aria-label"].forEach(function(a){ tpl.removeAttribute(a); });
+      Array.prototype.forEach.call(tpl.querySelectorAll(".fxcanvas,.fxtxt"), function(x){ x.parentNode.removeChild(x); });
+      Array.prototype.forEach.call(tpl.querySelectorAll("[id]"), function(x){ x.removeAttribute("id"); });
+      Array.prototype.forEach.call(tpl.querySelectorAll("button"), function(x){ x.setAttribute("tabindex", "-1"); });
+      // 切成 3×5 格、格子的角稍微錯開，每一格再對切成兩個三角形
+      for(r = 0; r <= R; r++){
+        pts[r] = [];
+        for(c = 0; c <= C; c++) pts[r][c] = [c / C * 100 + (c === 0 || c === C ? 0 : fxRnd(-6, 6)), r / R * 100 + (r === 0 || r === R ? 0 : fxRnd(-9, 9))];
+      }
+      var shard = function(a, b, d){
+        var p = tpl.cloneNode(true), gx = (a[0] + b[0] + d[0]) / 3, gy = (a[1] + b[1] + d[1]) / 3;
+        var poly = "polygon(" + a[0] + "% " + a[1] + "%," + b[0] + "% " + b[1] + "%," + d[0] + "% " + d[1] + "%)";
+        p.style.webkitClipPath = poly; p.style.clipPath = poly;
+        p.style.transformOrigin = gx + "% " + gy + "%";
+        var tint = document.createElement("div"); tint.className = "tint"; tint.style.background = fxPick(); p.appendChild(tint);   // 翻滾時蓋上一層顏色
+        box.appendChild(p);
+        var cx = gx / 100 - 0.5, cy = gy / 100 - 0.5, fall = Math.round(H * 1.45), dx = Math.round(fxRnd(-40, 40));
+        var ax = fxRnd(-1, 1).toFixed(2), ay = fxRnd(-1, 1).toFixed(2), az = fxRnd(-0.4, 0.4).toFixed(2), turn = Math.round(fxRnd(260, 620)) * (Math.random() < 0.5 ? -1 : 1);
+        var rot = function(deg){ return " rotate3d(" + ax + "," + ay + "," + az + "," + Math.round(deg) + "deg)"; }, kf, dur, delay;
+        if(kind === "fall"){
+          delay = (1 - gy / 100) * 240 + fxRnd(0, 140); dur = fxRnd(1050, 1350);
+          kf = [{transform:"translate3d(0,0,0)" + rot(0), opacity:1},
+                {transform:"translate3d(" + Math.round(dx / 4) + "px,-8px," + Math.round(fxRnd(30, 90)) + "px)" + rot(turn * 0.08), opacity:1, offset:0.14, easing:"cubic-bezier(.5,0,.9,.6)"},
+                {transform:"translate3d(" + dx + "px," + Math.round(fall * 0.45) + "px," + Math.round(fxRnd(-40, 90)) + "px)" + rot(turn * 0.55), opacity:1, offset:0.6},
+                {transform:"translate3d(" + Math.round(dx * 1.4) + "px," + fall + "px,0)" + rot(turn), opacity:1}];
+        }else if(kind === "pop"){
+          delay = fxRnd(0, 50); dur = 1400;
+          var ox = Math.round(cx * W * 0.7 + dx), oy = Math.round(cy * H * 0.8 - 25), z = Math.round(fxRnd(120, 260));
+          kf = [{transform:"translate3d(0,0,0)" + rot(0), opacity:1, easing:"cubic-bezier(.1,.7,.3,1)"},
+                {transform:"translate3d(" + ox + "px," + oy + "px," + z + "px)" + rot(turn * 0.4), opacity:1, offset:0.3, easing:"cubic-bezier(.5,0,.9,.5)"},
+                {transform:"translate3d(" + Math.round(ox * 1.5) + "px," + Math.round(fall * 0.6) + "px," + Math.round(z * 0.6) + "px)" + rot(turn * 0.75), opacity:1, offset:0.7},
+                {transform:"translate3d(" + Math.round(ox * 1.8) + "px," + fall + "px,0)" + rot(turn), opacity:1}];
+        }else{
+          delay = fxRnd(0, 260); dur = fxRnd(1900, 2500);
+          var sway = Math.round(fxRnd(30, 70)) * (Math.random() < 0.5 ? -1 : 1), bx = Math.round(cx * 60);
+          kf = [{transform:"translate3d(0,0,0) scale(1)" + rot(0), opacity:1},
+                {transform:"translate3d(" + bx + "px," + Math.round(cy * 40 - 20) + "px," + Math.round(fxRnd(40, 140)) + "px) scale(.75)" + rot(turn * 0.2), opacity:1, offset:0.15},
+                {transform:"translate3d(" + (bx + sway) + "px," + Math.round(fall * 0.35) + "px,60px) scale(.6)" + rot(turn * 0.5), opacity:1, offset:0.45},
+                {transform:"translate3d(" + (bx - sway) + "px," + Math.round(fall * 0.7) + "px,40px) scale(.55)" + rot(turn * 0.8), opacity:1, offset:0.75},
+                {transform:"translate3d(" + bx + "px," + fall + "px,0) scale(.5)" + rot(turn * 1.1), opacity:1}];
+        }
+        jobs.push({p:p, tint:tint, kf:kf, dur:dur, delay:delay});
+        if(delay + dur > last) last = delay + dur;
+      };
+      for(r = 0; r < R; r++) for(c = 0; c < C; c++){
+        var p00 = pts[r][c], p01 = pts[r][c + 1], p10 = pts[r + 1][c], p11 = pts[r + 1][c + 1];
+        if(Math.random() < 0.5){ shard(p00, p01, p11); shard(p00, p11, p10); }
+        else{ shard(p00, p01, p10); shard(p01, p11, p10); }
+      }
+      var cv = document.createElement("canvas"); box.appendChild(cv);   // 彩帶、火花畫在碎片上面
+      document.body.appendChild(box);
+      return function(){
+        try{
+          jobs.forEach(function(j){
+            j.p.animate(j.kf, {duration:j.dur, delay:j.delay, easing:"linear", fill:"forwards"});
+            j.tint.animate([{opacity:0}, {opacity:0, offset:0.1}, {opacity:0.92, offset:0.3}, {opacity:0.92}], {duration:j.dur, delay:j.delay, fill:"forwards"});
+          });
+          fxParty(cv);
+        }catch(e){}
+        setTimeout(function(){
+          if(fxCtx && fxCtx.canvas === cv){ fxParts = []; fxCtx = null; }   // 還在這塊 canvas 上畫的就停掉
+          if(box.parentNode) box.parentNode.removeChild(box);
+        }, Math.max(last + 80, 2700));
+      };
+    }catch(e){ return null; }
+  }
 
   /* ---------- DOM ---------- */
   var el = {
@@ -1495,7 +2959,23 @@ header{display:flex;flex-direction:column;gap:14px}
     acctEmail:document.getElementById("acct-email"),
     acctNote:document.getElementById("acct-note"),
     acctOut:document.getElementById("acct-out"),
-    acctClose:document.getElementById("acct-close")
+    acctClose:document.getElementById("acct-close"),
+    fx:document.getElementById("fx"),
+    fxTxt:document.getElementById("fx-txt"),
+    fxOpts:document.getElementById("fx-opts"),
+    fxAll:document.getElementById("fx-all"),
+    fxDlg:document.getElementById("fxdlg"),
+    fxDlgX:document.getElementById("fxdlg-x"),
+    fxDlgList:document.getElementById("fxdlg-list"),
+    freq:document.getElementById("freq"),
+    againVal:document.getElementById("again-val"),
+    rfDlg:document.getElementById("rfdlg"),
+    rfX:document.getElementById("rf-x"),
+    rfClose:document.getElementById("rf-close"),
+    rfAgain:document.getElementById("rf-again"),
+    rfAgainDesc:document.getElementById("rf-again-desc"),
+    rfRet:document.getElementById("rf-ret"),
+    rfTbody:document.getElementById("rf-tbody")
   };
 
   function buildChips(){
@@ -1544,6 +3024,7 @@ header{display:flex;flex-direction:column;gap:14px}
 
   function renderCard(){
     var c = state.current;
+    fxBurnSync(fxKey()); fxGoneSync(fxKey());   // 換了一題：特效燒焦、藏起來的字放回來
     var asking = qMode() === "listen" && !state.revealed;   // 聽音還沒作答：只放喇叭，不露出字
     var word = !!(c && c.w);                                   // 日→中、中→日：出的是單詞
     var zh = word && qMode() === "zh";                         // 中→日：卡片上是中文意思，選日文單詞
@@ -1653,6 +3134,7 @@ header{display:flex;flex-direction:column;gap:14px}
     el.scriptToggle.textContent = sName;                // 最上面一排：目前的假名種類，點一下換另一種
     el.scriptToggle.setAttribute("aria-label", "目前練" + sName + "，點一下換成" + (state.script === "kata" ? "平假名" : "片假名"));
     el.scriptVal.textContent = sName;                   // 帳號對話框裡的「假名種類」
+    renderSettings();
     el.mCard.setAttribute("aria-pressed", state.mode === "card" ? "true" : "false");
     el.mListen.setAttribute("aria-pressed", state.mode === "listen" ? "true" : "false");
     el.mWord.setAttribute("aria-pressed", state.mode === "word" ? "true" : "false");
@@ -2283,6 +3765,142 @@ header{display:flex;flex-direction:column;gap:14px}
     if(m[1] === "failed") setTimeout(function(){ alert("Google 登入沒有成功，請再試一次。"); }, 0);
   })();
 
+  /* ---------- 連對特效、複習頻率的設定（2026-12-09 從 eng-study 搬過來） ----------
+     帳號對話框裡的兩列：「連對幾題放特效」（關、3、5、10、20）和「複習頻率」（點了打開對話框）。
+     三個設定（連對特效、剛答錯的字隔幾題、目標記憶保留率）跟著帳號同步：整組一起，後改的贏 */
+  var fxCardSeq = 0;                     // 第幾張字卡（nextCard 每次加一）：特效用它判斷「換了一題」
+  function fxKey(){ return state.current ? fxCardSeq + ":" + histPos : null; }   // 往回看舊題目（histPos）也算換了一題
+  function prefsChanged(){ state.prefsT = Date.now(); scheduleSync(); }
+  function renderSettings(){
+    el.againVal.textContent = state.again + "・" + Math.round(state.retention * 100) + "%";   // 複習頻率膠囊：兩個設定
+    Array.prototype.forEach.call(el.fxOpts.children, function(b){
+      b.setAttribute("aria-pressed", Number(b.dataset.v) === state.fxEvery ? "true" : "false");
+    });
+  }
+  // 連對特效：選幾題放一次（0＝關）
+  el.fxOpts.addEventListener("click", function(e){
+    var b = e.target.closest && e.target.closest("button");
+    var v = b ? Number(b.dataset.v) : -1;
+    if(FX_OPTS.indexOf(v) === -1 || v === state.fxEvery) return;
+    state.fxEvery = v;
+    prefsChanged(); save(); renderSettings();
+  });
+
+  /* 複習頻率的對話框：
+     剛答錯的字：隔幾題再出一次（當下的補救，只在這次練習裡，見 requeue）。
+     目標記憶保留率：FSRS 估計記得的機率低於這個數字就算到期。越高每個字回來得越快，複習題越多、新字越少。
+     兩個都是點了馬上生效，所以只有「離開」，沒有「確定」。 */
+  function renderFreq(){
+    renderSettings();
+    Array.prototype.forEach.call(el.rfAgain.children, function(b){ b.setAttribute("aria-pressed", Number(b.dataset.v) === state.again ? "true" : "false"); });
+    Array.prototype.forEach.call(el.rfRet.children, function(b){ b.setAttribute("aria-pressed", Number(b.dataset.v) === state.retention ? "true" : "false"); });
+    el.rfAgainDesc.textContent = "隔 " + state.again + " 題再出一次，那次答對再隔 " + state.again * 2 + " 題出一次";
+    // 對照表：每個保留率一列。隔幾天：一個新字每次都準時答對，照那個保留率實際算四次
+    el.rfTbody.textContent = "";
+    RETENTIONS.forEach(function(ret){
+      var st = fsrsNext(null, 0, 3), days = [];
+      for(var i = 0; i < 4; i++){
+        var n = fsrsInterval(st[0], ret);
+        days.push(n);
+        st = fsrsNext(st, n, 3);
+      }
+      var tr = document.createElement("tr");
+      if(ret === state.retention) tr.className = "on";
+      [Math.round(ret * 100) + "%", days.join("、") + " 天"].forEach(function(t){
+        var td = document.createElement("td"); td.textContent = t; tr.appendChild(td);
+      });
+      el.rfTbody.appendChild(tr);
+    });
+  }
+  function showDlg(d, open){
+    if(open){
+      if(!d.open){
+        if(d.showModal) d.showModal(); else d.setAttribute("open", "");
+        d.focus();                                        // 焦點放在對話框本身，不要預設亮著哪一顆
+      }
+    }else if(d.open){
+      if(d.close) d.close(); else d.removeAttribute("open");
+    }
+  }
+  function outsideClose(d, fn){                           // 點對話框外面的暗色區域：關掉
+    d.addEventListener("click", function(e){
+      if(e.target !== d) return;
+      var r = d.getBoundingClientRect();
+      if(e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) fn();
+    });
+    d.addEventListener("keydown", function(e){ e.stopPropagation(); });   // 對話框裡按鍵不要動到後面的字卡
+    d.addEventListener("close", function(){ if(el.acctDlg.open) el.acctDlg.focus(); });   // 關掉後回到帳號對話框
+  }
+  function showFreq(open){ if(open) renderFreq(); showDlg(el.rfDlg, open); }
+  el.freq.addEventListener("click", function(){ showFreq(true); });
+  outsideClose(el.rfDlg, function(){ showFreq(false); });
+  el.rfClose.addEventListener("click", function(){ showFreq(false); });
+  el.rfX.addEventListener("click", function(){ showFreq(false); });
+  el.rfAgain.addEventListener("click", function(e){
+    var b = e.target.closest && e.target.closest(".rfopt");
+    var v = b ? Number(b.dataset.v) : 0;
+    if(AGAINS.indexOf(v) === -1 || v === state.again) return;
+    state.again = v;
+    prefsChanged(); save(); renderFreq();
+  });
+  el.rfRet.addEventListener("click", function(e){
+    var b = e.target.closest && e.target.closest(".rfopt");
+    var v = b ? Number(b.dataset.v) : 0;
+    if(RETENTIONS.indexOf(v) === -1 || v === state.retention) return;
+    state.retention = v;
+    prefsChanged(); save();
+    rebuildQueue();                                       // 到期的字變了：後面的牌重新排（畫面上這一題不動）
+    renderFreq();
+  });
+
+  /* 所有特效：帳號對話框下面的「所有特效」打開；點一列＝兩個對話框都關掉，在現在這張字卡上試放那個特效，
+     放完自動回到這個清單（中途在頁面上點了任何地方就不回來）。跟 eng-study 一樣 */
+  var fxBackTimer = null, fxBackStop = function(){};
+  function showFxDlg(open, top){         // top：打開後捲到哪裡（試放完回來時回到原本的位置）
+    showDlg(el.fxDlg, open);
+    if(open) el.fxDlg.scrollTop = top || 0;
+  }
+  el.fxAll.addEventListener("click", function(){ showFxDlg(true); });
+  el.fxDlgX.addEventListener("click", function(){ showFxDlg(false); });
+  outsideClose(el.fxDlg, function(){ showFxDlg(false); });
+  el.fxDlgList.addEventListener("click", function(e){
+    var row = e.target.closest ? e.target.closest(".fxrow") : null;
+    if(!row || !state.current) return;
+    var k = row.getAttribute("data-k");
+    var top = el.fxDlg.scrollTop;
+    showFxDlg(false); commitNick(); showAcct(false);
+    try{ el.card.scrollIntoView({block:"nearest"}); }catch(err){}
+    clearTimeout(fxBackTimer); fxBackStop();
+    setTimeout(function(){ fxPlay(0, k, 0, true); }, 250);   // 等對話框收掉再放
+    var t0 = Date.now(), stop = function(){ clearTimeout(fxBackTimer); fxBackStop(); };
+    fxBackStop = function(){ document.removeEventListener("pointerdown", stop, true); fxBackStop = function(){}; };
+    document.addEventListener("pointerdown", stop, true);
+    (function wait(){
+      fxBackTimer = setTimeout(function(){
+        var busy = fxRaf || fxBurn || fxPlane || fxBird || fxFlush || fxSpark || fxShell || fxEleph || document.querySelector(".shatter");
+        if(Date.now() - t0 < 900 || (busy && Date.now() - t0 < 8000)){ wait(); return; }
+        fxBackStop();
+        fxBackTimer = setTimeout(function(){ showAcct(true); showFxDlg(true, top); }, 350);
+      }, 150);
+    })();
+  });
+
+  // FSRS 同步用（跟 eng-study 一樣）
+  function validFsrs(x){
+    return Array.isArray(x) && (x.length === 3 || x.length === 4) && x[0] >= FSRS_S_MIN && x[1] >= 1 && x[1] <= 10 && isFinite(x[2]) && (x.length === 3 || isFinite(x[3]));
+  }
+  function sameFsrs(a, b){
+    return !!a && !!b && a.length === b.length && a[0] === b[0] && a[1] === b[1] && a[2] === b[2] && a[3] === b[3];
+  }
+  // a＝這台的、b＝帳號裡的：回傳要留哪一個
+  function pickFsrs(a, b){
+    if(!a) return b;
+    var aSeed = a.length > 3, bSeed = b.length > 3;
+    if(aSeed !== bSeed) return aSeed ? b : a;              // 真的答過的贏過起始狀態
+    if(aSeed) return b;                                    // 兩邊都是起始狀態：用帳號裡的
+    return b[2] > a[2] ? b : a;                            // 兩邊都答過：上次作答比較晚的
+  }
+
   /* ---------- 存到 D1（登入後自動同步） ----------
      登入後，這個帳號的紀錄存在 D1，跟它登入的每台裝置合併（沒登入就不送，紀錄只留在這台裝置）：
        每個字的記得／不熟次數和加強練習（marks）、測驗結果（✗／✓／字數）、自己設定的名字。
@@ -2315,6 +3933,8 @@ header{display:flex;flex-direction:column;gap:14px}
       stats:{e:state.statE, r:state.right - state.rightBase, w:state.wrong - state.wrongBase, ws:Object.keys(state.answered)}
     };
     if(state.nick.t) body.nick = state.nick;               // 改過名字才送（帳號那邊比較時間，晚改的贏）
+    body.fsrs = state.fsrs;                                // 最多兩百多個字，整份送（帳號那邊照 pickFsrs 合併）
+    if(state.prefsT) body.prefs = {again:state.again, retention:state.retention, fx:state.fxEvery, t:state.prefsT};   // 改過設定才送
     return body;
   }
   function syncNow(pull){
@@ -2378,6 +3998,24 @@ header{display:flex;flex-direction:column;gap:14px}
     if(d.nick && typeof d.nick === "object" && num(d.nick.t) > state.nick.t){
       state.nick = {v:String(d.nick.v || "").slice(0, 20), t:num(d.nick.t)}; changed = true;
     }
+    // FSRS：真的答過的贏過起始狀態；兩邊都答過，上次作答比較晚的贏；兩邊都是起始狀態，用帳號的（每台的到期日才會一樣）
+    var rf = d.fsrs && typeof d.fsrs === "object" ? d.fsrs : {}, fsrsChanged = false;
+    Object.keys(rf).forEach(function(k){
+      var b = rf[k];
+      if(!validFsrs(b)) return;
+      var a = state.fsrs[k];
+      if(pickFsrs(a, b) === b && !sameFsrs(a, b)){ state.fsrs[k] = b; fsrsChanged = true; }
+    });
+    Object.keys(state.fsrs).forEach(function(k){ if(!sameFsrs(state.fsrs[k], rf[k])) again = true; });   // 這台比較新的：再送上去
+    if(seedFsrs()){ fsrsChanged = true; again = true; }     // 帳號裡同步進來、還沒有 FSRS 狀態的字：給起始狀態
+    var rp = d.prefs, rt = rp && typeof rp === "object" ? num(rp.t) : 0;
+    if(rt > state.prefsT && AGAINS.indexOf(rp.again) !== -1 && RETENTIONS.indexOf(rp.retention) !== -1){
+      if(rp.retention !== state.retention) fsrsChanged = true;
+      state.again = rp.again; state.retention = rp.retention;
+      if(FX_OPTS.indexOf(rp.fx) !== -1) state.fxEvery = rp.fx;
+      state.prefsT = rt; renderSettings(); if(el.rfDlg.open) renderFreq();
+    }else if(state.prefsT > rt) again = true;
+    if(fsrsChanged && !state.weak){ if(state.current) rebuildQueue(); changed = true; }   // 到期的字變了：後面的牌重新排
     if(typeof d.rev === "number") state.rev = d.rev;
     save();
     if(changed){
@@ -2428,6 +4066,7 @@ header{display:flex;flex-direction:column;gap:14px}
   /* ---------- 啟動 ---------- */
   checkVersion(false);
   load();
+  if(seedFsrs()) save();                   // 有 FSRS 以前答過的字：給起始狀態
   loadHist();
   buildChips();
   refill();

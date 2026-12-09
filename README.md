@@ -31,7 +31,9 @@ py scripts/make_audio.py        # 只產生還沒有的
 - 沒登入：全部只存在各裝置的瀏覽器（localStorage），電腦和手機各算各的。
 - 用 Google 帳號登入（右上角三個點 → 登入，做法跟 eng-study 一樣）：每個字的 ✗／✓ 次數、加強練習清單、測驗結果（✗／✓／字數）和自己設定的名字，
   存進 D1 的 `progress` 表（一個帳號一列，id = `u:<Google sub>`），同一個帳號登入的每台裝置自動合併。合併規則寫在 `src/worker.js` 最上面。
-- 設定（平／片假名、模式、選的行、顯示單詞）一直只存在各裝置。
+- 連對特效、複習頻率（帳號對話框裡，2026-12-09 從 eng-study 搬過來）：登入後跟著帳號同步（D1 的 `prefs`，後改的贏）。
+  出題照 FSRS 排（每個假名的記憶狀態存在 `fsrs`，平／片假名各算各的），剛答錯的字隔 N 題再出；加強練習不看到期日。
+- 其他設定（平／片假名、模式、選的行、顯示單詞）一直只存在各裝置。
 - 2026-12-06 以前整個網站共用一列（id = `shared`）；那一列留著，但不再讀寫。
 - Google 登入用 `wrangler.toml` 的 `GOOGLE_CLIENT_ID`（跟 eng-study 共用同一個用戶端，公開的、不是秘密）。
   那個用戶端在 Google Cloud Console 要有：已授權的 JavaScript 來源 `https://jplt.scottlee.app`、
