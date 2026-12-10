@@ -33,7 +33,7 @@ def glyph_layer(font_path, size, fill_ratio):
     return layer
 
 
-def render(font_path, px, fill_ratio, guides):
+def render(font_path, px, fill_ratio, guides, radius=0.0):
     size = px * SS
     im = Image.new("RGBA", (size, size), BG + (255,))
     if guides:
@@ -47,17 +47,24 @@ def render(font_path, px, fill_ratio, guides):
             d.line([(mid, pos), (mid, end)], fill=GUIDE, width=w)
             pos += dash + gap
     im.alpha_composite(glyph_layer(font_path, size, fill_ratio))
+    if radius:
+        # Rounded square with transparent corners, like the TOEIC app's favicon.
+        mask = Image.new("L", (size, size), 0)
+        ImageDraw.Draw(mask).rounded_rectangle([0, 0, size - 1, size - 1], radius=int(size * radius), fill=255)
+        im.putalpha(mask)
+        return im.resize((px, px), Image.LANCZOS)
     return im.convert("RGB").resize((px, px), Image.LANCZOS)
 
 
 def main():
     font_path = sys.argv[1]
-    # Browser tab: almost edge to edge, no guide lines (they turn to mush at 16px).
-    fav = {s: render(font_path, s, 0.90, guides=False) for s in (16, 32, 48, 64)}
+    # Browser tab: rounded square, glyph about 66% of the box to sit next to the
+    # TOEIC app's "Aa" favicon; no guide lines (they turn to mush at 16px).
+    fav = {s: render(font_path, s, 0.66, guides=False, radius=0.18) for s in (16, 32, 48, 64)}
     fav[64].save(PUBLIC / "favicon.ico", sizes=[(s, s) for s in (16, 32, 48, 64)],
                  append_images=[fav[s] for s in (16, 32, 48)])
     fav[32].save(PUBLIC / "favicon-32.png")
-    render(font_path, 96, 0.90, guides=False).save(PUBLIC / "favicon-96.png")
+    render(font_path, 96, 0.66, guides=False, radius=0.18).save(PUBLIC / "favicon-96.png")
     # Home-screen icons: bigger than before but inside the maskable safe zone.
     render(font_path, 192, 0.72, guides=True).save(PUBLIC / "icon-192.png")
     render(font_path, 512, 0.72, guides=True).save(PUBLIC / "icon-512.png")
