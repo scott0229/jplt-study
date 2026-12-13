@@ -680,7 +680,6 @@ catch(e){ document.documentElement.classList.add("locked"); }
     <!-- 日→中、中→日的單詞範圍（使用者 2026-12-09 指定）：例詞＝原本每個音配的例詞，跟著上面選的行；N5…N1＝JLPT 那一級的單詞（public/vocab.js）。
          只在日→中、中→日顯示；還沒有單詞的等級是灰的 -->
     <div class="lvrow" id="lvrow" role="group" aria-label="單詞範圍" hidden>
-      <button type="button" data-level="" title="每個音配的例詞，跟著上面選的行">例詞</button>
       <button type="button" data-level="n5">N5</button>
       <button type="button" data-level="n4">N4</button>
       <button type="button" data-level="n3">N3</button>
@@ -1117,7 +1116,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
     fxEvery:5,                                   // 連對特效：連續答對幾題放一次（0＝關）
     again:10, retention:0.9,                     // 複習頻率：剛答錯的字隔幾題再出、FSRS 目標記憶保留率
     prefsT:0,                                    // 上面三個設定最後一次改的時間（毫秒）：跟著帳號同步，後改的贏
-    level:"",                                    // 日→中、中→日的單詞範圍：""＝例詞（跟著選的行），n5…n1＝JLPT 那一級的單詞
+    level:"n5",                                  // 日→中、中→日的單詞範圍：n5…n1＝JLPT 那一級的單詞（2026-12-13 起「例詞」拿掉了，使用者：「單詞只留 N5～N1」）
     vfsrs:{},                                    // JLPT 單詞的 FSRS：「寫法|讀音」-> 跟 fsrs 一樣的格式；登入後跟著帳號同步
     fsrs:{},                                     // FSRS：假名 -> [S, D, 上次作答時間（秒）]（起始狀態多一格到期日），見 seedFsrs
     rightBase:0, wrongBase:0,                    // 把「測驗結果」歸零當下的 right／wrong；畫面顯示的是之後多出來的次數
@@ -1186,7 +1185,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
         if(typeof d.prefsT === "number") state.prefsT = d.prefsT;
         if(d.fsrs && typeof d.fsrs === "object") state.fsrs = d.fsrs;
         if(d.vfsrs && typeof d.vfsrs === "object") state.vfsrs = d.vfsrs;
-        if(typeof d.level === "string" && /^(n[1-5])?$/.test(d.level)) state.level = d.level;
+        if(typeof d.level === "string" && /^n[1-5]$/.test(d.level)) state.level = d.level;   // 以前存的 ""（例詞）就用預設的 N5
       }
     }catch(e){ /* 無痕視窗或封鎖 storage：照常運作 */ }
   }
