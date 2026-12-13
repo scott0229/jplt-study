@@ -273,6 +273,11 @@ header{display:flex;flex-direction:column;gap:14px}
 }
 .acct-nick:focus{outline:none;border-bottom:1px solid var(--ai)}
 #acct-email{margin-top:0;overflow-wrap:anywhere}
+/* 帳號對話框裡 email 那一行（跟 eng-study 一樣）：email 後面緊接著「登出」小按鈕；沒登入時這一行只有「我要登入」（.in：大一點、藍色） */
+.emrow{display:flex;align-items:center;justify-content:flex-start;gap:10px}
+.emrow #acct-email{min-width:0}
+.outbtn{appearance:none;flex:none;border:1px solid var(--rule-strong);border-radius:6px;background:none;padding:.28em .7em;margin:2px 0 0;cursor:pointer;font-family:inherit;font-size:.8rem;color:var(--ink-soft)}
+.outbtn.in{border-color:var(--ai);background:var(--ai-wash);padding:.38em .9em;margin:0;font-size:.9rem;font-weight:600;color:var(--ai)}
 .lvbtns{display:flex;justify-content:center;gap:12px;margin-top:14px}
 .lvreset{
   appearance:none;cursor:pointer;min-width:6.5em;
@@ -283,7 +288,7 @@ header{display:flex;flex-direction:column;gap:14px}
 .lvreset:focus-visible{outline:2px solid var(--ai);outline-offset:2px}
 @media (hover:hover){.lvreset:hover{border-color:var(--shu);color:var(--shu)}.lvclose:hover{border-color:var(--ink-faint);color:var(--ink)}}
 #acctdlg .lvbtns{gap:10px}
-#acctdlg .lvreset{min-width:0;flex:1;white-space:nowrap;padding-left:.6em;padding-right:.6em}   /* 多了「所有特效」：三顆平分寬度，字不要折行 */
+#acctdlg .lvreset{min-width:0;flex:1;white-space:nowrap;padding-left:.6em;padding-right:.6em}   /* 「所有特效」「確定」兩顆平分寬度，字不要折行（登出搬到 email 那一行了） */
 
 /* 測驗結果：跟 eng-study 一樣「✗ N・✓ N・字數 N・正確率 N%」，膠囊大小也一樣 */
 #reset-count{margin-top:6px;font-size:calc(.88rem + 1px);padding:.65em 1.3em}
@@ -711,7 +716,9 @@ catch(e){ document.documentElement.classList.add("locked"); }
     <div class="rfsec">
       <input class="acct-nick" id="acct-nick" type="text" maxlength="20" autocomplete="off" spellcheck="false" aria-label="名字" title="點一下改名字，按 Enter 存起來">
       <div class="rfh" id="acct-title" hidden>還沒登入</div>
-      <div class="rfd" id="acct-email"></div>
+      <!-- 登出鈕在 email 這一行（使用者 2026-12-13：「跟 ENG 一樣」，原本在對話框最下面「確定」的左邊）：
+           登入後是緊接在 email 後面的一顆有框的小「登出」；沒登入時 email 不顯示，只有一顆大一點、藍色的「我要登入」 -->
+      <div class="emrow"><div class="rfd" id="acct-email"></div><button class="outbtn" id="acct-out" type="button">登出</button></div>
       <div class="rfd" id="acct-note"></div>
     </div>
     <!-- 設定：原本在 ⋮ 打開的那一排，跟 eng-study 一樣搬進帳號對話框（沒登入也能打開這個對話框來改） -->
@@ -760,7 +767,6 @@ catch(e){ document.documentElement.classList.add("locked"); }
     </div>
     <div class="lvbtns">
       <button class="lvreset" id="fx-all" type="button">所有特效</button>
-      <button class="lvreset" id="acct-out" type="button">登出</button>
       <button class="lvreset lvclose" id="acct-close" type="button">確定</button>
     </div>
   </dialog>
@@ -3828,7 +3834,8 @@ catch(e){ document.documentElement.classList.add("locked"); }
     el.acctTitle.hidden = !!u;
     el.acctNote.textContent = u ? "學習紀錄會同步到這個帳號登入的每台裝置。"
       : "用 Google 帳號登入後，學習紀錄會同步到你的每台裝置。";
-    el.acctOut.textContent = u ? "登出" : "登入";
+    el.acctOut.textContent = u ? "登出" : "我要登入";
+    el.acctOut.classList.toggle("in", !u);
     el.acctNick.placeholder = u ? (u.name || shortName(u)) : "";
     if(document.activeElement !== el.acctNick) el.acctNick.value = u ? (nick || u.name || shortName(u)) : "";
     el.acctEmail.textContent = u ? u.email : "";
