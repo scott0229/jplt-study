@@ -3313,6 +3313,14 @@ catch(e){ document.documentElement.classList.add("locked"); }
     var wt = k === "word";
     el.mCard.hidden = el.mEn.hidden = el.mListen.hidden = el.mMix.hidden = wt;
     el.mWord.hidden = el.mZh.hidden = !wt;
+    // 單詞不用選行（使用者 2026-12-13）：清音／濁音…那一排和各行都藏起來
+    document.querySelector(".filters-head").hidden = wt;
+    el.chips.hidden = wt;
+    // 單詞：日→中、中→日那一條放在例詞／N5…N1 下面（使用者 2026-12-13）；假名照原本（模式列在上）
+    var mb = document.querySelector(".modebar");
+    if(wt ? mb.nextElementSibling === el.lvRow : el.lvRow.nextElementSibling === mb){
+      if(wt) el.lvRow.parentNode.insertBefore(el.lvRow, mb); else mb.parentNode.insertBefore(el.lvRow, mb.nextSibling);
+    }
     renderSettings();
     renderLevels();
     el.mCard.setAttribute("aria-pressed", state.mode === "card" ? "true" : "false");
