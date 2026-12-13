@@ -1027,6 +1027,10 @@ catch(e){ document.documentElement.classList.add("locked"); }
     </div>
     <!-- 設定：原本在 ⋮ 打開的那一排，跟 eng-study 一樣搬進帳號對話框（沒登入也能打開這個對話框來改） -->
     <div class="setrows">
+        <!-- 推播通知（使用者 2026-12-13 要的）：朋友傳題目、邀請當朋友時手機跳通知。登入、瀏覽器支援才出現（iPhone 要從主畫面打開）；開關只管這台裝置；使用者同一天指定放在第一列 -->
+        <button class="setrow" id="pushsw" type="button" role="switch" aria-checked="false" hidden>
+          <span>推播通知<small id="push-note" hidden style="display:block;font-size:.8em;color:var(--ink-soft)">要先允許通知（設定 → 通知 → 這個 App）</small></span><span class="tgl" aria-hidden="true"></span>
+        </button>
         <button class="setrow" id="fr-open" type="button" aria-haspopup="dialog" hidden>
           <span>一緒に勉強<span class="frsay" id="fr-say2" role="button" tabindex="0" title="發音" aria-label="發音"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg></span></span>
           <span class="setval"><span class="frnum" id="fr-num"></span><span class="frcnt" id="fr-cnt" hidden></span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span>
@@ -1041,6 +1045,10 @@ catch(e){ document.documentElement.classList.add("locked"); }
           <span class="setval"><span class="frcnt frcnt-q" id="fr-sent-n"></span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span>
       <button class="setrow" id="words" type="button" role="switch" aria-checked="true" title="在字卡上顯示例詞">
         <span>字卡顯示單詞</span><span class="tgl" aria-hidden="true"></span>
+      </button>
+      <!-- 提高答題難度（跟 eng-study 一樣，使用者 2026-12-13）：開＝錯的選項挑長得像、唸起來像的，分數 ×2；預設關 -->
+      <button class="setrow" id="hard" type="button" role="switch" aria-checked="false" title="開：錯的選項會挑長得像、唸起來像的字，分數加倍。點一下切換">
+        <span>提高答題難度</span><span class="tgl" aria-hidden="true"></span>
       </button>
       <!-- 假名種類：平假名／片假名／單詞三選一（使用者 2026-12-13 指定）。平假名、片假名練假名（模式列只有字卡、聽音、混合）；
            單詞練日→中、中→日（模式列只有這兩個，下面是例詞／N5…N1）。最上面那一排的名字也是同一個，點一下輪流換 -->
@@ -1512,6 +1520,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
     /* 分數（跟 eng-study 一樣）：ptsMine＝這台拿到的（同步送這個）；ptsOther＝帳號裡其他裝置加起來的；畫面顯示兩個相加。
        ptsPot＝這一段連對累積、還沒加進去的（放彩蛋時才加，答錯歸零）。ptsEpoch＝上次歸零的時間，比較新的贏；ptsAdopt＝剛併進帳號 */
     ptsMine:0, ptsOther:0, ptsPot:0, ptsEpoch:0, ptsAdopt:false,
+    hard:false,                                  // 提高答題難度：錯的選項挑長得像、唸起來像的，分數 ×2
     rtFsrs:true, rt:{},                          // 作答時間算進 FSRS（複習頻率對話框的開關）；rt＝各模式最近 30 次答對花的時間（只存這台）
     learnReset:0, lrDirty:false, lrAdopt:false,  // 上次「清除學習紀錄」的時間：比較晚的贏；lrDirty＝這台剛清、還沒送到；lrAdopt＝剛併進帳號
     statAdopt:false,                             // 剛把沒登入時的紀錄併進帳號：帳號以前歸零過也不清掉這台的數字
@@ -1567,6 +1576,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
         ["ptsMine", "ptsOther", "ptsPot", "ptsEpoch"].forEach(function(k){ if(typeof d[k] === "number" && d[k] >= 0) state[k] = Math.floor(d[k]); });
         if(d.ptsAdopt === true) state.ptsAdopt = true;
         if(typeof d.rtFsrs === "boolean") state.rtFsrs = d.rtFsrs;
+        if(typeof d.hard === "boolean") state.hard = d.hard;
         if(d.rt && typeof d.rt === "object" && !Array.isArray(d.rt)) Object.keys(d.rt).forEach(function(m){
           if(Array.isArray(d.rt[m])) state.rt[m] = d.rt[m].filter(function(x){ return x > 0 && x <= 20000; }).slice(-30);
         });
@@ -1592,7 +1602,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
         right:state.right, wrong:state.wrong, rightBase:state.rightBase, wrongBase:state.wrongBase, answered:state.answered,
         owner:state.owner, account:state.account, nick:state.nick, statE:state.statE, others:state.others,
         statAdopt:state.statAdopt, rev:state.rev,
-        streak:state.streak, ptsMine:state.ptsMine, ptsOther:state.ptsOther, ptsPot:state.ptsPot, ptsEpoch:state.ptsEpoch, ptsAdopt:state.ptsAdopt, rtFsrs:state.rtFsrs, rt:state.rt, learnReset:state.learnReset, lrDirty:state.lrDirty, lrAdopt:state.lrAdopt, fxEvery:state.fxEvery, auto1:state.auto, again:state.again, retention:state.retention, prefsT:state.prefsT, fsrs:state.fsrs,
+        streak:state.streak, ptsMine:state.ptsMine, ptsOther:state.ptsOther, ptsPot:state.ptsPot, ptsEpoch:state.ptsEpoch, ptsAdopt:state.ptsAdopt, rtFsrs:state.rtFsrs, hard:state.hard, rt:state.rt, learnReset:state.learnReset, lrDirty:state.lrDirty, lrAdopt:state.lrAdopt, fxEvery:state.fxEvery, auto1:state.auto, again:state.again, retention:state.retention, prefsT:state.prefsT, fsrs:state.fsrs,
         vfsrs:state.vfsrs, vmarks:state.vmarks, level:state.level
       }));
     }catch(e){}
@@ -2046,7 +2056,20 @@ catch(e){ document.documentElement.classList.add("locked"); }
     var out = [c], used = {};
     used[c.w[0]] = used["r" + c.w[1]] = used["z" + c.w[2]] = true;
     var list = vList(c.vi[0]);
-    shuffle(list.map(function(w, i){ return i; })).some(function(i){
+    var order = shuffle(list.map(function(w, i){ return i; }));
+    if(state.hard){                      // 提高答題難度：同一級裡先挑有同一個漢字的，再挑讀音開頭一樣、字數一樣的
+      var kanji = Array.from(c.w[0]).filter(function(ch){ return /[\u4e00-\u9fff]/.test(ch); }), head = c.w[1][0], len = Array.from(c.w[0]).length;
+      var rank = function(i){
+        var w = list[i];
+        if(kanji.some(function(ch){ return w[0].indexOf(ch) !== -1; })) return 0;
+        if(w[1][0] === head) return 1;
+        return Array.from(w[0]).length === len ? 2 : 3;
+      };
+      var rk = {};
+      order.forEach(function(i){ rk[i] = rank(i); });
+      order.sort(function(a, b){ return rk[a] - rk[b]; });   // 同一層裡維持洗過的順序（sort 是穩定的）
+    }
+    order.some(function(i){
       var w = list[i];
       if(used[w[0]] || used["r" + w[1]] || used["z" + w[2]]) return false;
       used[w[0]] = used["r" + w[1]] = used["z" + w[2]] = true;
@@ -2245,6 +2268,25 @@ catch(e){ document.documentElement.classList.add("locked"); }
 
   // 發音一樣的字不能同時當選項：じ／ぢ、ず／づ 羅馬字相同；を 單獨唸起來跟 お 一樣
   function soundKey(c){ return c.kana === "を" ? "o" : c.romaji; }
+  /* 長得像的假名（提高答題難度用）：平假名、片假名各一組（片假名也用平假名的寫法記）；另外清音／濁音／半濁音互相也算（か・が、は・ば・ぱ） */
+  var LOOK_H = ["あおめぬ", "いりこ", "うつらち", "えん", "きさち", "けはほま", "こにた", "しつも", "すむ", "たなに", "ぬめね", "ねれわ", "のめあ", "るろそ", "よま", "くへ", "てと", "ゆや"];
+  var LOOK_K = ["しつ", "そんり", "あま", "うわふ", "くたけ", "こゆよろ", "すぬ", "ちてな", "なめ", "のめ", "らふを", "るれ", "せや", "かや", "ひせ", "ほお", "えこ", "にさ"];
+  var DAKU = ["かが", "きぎ", "くぐ", "けげ", "こご", "さざ", "しじ", "すず", "せぜ", "そぞ", "ただ", "ちぢ", "つづ", "てで", "とど", "はばぱ", "ひびぴ", "ふぶぷ", "へべぺ", "ほぼぽ"];
+  function lookAlike(k){
+    var out = {};
+    if(k.length !== 1){                  // 拗音：第一個字長得像的拗音（きゃ → ぎゃ、ちゃ…）
+      var first = lookAlike(k[0]);
+      Object.keys(CARD_BY_KANA).forEach(function(x){ if(x.length > 1 && x !== k && (first[x[0]] || x[0] === k[0])) out[x] = 1; });
+      return out;
+    }
+    (state.script === "kata" ? LOOK_K : LOOK_H).concat(DAKU).forEach(function(g){
+      if(g.indexOf(k) !== -1) Array.from(g).forEach(function(x){ if(x !== k) out[x] = 1; });
+    });
+    DAKU.forEach(function(g){            // 濁音的本體長得像的也算：が → か 像 や（片假名）…
+      if(g.indexOf(k) > 0){ var b = lookAlike(g[0]); Object.keys(b).forEach(function(x){ out[x] = 1; }); }
+    });
+    return out;
+  }
 
   // 答案＋三個發音不同的字：先從正在練的字裡挑，不夠再從同一組（清音／濁音／拗音），最後從全部補
   function makeChoices(c){
@@ -2261,6 +2303,12 @@ catch(e){ document.documentElement.classList.add("locked"); }
       r.cards.forEach(function(x){ all.push({kana:x[0], romaji:x[1], note:x[2]||"", set:r.set}); });
     });
     if(isWordQ()) return makeWordChoices(c);
+    if(state.hard){                      // 提高答題難度：先挑長得像的，再挑同一行、同一段（唸起來像）的
+      var like = lookAlike(c.kana), row = ROW_OF[c.kana], vowel = c.romaji.slice(-1);
+      take(all.filter(function(x){ return like[x.kana]; }));
+      take(all.filter(function(x){ return ROW_OF[x.kana] === row; }));
+      take(all.filter(function(x){ return x.set === row.set && x.romaji.slice(-1) === vowel; }));
+    }
     take(activeCards());
     take(all.filter(function(x){ return x.set === ROW_OF[c.kana].set; }));
     take(all);
@@ -2437,8 +2485,8 @@ catch(e){ document.documentElement.classList.add("locked"); }
   }
   /* 分數（跟 eng-study 一樣，使用者 2026-12-13）：答對的每一題先算好分數放進 ptsPot；連對滿「連對幾題放彩蛋」的倍數時
      整筆加進 ptsMine，字卡上緣寫「連對 N 題 ＋M 分」；還沒到就答錯，ptsPot 歸零。彩蛋設成「關」時照 5 題結算，只是不放。
-     一題＝難度星數（假名 1，單詞 N5 1 ～ N1 5）× 連對倍數（第 1–5 題 ×1，6–10 ×2 … 第 21 題起 ×5） */
-  function scoreFor(n, stars){ return (stars || 1) * Math.min(5, 1 + Math.floor((n - 1) / 5)); }
+     一題＝難度星數（假名 1，單詞 N5 1 ～ N1 5）× 難度（提高答題難度 ×2）× 連對倍數（第 1–5 題 ×1，6–10 ×2 … 第 21 題起 ×5） */
+  function scoreFor(n, stars){ return (stars || 1) * (state.hard ? 2 : 1) * Math.min(5, 1 + Math.floor((n - 1) / 5)); }   // 提高答題難度時 ×2（看答題當下）
   function scoreStep(ok, stars){
     if(!ok){ state.ptsPot = 0; return; }
     state.ptsPot += scoreFor(state.streak, stars);
@@ -3809,7 +3857,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
     fx:document.getElementById("fx"),
     fxTxt:document.getElementById("fx-txt"),
     fxOpts:document.getElementById("fx-opts"),
-    autoOpts:document.getElementById("auto-opts"),
+    autoOpts:document.getElementById("auto-opts"), hard:document.getElementById("hard"),
     fxAll:document.getElementById("fx-all"),
     fxDlg:document.getElementById("fxdlg"),
     fxDlgX:document.getElementById("fxdlg-x"),
@@ -4997,7 +5045,10 @@ catch(e){ document.documentElement.classList.add("locked"); }
     Array.prototype.forEach.call(el.autoOpts.children, function(b){
       b.setAttribute("aria-pressed", Number(b.dataset.v) === state.auto ? "true" : "false");
     });
+    el.hard.setAttribute("aria-checked", state.hard ? "true" : "false");
   }
+  // 提高答題難度：下一題開始用新的選項
+  el.hard.addEventListener("click", function(){ state.hard = !state.hard; prefsChanged(); save(); renderSettings(); });
   // 單字自動播下一題：答對後幾秒自動換（0＝關）
   el.autoOpts.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("button");
@@ -5187,7 +5238,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
     body.lr = state.learnReset;                            // 這台上次清除學習紀錄的時間：比帳號的舊，伺服器就不收這台的答對次數和 FSRS
     if(state.lrDirty) body.lrNew = 1;                      // 這台剛清除：請伺服器把帳號裡的也清掉
     body.pts = state.ptsMine; body.ptsE = state.ptsEpoch;  // 這台拿到的分數，和上次歸零的時間
-    if(state.prefsT) body.prefs = {again:state.again, retention:state.retention, fx:state.fxEvery, au:state.auto, rt:state.rtFsrs ? 1 : 0, t:state.prefsT};   // 改過設定才送
+    if(state.prefsT) body.prefs = {again:state.again, retention:state.retention, fx:state.fxEvery, au:state.auto, rt:state.rtFsrs ? 1 : 0, hard:state.hard ? 1 : 0, t:state.prefsT};   // 改過設定才送
     return body;
   }
   function syncNow(pull){
@@ -5294,6 +5345,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
       if(FX_OPTS.indexOf(rp.fx) !== -1) state.fxEvery = rp.fx;
       if(AUTO_OPTS.indexOf(autoOpt(rp.au)) !== -1) state.auto = autoOpt(rp.au);
       if(rp.rt === 0 || rp.rt === 1) state.rtFsrs = !!rp.rt;
+      if(rp.hard === 0 || rp.hard === 1) state.hard = !!rp.hard;
       state.prefsT = rt; renderSettings(); if(el.rfDlg.open) renderFreq();
     }else if(state.prefsT > rt) again = true;
     if(fsrsChanged && !state.weak){ if(state.current) rebuildQueue(); changed = true; }   // 到期的字變了：後面的牌重新排
@@ -5458,6 +5510,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
     var on = !!account.user, n = on ? frPending().length + frNotify().length : 0;
     $("fr-open").hidden = !on;
     if(!on) $("fr-inbox-sec").hidden = $("fr-sent-sec").hidden = true;
+    pushRender();
     var reqs = n;   // 邀請＋朋友出給我還沒答的題目（使用者 2026-12-13 指定題目也算進來）
     $("fr-inv").hidden = $("fr-inv-sep").hidden = !reqs;
     $("fr-inv").innerHTML = '通知<span class="frcnt">' + reqs + "</span>";   // 原本是「好友通知」，使用者 2026-12-13 指定改成「通知」
@@ -5757,6 +5810,67 @@ catch(e){ document.documentElement.classList.add("locked"); }
   dlgOutside($("frq"), function(){ dlgShow($("frq"), false); });
   setInterval(function(){ if(!document.hidden) frLoad(); }, 120000);   // 兩分鐘問一次有沒有新的題目、朋友答了沒
   document.addEventListener("visibilitychange", function(){ if(!document.hidden) frLoad(); });
+
+  /* 推播通知（使用者 2026-12-13 要的）：朋友傳題目、邀請當朋友時，手機像 App 一樣跳通知。
+     public/sw.js 收推播；伺服器 /api/push 存訂閱、src/push.js 發送。開關只管這台裝置（看瀏覽器有沒有訂閱），
+     登入後才出現；iPhone 要把網站加入主畫面、從主畫面打開才支援（沒有 PushManager 就整列不出現）。 */
+  var pushSub = null, pushBusy = false;
+  var pushOk = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  function pushRender(){
+    var b = $("pushsw"); if(!b) return;
+    b.hidden = !pushOk || !account.user;
+    b.setAttribute("aria-checked", pushSub ? "true" : "false");
+  }
+  function pushReg(){ return navigator.serviceWorker.register("/sw.js").then(function(){ return navigator.serviceWorker.ready; }); }
+  function pushPost(body){
+    return fetch("/api/push", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)})
+      .then(function(res){ if(!res.ok) throw new Error("HTTP " + res.status); });
+  }
+  function pushKey(k){
+    var s = atob(k.replace(/-/g, "+").replace(/_/g, "/")), a = new Uint8Array(s.length);
+    for(var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i);
+    return a;
+  }
+  function pushOn(){
+    return pushReg().then(function(reg){
+      return fetch("/api/push", {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(d){
+        return reg.pushManager.getSubscription().then(function(old){
+          return old || reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:pushKey(d.key)});
+        });
+      });
+    }).then(function(sub){ pushSub = sub; return pushPost({op:"sub", sub:sub.toJSON()}); });
+  }
+  function pushToggle(){
+    if(pushBusy) return;
+    pushBusy = true;
+    var job;
+    if(pushSub){
+      var sub = pushSub; pushSub = null;
+      job = pushPost({op:"unsub", endpoint:sub.endpoint}).catch(function(){}).then(function(){ return sub.unsubscribe(); });
+    }else{
+      // 一定要在點擊當下問（iPhone 不是點擊觸發的會直接拒絕）
+      // 沒允許（之前按過拒絕，系統不會再問）：開關下面寫要去哪裡打開，不然按了沒反應（跟「圖示顯示預估成績」那一列一樣）
+      job = Notification.requestPermission().then(function(res){ $("push-note").hidden = res === "granted"; if(res === "granted") return pushOn(); });
+    }
+    pushRender();
+    job.catch(function(){}).then(function(){ pushBusy = false; pushRender(); });
+  }
+  if(pushOk){
+    $("pushsw").addEventListener("click", pushToggle);
+    // 打開網站時：這台已經訂閱過就再送一次（換帳號登入、伺服器那邊被清掉都會補回來）
+    navigator.serviceWorker.getRegistration("/sw.js").then(function(reg){
+      if(!reg) return null;
+      return reg.pushManager.getSubscription();
+    }).then(function(sub){
+      if(!sub || Notification.permission !== "granted"){ pushRender(); return; }
+      pushSub = sub; pushRender();
+      (function retry(n){                                  // 登入狀態還沒問到：等一下再送
+        if(account.user) pushPost({op:"sub", sub:sub.toJSON()}).catch(function(){});
+        else if(n < 10) setTimeout(function(){ retry(n + 1); }, 2000);
+      })(0);
+    }).catch(function(){});
+    navigator.serviceWorker.addEventListener("message", function(e){ if(e.data && e.data.type === "fr") frLoad(); });   // 點了通知回到網頁：馬上更新紅點
+  }
 
   load();
   if(seedFsrs()) save();                   // 有 FSRS 以前答過的字：給起始狀態

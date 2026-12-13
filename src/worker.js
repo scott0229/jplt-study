@@ -8,6 +8,8 @@
 // POST /api/auth/logout    → 登出這台裝置
 // GET  /api/friends       → 要先登入。一緒に勉強：{friends, requests: 別人的邀請, invites: 我送出的邀請, inbox: 還沒答的題目, got: 收到、答過的, sent: 送出的}
 // POST /api/friends       → 要先登入。{"op":"add","email"}｜{"op":"accept"/"decline"/"cancel","id"}｜{"op":"remove","id"}｜{"op":"send","to":[id…],"item":{…}}｜{"op":"answer","id","pick"}｜{"op":"drop","id"}
+// GET  /api/push          → 要先登入。{key: 推播用的 VAPID 公開金鑰}（見 src/push.js）
+// POST /api/push          → 要先登入。{"op":"sub","sub":{…}} 訂閱｜{"op":"unsub","endpoint"} 取消
 // POST /api/progress       → 要先登入。body {"marks":{…}, "fsrs":{…}, "vfsrs":{…}, "vmarks":{…}, "prefs":{…}, "stats":{e,r,w,ws}, "dev":"…", "nick":{v,t}, "pull":true, "since":rev}
 //                            跟這個帳號在 D1 裡的紀錄合併；pull 是 true 就回傳合併後的整份紀錄（加上版本 rev），不然只回 {"ok":true,"rev","prev"}。
 //                            pull 時帶 since＝網頁手上的版本：別的裝置沒改過就只回 {"ok":true,"same":true,"rev"}，所以網頁可以每分鐘問一次。
@@ -68,8 +70,10 @@ const SESSION_SEC = 400 * DAY;                          // 登入狀態留 400 �
 const RENEW_AFTER_SEC = 30 * DAY;
 const AUTH_SEC = 600;                                   // 按下登入到 Google 送回來，最多 10 分鐘
 
+import { pushApi, pushTo, pushLogout } from "./push.js";
+
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const p = url.pathname;
     if (p === "/api/version") return json({ id: env.CF_VERSION_METADATA?.id || null });
@@ -78,7 +82,8 @@ export default {
     if (p === "/api/auth/callback") return authCallback(request, env);
     if (p === "/api/auth/logout") return authLogout(request, env, url);
     if (p === "/api/progress") return progress(request, env, url);
-    if (p === "/api/friends") return friendsApi(request, env, url);
+    if (p === "/api/friends") return friendsApi(request, env, url, ctx);
+    if (p === "/api/push") return push(request, env, url);
     if (p === "/api/admin/users") return adminUsers(request, env);
     if (p.startsWith("/api/")) return json({ error: "not_found" }, 404);
     return env.ASSETS.fetch(request);
@@ -156,7 +161,7 @@ async function adminUsers(request, env) {
    題目（jplt 版，使用者 2026-12-13 要跟 eng-study 一樣）：
      假名 {k: 假名（平假名寫法）, sc: "h"／"k"（平／片假名）, m: card／en／listen（日→英／英→日／聽音）, ch: 四個假名選項（照送出時的順序）}
      JLPT 單詞 {v: "寫法|讀音", m: word／zh（日→中／中→日）, ch: 四個「寫法|讀音」選項}
-   答案的鍵：假名是 k，單詞是 v；pick 跟它一樣就算答對。推播通知（eng-study 有）這裡沒有做。 */
+   答案的鍵：假名是 k，單詞是 v；pick 跟它一樣就算答對。 */
 const FRIEND_MAX = 200, PENDING_MAX = 100, ASK_KEEP = 3, FRIEND_PTS = 100, SEND_MAX = 50, REQ_MAX = 50;
 const FRIEND_SQL = [
   "CREATE TABLE IF NOT EXISTS people (uid TEXT PRIMARY KEY, email TEXT NOT NULL, name TEXT NOT NULL, updated_at INTEGER NOT NULL)",
@@ -232,8 +237,9 @@ function cleanItem(x) {
   return null;
 }
 function parseItem(t) { try { return JSON.parse(t); } catch { return null; } }
-async function friendsApi(request, env, url) {
-  const notify = () => {};                               // 推播通知還沒做（eng-study 有）
+async function friendsApi(request, env, url, ctx) {
+  // 推播（src/push.js）：背景送，不拖慢回應
+  const notify = (uids, msg) => { const t = pushTo(env, uids, msg); if (ctx && ctx.waitUntil) ctx.waitUntil(t); };
   if (request.method !== "GET" && request.method !== "POST") return json({ error: "method_not_allowed" }, 405, { Allow: "GET, POST" });
   if (request.method === "POST" && !sameOrigin(request, url)) return json({ error: "forbidden" }, 403);
   const s = await session(request, env);
@@ -381,6 +387,16 @@ async function friendsView(env, self) {
   };
 }
 
+/* ---------- 推播通知（見 src/push.js，跟 eng-study 一樣） ---------- */
+async function push(request, env, url) {
+  if (request.method !== "GET" && request.method !== "POST") return json({ error: "method_not_allowed" }, 405, { Allow: "GET, POST" });
+  if (request.method === "POST" && !sameOrigin(request, url)) return json({ error: "forbidden" }, 403);
+  const s = await session(request, env);
+  if (!s) return json({ error: "signed_out" }, 401);
+  const r = await pushApi(request, env, s, await uidOf(s.sub));
+  return r.error ? json({ error: r.error }, r.status || 400) : json(r);
+}
+
 function authStart(request, env, url) {
   if (!env.GOOGLE_CLIENT_ID) return json({ error: "login_not_configured" }, 503);
   const state = randomId(16), nonce = randomId(16);
@@ -444,7 +460,11 @@ async function authLogout(request, env, url) {
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405, { Allow: "POST" });
   if (!sameOrigin(request, url)) return json({ error: "forbidden" }, 403);
   const sid = cookies(request).sid;
-  if (sid) await env.DB.prepare("DELETE FROM progress WHERE id = ?1").bind(SESSION + (await sha256hex(sid))).run();
+  if (sid) {
+    const key = SESSION + (await sha256hex(sid));
+    await env.DB.prepare("DELETE FROM progress WHERE id = ?1").bind(key).run();
+    await pushLogout(env, key);                            // 登出的裝置不再收這個帳號的推播
+  }
   return json({ ok: true }, 200, { "Set-Cookie": cookie("sid", "", { maxAge: 0 }) });
 }
 
@@ -665,6 +685,7 @@ function cleanUser(body) {
   out.lr = resetTime(body.lr);                          // 那台上次清除學習紀錄的時間
   out.lrNew = !!body.lrNew;
   if (out.prefs && (p.rt === 0 || p.rt === 1)) out.prefs.rt = p.rt;
+  if (out.prefs && (p.hard === 0 || p.hard === 1)) out.prefs.hard = p.hard;   // 提高答題難度
   const nk = body.nick;                                 // 自己設定的名字
   if (nk && typeof nk === "object" && stamp(nk.t)) out.nick = { v: str(nk.v, 20).trim(), t: stamp(nk.t) };
   return out;
