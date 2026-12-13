@@ -318,6 +318,8 @@ header{display:flex;flex-direction:column;gap:14px}
 .lvrow .lvrate{font-variant-numeric:tabular-nums}
 .lvrow .lvrate .low{color:var(--shu)}
 .lvrow .lvrate .good{color:var(--matcha)}
+.lvsec{color:var(--ink-soft);font-size:.86em;letter-spacing:.06em;padding-bottom:4px;border-bottom:1px solid var(--rule)}   /* 假名：「平假名」「片假名」小標，下面各四列 */
+.lvsec:not(:first-child){margin-top:8px}
 .lvreset{
   appearance:none;cursor:pointer;min-width:6.5em;
   border:1px solid var(--rule-strong);border-radius:6px;background:var(--card);
@@ -2543,18 +2545,20 @@ catch(e){ document.documentElement.classList.add("locked"); }
   // 測驗結果：這台裝置歸零之後答的次數，加上同一個帳號其他裝置的（登入才有）
   function totalRight(){ return state.right - state.rightBase + (state.others.r || 0); }
   function totalWrong(){ return state.wrong - state.wrongBase + (state.others.w || 0); }
-  // 各級正確率的數字：只留 n5～n1 和假名的四種（ks 清音、kd 濁音、kp 半濁音、ky 拗音）、非負整數
-  // 假名是哪一種：平假名、片假名算在一起（使用者 2026-12-13：「列這四種的字數跟正確率」）
-  var KANA_KINDS = [["ks", "清音"], ["kd", "濁音"], ["kp", "半濁音"], ["ky", "拗音"]];
+  // 各級正確率的數字：只留 n5～n1 和假名的四種（s 清音、d 濁音、p 半濁音、y 拗音；前面 h＝平假名、t＝片假名）、非負整數
+  // 假名是哪一種：平假名、片假名分開算（使用者 2026-12-13：「列這四種的字數跟正確率」「平假名和片假名分開算」）
+  var KANA_KINDS = [["s", "清音"], ["d", "濁音"], ["p", "半濁音"], ["y", "拗音"]];
   function kanaKind(k){
-    var h = String(k || "").replace(/[ァ-ヶ]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 0x60); });
-    if(h.length > 1) return "ky";
-    var r = ROW_OF[h];
-    return !r ? null : r.id === "pa" ? "kp" : r.set === "dakuon" ? "kd" : r.set === "seion" ? "ks" : null;
+    k = String(k || "");
+    var kata = /[ァ-ヶ]/.test(k);
+    var h = k.replace(/[ァ-ヶ]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 0x60); });
+    var r = ROW_OF[h.charAt(0)];
+    var kd = h.length > 1 ? "y" : !r ? null : r.id === "pa" ? "p" : r.set === "dakuon" ? "d" : r.set === "seion" ? "s" : null;
+    return kd ? (kata ? "t" : "h") + kd : null;
   }
   function lvClean(o){
     var out = {};
-    if(o && typeof o === "object") ["n5", "n4", "n3", "n2", "n1", "ks", "kd", "kp", "ky"].forEach(function(lv){
+    if(o && typeof o === "object") ["n5", "n4", "n3", "n2", "n1", "hs", "hd", "hp", "hy", "ts", "td", "tp", "ty"].forEach(function(lv){
       var x = o[lv]; if(!x || typeof x !== "object") return;
       var r = Math.max(0, Math.floor(+x.r || 0)), w = Math.max(0, Math.floor(+x.w || 0));
       if(r || w) out[lv] = {r:r, w:w};
@@ -4581,24 +4585,32 @@ catch(e){ document.documentElement.classList.add("locked"); }
   function renderLvStats(){
     var tot = 0, word = wordTrack(), uniq = {};
     el.lvRows.textContent = "";
-    if(!word) Object.keys(state.answered).forEach(function(k){ var kd = kanaKind(k); if(kd) uniq[kd] = (uniq[kd] || 0) + 1; });   // 每一種答過幾個不同的字
-    (word ? LEVELS.map(function(lv){ return [lv, lv.toUpperCase()]; }) : KANA_KINDS).forEach(function(it){
-      var x = lvStat(it[0]), n = x.r + x.w; tot += n;
+    function row(key, name){
+      var x = lvStat(key), n = x.r + x.w; tot += n;
       var div = document.createElement("div"); div.className = "lvrow";
-      var a = document.createElement("span"); a.className = "lvname"; a.textContent = it[1];
+      var a = document.createElement("span"); a.className = "lvname"; a.textContent = name;
       var c = document.createElement("span"); c.className = "lvcnt";
-      c.textContent = " (" + n.toLocaleString("en-US") + "題" + (word ? "" : "・" + (uniq[it[0]] || 0) + "字") + ")";
+      c.textContent = " (" + n.toLocaleString("en-US") + "題" + (word ? "" : "・" + (uniq[key] || 0) + "字") + ")";
       a.appendChild(c);
       var b = document.createElement("span"); b.className = "lvrate"; b.textContent = "正確率 ";
       var v = document.createElement("span"); v.textContent = n ? Math.round(x.r / n * 100) + "%" : "—";
       if(n) v.className = x.r / n < 0.9 ? "low" : "good";
       b.appendChild(v); div.appendChild(a); div.appendChild(b); el.lvRows.appendChild(div);
+    }
+    if(word){
+      LEVELS.forEach(function(lv){ row(lv, lv.toUpperCase()); });
+      el.lvTotal.textContent = "單詞：" + tot.toLocaleString("en-US") + " 題";
+      return;
+    }
+    Object.keys(state.answered).forEach(function(k){ var kd = kanaKind(k); if(kd) uniq[kd] = (uniq[kd] || 0) + 1; });   // 每一種答過幾個不同的字
+    [["h", "平假名"], ["t", "片假名"]].forEach(function(sc){     // 平假名、片假名各一段，各列四種
+      var h = document.createElement("div"); h.className = "lvsec"; h.textContent = sc[1]; el.lvRows.appendChild(h);
+      KANA_KINDS.forEach(function(it){ row(sc[0] + it[0], it[1]); });
     });
-    el.lvTotal.textContent = word ? "單詞：" + tot.toLocaleString("en-US") + " 題"
-      : "假名：" + tot.toLocaleString("en-US") + " 題・" + Object.keys(state.answered).length + " 字";
+    el.lvTotal.textContent = "假名：" + tot.toLocaleString("en-US") + " 題・" + Object.keys(state.answered).length + " 字";
   }
   el.resetCount.addEventListener("click", function(){
-    renderLvStats(); showDlg(el.lvDlg, true);   // 假名模式也跳對話框：清音／濁音／半濁音／拗音四列（平假名、片假名合計）
+    renderLvStats(); showDlg(el.lvDlg, true);   // 假名模式也跳對話框：平假名、片假名各一段，各列清音／濁音／半濁音／拗音
   });
   el.lvReset.addEventListener("click", function(){ if(resetCounts()) renderLvStats(); });
   el.lvClose.addEventListener("click", function(){ showDlg(el.lvDlg, false); });
