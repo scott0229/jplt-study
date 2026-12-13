@@ -308,6 +308,16 @@ header{display:flex;flex-direction:column;gap:14px}
 .outbtn{appearance:none;flex:none;border:1px solid var(--rule-strong);border-radius:6px;background:none;padding:.28em .7em;margin:2px 0 0;cursor:pointer;font-family:inherit;font-size:.8rem;color:var(--ink-soft)}
 .outbtn.in{border-color:var(--ai);background:var(--ai-wash);padding:.38em .9em;margin:0;font-size:.9rem;font-weight:600;color:var(--ai)}
 .lvbtns{display:flex;justify-content:center;gap:12px;margin-top:14px}
+/* 各級正確率（跟 eng-study 一樣）：標題跟 X 一樣高；每列左邊「N5 (12題)」、右邊「正確率 92%」，數字不到九成紅色、九成以上綠色 */
+#lvdlg{padding-top:14px}
+.lvtotal{min-height:2rem;display:flex;align-items:center;padding-right:2rem;margin-bottom:4px;color:var(--ink);font-weight:600}
+.lvrows{display:flex;flex-direction:column;gap:10px}
+.lvrow{display:flex;justify-content:space-between;gap:20px}
+.lvrow .lvname{color:var(--ink)}
+.lvrow .lvcnt{color:var(--ink-soft);font-variant-numeric:tabular-nums}
+.lvrow .lvrate{font-variant-numeric:tabular-nums}
+.lvrow .lvrate .low{color:var(--shu)}
+.lvrow .lvrate .good{color:var(--matcha)}
 .lvreset{
   appearance:none;cursor:pointer;min-width:6.5em;
   border:1px solid var(--rule-strong);border-radius:6px;background:var(--card);
@@ -1255,12 +1265,24 @@ catch(e){ document.documentElement.classList.add("locked"); }
     <div class="choices" id="choices" hidden></div>
     <div class="controls" id="controls"></div>
 
-    <button class="soundbtn" id="reset-count" type="button" title="答錯次數／答對次數／答過幾個不同的字／正確率，點一下可歸零">
+    <button class="soundbtn" id="reset-count" type="button" title="答錯次數／答對次數／答過幾個不同的字／正確率。假名：點一下可歸零；單詞：點一下看 N5～N1 各級的正確率">
       <span class="count-x">&#x2717;&#xFE0E;</span><span class="count-val" id="count-wrong">0</span>
       <span class="count-sep">・</span>
       <span class="count-v">&#x2713;&#xFE0E;</span><span class="count-val" id="count-right">0</span>
       <span class="count-rate" id="count-rate" hidden><span id="count-sep2">・</span>字數 <span class="count-val" id="count-uniq">0</span>・正確率 <span class="count-val" id="count-rate-val">0%</span></span>
     </button>
+    <!-- 單詞模式點上面的測驗結果：跳出 N5～N1 各級的正確率（跟 eng-study 一樣），下面「重新計數／離開」 -->
+    <dialog class="lvstats" id="lvdlg" aria-label="各級正確率" tabindex="-1">
+      <button class="lvx" id="lvx" type="button" title="關閉" aria-label="關閉">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+      <div class="lvtotal" id="lvtotal">單詞：0 題</div>
+      <div class="lvrows" id="lvrows"></div>
+      <div class="lvbtns">
+        <button class="lvreset" id="lvreset" type="button">重新計數</button>
+        <button class="lvreset lvclose" id="lvclose" type="button">離開</button>
+      </div>
+    </dialog>
     <div class="answer" id="answer"></div>
   </section>
 
@@ -1512,6 +1534,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
     vfsrs:{},                                    // JLPT 單詞的 FSRS：「寫法|讀音」-> 跟 fsrs 一樣的格式；登入後跟著帳號同步
     fsrs:{},                                     // FSRS：假名 -> [S, D, 上次作答時間（秒）]（起始狀態多一格到期日），見 seedFsrs
     rightBase:0, wrongBase:0,                    // 把「測驗結果」歸零當下的 right／wrong；畫面顯示的是之後多出來的次數
+    lvs:{}, othersLv:{},                         // 單詞各級（n5～n1）在這一段答對／答錯幾次 {n5:{r,w}}：這台的、同帳號其他裝置的；點測驗結果跳出的「各級正確率」用（使用者 2026-12-13，跟 eng-study 一樣）
     answered:{},                                 // 歸零之後答過的字（不重複），「字數」顯示它的數量
     seen:0,
     queue:[], current:null, revealed:false, lastKana:null,
@@ -1569,6 +1592,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
         if(typeof d.rightBase === "number") state.rightBase = Math.min(d.rightBase, state.right);
         if(typeof d.wrongBase === "number") state.wrongBase = Math.min(d.wrongBase, state.wrong);
         if(d.answered && typeof d.answered === "object") state.answered = d.answered;
+        state.lvs = lvClean(d.lvs); state.othersLv = lvClean(d.othersLv);
         if(typeof d.owner === "string") state.owner = d.owner;
         if(d.account && typeof d.account === "object" && typeof d.account.id === "string") state.account = d.account;
         if(d.nick && typeof d.nick === "object" && typeof d.nick.v === "string") state.nick = {v:d.nick.v, t:+d.nick.t || 0};
@@ -1603,7 +1627,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
       localStorage.setItem(KEY, JSON.stringify({
         script:state.script, mode:state.mode, mixModes:state.mixModes, mixEn:1, sound:state.sound, words:state.words, volume:state.volume, weak:state.weak,
         set:state.set, rows:state.rows, groupRows:state.groupRows, marks:state.marks,
-        right:state.right, wrong:state.wrong, rightBase:state.rightBase, wrongBase:state.wrongBase, answered:state.answered,
+        right:state.right, wrong:state.wrong, rightBase:state.rightBase, wrongBase:state.wrongBase, answered:state.answered, lvs:state.lvs, othersLv:state.othersLv,
         owner:state.owner, account:state.account, nick:state.nick, statE:state.statE, others:state.others,
         statAdopt:state.statAdopt, rev:state.rev,
         streak:state.streak, ptsMine:state.ptsMine, ptsOther:state.ptsOther, ptsPot:state.ptsPot, ptsEpoch:state.ptsEpoch, ptsAdopt:state.ptsAdopt, rtFsrs:state.rtFsrs, hard:state.hard, rt:state.rt, learnReset:state.learnReset, lrDirty:state.lrDirty, lrAdopt:state.lrAdopt, fxEvery:state.fxEvery, auto1:state.auto, again:state.again, retention:state.retention, prefsT:state.prefsT, fsrs:state.fsrs,
@@ -2433,7 +2457,9 @@ catch(e){ document.documentElement.classList.add("locked"); }
   function record(ok){
     if(state.current.v){                 // JLPT 單詞：記在 vfsrs；答錯、按愛心進單詞的加強練習（vmarks），不算「字數」
       if(ok){ state.right++; state.streak++; } else { state.wrong++; state.streak = 0; }
-      scoreStep(ok, lvStars(state.current.vi && state.current.vi[0]) || 1);
+      var lvk = state.current.vi && state.current.vi[0];
+      if(LEVELS.indexOf(lvk) !== -1){ var lx = state.lvs[lvk] || (state.lvs[lvk] = {r:0, w:0}); if(ok) lx.r++; else lx.w++; }   // 各級正確率
+      scoreStep(ok, lvStars(lvk) || 1);
       fsrsAnswer(vkey(state.current.w), ok, state.vfsrs, ok && rtSlow() && state.rtFsrs);
       var vk = vkey(state.current.w), vm = state.vmarks[vk] || {r:0, w:0};   // 答錯就進加強練習（跟假名一樣）
       if(ok) vm.r = (vm.r || 0) + 1; else vm.w = (vm.w || 0) + 1;
@@ -2515,6 +2541,17 @@ catch(e){ document.documentElement.classList.add("locked"); }
   // 測驗結果：這台裝置歸零之後答的次數，加上同一個帳號其他裝置的（登入才有）
   function totalRight(){ return state.right - state.rightBase + (state.others.r || 0); }
   function totalWrong(){ return state.wrong - state.wrongBase + (state.others.w || 0); }
+  // 各級正確率的數字：只留 n5～n1、非負整數
+  function lvClean(o){
+    var out = {};
+    if(o && typeof o === "object") ["n5", "n4", "n3", "n2", "n1"].forEach(function(lv){
+      var x = o[lv]; if(!x || typeof x !== "object") return;
+      var r = Math.max(0, Math.floor(+x.r || 0)), w = Math.max(0, Math.floor(+x.w || 0));
+      if(r || w) out[lv] = {r:r, w:w};
+    });
+    return out;
+  }
+  function lvStat(lv){ var a = state.lvs[lv] || {}, b = state.othersLv[lv] || {}; return {r:(a.r || 0) + (b.r || 0), w:(a.w || 0) + (b.w || 0)}; }
 
   /* ---------- 連續答對的特效（2026-12-09 從 eng-study 原樣搬過來；那邊的「分數」沒有搬） ----------
      每連續答對 state.fxEvery 題（帳號對話框裡設定，預設 5，可以關），在字卡裡隨機放一種。
@@ -3844,7 +3881,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
     weakList:document.getElementById("weak-list"),
     weakEmpty:document.getElementById("weak-empty"),
     allCards:document.getElementById("all-cards"),
-    resetCount:document.getElementById("reset-count"),
+    resetCount:document.getElementById("reset-count"), lvDlg:document.getElementById("lvdlg"), lvRows:document.getElementById("lvrows"), lvTotal:document.getElementById("lvtotal"), lvReset:document.getElementById("lvreset"), lvClose:document.getElementById("lvclose"), lvX:document.getElementById("lvx"),
     countWrong:document.getElementById("count-wrong"),
     countRight:document.getElementById("count-right"),
     countRate:document.getElementById("count-rate"),
@@ -4514,17 +4551,50 @@ catch(e){ document.documentElement.classList.add("locked"); }
     state.ptsAdopt = false;
     save(); renderScore(); syncNow(true);
   });
-  el.resetCount.addEventListener("click", function(){
+  function resetCounts(){
     var w = totalWrong(), r = totalRight();
     if(!confirm("要把測驗結果歸零嗎？目前答錯 " + w + " 次、答對 " + r + " 次。" +
-      (signedIn() ? "\n這個帳號登入的每台裝置都會一起歸零。" : ""))) return;
+      (signedIn() ? "\n這個帳號登入的每台裝置都會一起歸零。" : ""))) return false;
     state.rightBase = state.right;
     state.wrongBase = state.wrong;
     state.answered = {};
+    state.lvs = {}; state.othersLv = {};
     state.others = {r:0, w:0};
     state.statE = Math.max(Date.now(), state.statE + 1);
     state.statAdopt = false;
     save(); render(); syncNow(true);
+    return true;
+  }
+  /* 各級正確率（使用者 2026-12-13：「如果是單詞模式，要顯示 N5~N1 的正確率」，樣子跟 eng-study 的一樣）：
+     單詞模式（日→中／中→日／混合）點測驗結果跳出這個對話框，N5～N1 各一列「N5 (12題)　正確率 92%」，不到九成紅色、九成以上綠色；
+     下面「重新計數」（就是原本的歸零，會先問）／「離開」。假名模式照舊：點了直接問要不要歸零。 */
+  function renderLvStats(){
+    var tot = 0;
+    el.lvRows.textContent = "";
+    LEVELS.forEach(function(lv){
+      var x = lvStat(lv), n = x.r + x.w; tot += n;
+      var div = document.createElement("div"); div.className = "lvrow";
+      var a = document.createElement("span"); a.className = "lvname"; a.textContent = lv.toUpperCase();
+      var c = document.createElement("span"); c.className = "lvcnt"; c.textContent = " (" + n.toLocaleString("en-US") + "題)";
+      a.appendChild(c);
+      var b = document.createElement("span"); b.className = "lvrate"; b.textContent = "正確率 ";
+      var v = document.createElement("span"); v.textContent = n ? Math.round(x.r / n * 100) + "%" : "—";
+      if(n) v.className = x.r / n < 0.9 ? "low" : "good";
+      b.appendChild(v); div.appendChild(a); div.appendChild(b); el.lvRows.appendChild(div);
+    });
+    el.lvTotal.textContent = "單詞：" + tot.toLocaleString("en-US") + " 題";
+  }
+  el.resetCount.addEventListener("click", function(){
+    if(!wordTrack()){ resetCounts(); return; }
+    renderLvStats(); showDlg(el.lvDlg, true);
+  });
+  el.lvReset.addEventListener("click", function(){ if(resetCounts()) renderLvStats(); });
+  el.lvClose.addEventListener("click", function(){ showDlg(el.lvDlg, false); });
+  el.lvX.addEventListener("click", function(){ showDlg(el.lvDlg, false); });
+  el.lvDlg.addEventListener("click", function(e){        // 點對話框外面的暗色區域：關掉
+    if(e.target !== el.lvDlg) return;
+    var r = el.lvDlg.getBoundingClientRect();
+    if(e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) showDlg(el.lvDlg, false);
   });
 
   // 全部字卡：點一下唸那個字（就算關了自動發音也唸，因為是自己點的）
@@ -5247,7 +5317,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
     var body = {
       dev:devId, pull:!!pull, since:state.rev,
       marks:marks,
-      stats:{e:state.statE, r:state.right - state.rightBase, w:state.wrong - state.wrongBase, ws:Object.keys(state.answered)}
+      stats:{e:state.statE, r:state.right - state.rightBase, w:state.wrong - state.wrongBase, ws:Object.keys(state.answered), lv:state.lvs}
     };
     if(state.nick.t) body.nick = state.nick;               // 改過名字才送（帳號那邊比較時間，晚改的贏）
     body.fsrs = state.fsrs;                                // 最多兩百多個字，整份送（帳號那邊照 pickFsrs 合併）
@@ -5314,14 +5384,21 @@ catch(e){ document.documentElement.classList.add("locked"); }
       var e = num(s.e);
       if(e > state.statE){
         if(state.statAdopt) again = true;                  // 剛併進帳號：帳號以前的歸零不清這台的數字，下次送上去
-        else{ state.rightBase = state.right; state.wrongBase = state.wrong; state.answered = {}; }   // 別台歸零了：這台也歸零
+        else{ state.rightBase = state.right; state.wrongBase = state.wrong; state.answered = {}; state.lvs = {}; state.othersLv = {}; }   // 別台歸零了：這台也歸零
         state.statE = e; changed = true;
       }
       state.statAdopt = false;                             // 只有併進帳號後的第一次同步才特別處理
       if(e === state.statE){
         var o = {r:0, w:0};
-        Object.keys(s.d).forEach(function(dev){ if(dev !== devId && s.d[dev]){ o.r += num(s.d[dev].r); o.w += num(s.d[dev].w); } });
+        var ol = {};
+        Object.keys(s.d).forEach(function(dev){
+          if(dev === devId || !s.d[dev]) return;
+          o.r += num(s.d[dev].r); o.w += num(s.d[dev].w);
+          var l = lvClean(s.d[dev].lv);                  // 各級正確率：別台的加起來
+          Object.keys(l).forEach(function(lv){ var x = ol[lv] || (ol[lv] = {r:0, w:0}); x.r += l[lv].r; x.w += l[lv].w; });
+        });
         if(o.r !== state.others.r || o.w !== state.others.w){ state.others = o; changed = true; }
+        if(JSON.stringify(ol) !== JSON.stringify(state.othersLv)){ state.othersLv = ol; changed = true; }
         (Array.isArray(s.ws) ? s.ws : []).forEach(function(k){ if(!state.answered[k] && /^[ぁ-ゖァ-ヶ]{1,3}$/.test(k)){ state.answered[k] = 1; changed = true; } });
       }else again = true;                                  // 這台歸零過、帳號還沒收到：再送一次
     }else if(state.right + state.wrong > 0) again = true;   // 帳號還沒有測驗結果：送上去

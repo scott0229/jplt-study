@@ -611,6 +611,29 @@ function resetTime(x) {
   return Number.isFinite(n) && n > 0 && n < 1e15 ? n : 0;
 }
 
+const LV_KEYS = ["n5", "n4", "n3", "n2", "n1"];
+// 各級正確率：只留 n5～n1 的 {r, w}；都是 0 就不存
+function cleanLv(o) {
+  if (!o || typeof o !== "object") return null;
+  const out = {};
+  for (const k of LV_KEYS) {
+    const x = o[k];
+    if (!x || typeof x !== "object") continue;
+    const r = count(x.r), w = count(x.w);
+    if (r || w) out[k] = { r, w };
+  }
+  return Object.keys(out).length ? out : null;
+}
+function maxLv(a, b) {
+  if (!a) return b || null;
+  if (!b) return a;
+  const out = {};
+  for (const k of LV_KEYS) {
+    const r = Math.max(a[k]?.r || 0, b[k]?.r || 0), w = Math.max(a[k]?.w || 0, b[k]?.w || 0);
+    if (r || w) out[k] = { r, w };
+  }
+  return out;
+}
 function count(x) {
   const n = Math.floor(Number(x));
   return Number.isFinite(n) && n > 0 ? Math.min(n, MAX_COUNT) : 0;
@@ -676,7 +699,10 @@ function cleanUser(body) {
   const st = body.stats;
   if (st && typeof st === "object" && typeof body.dev === "string" && DEV_ID.test(body.dev)) {
     const ws = Array.isArray(st.ws) ? [...new Set(st.ws.filter((k) => typeof k === "string" && KANA_KEY.test(k)))].slice(0, MAX_KEYS) : [];
-    out.stats = { e: resetTime(st.e), d: { [body.dev]: { r: count(st.r), w: count(st.w) } }, ws };
+    const mine = { r: count(st.r), w: count(st.w) };
+    const lv = cleanLv(st.lv);                                                  // 單詞各級（n5～n1）答對／答錯幾次，「各級正確率」用
+    if (lv) mine.lv = lv;
+    out.stats = { e: resetTime(st.e), d: { [body.dev]: mine }, ws };
   }
   if (typeof body.dev === "string" && DEV_ID.test(body.dev) && Number.isInteger(body.pts) && body.pts >= 0) {
     out.pts = { [body.dev]: Math.min(body.pts, 1_000_000_000) };
@@ -724,7 +750,9 @@ function mergeInto(merged, incoming) {
         const cur = a.d[dev];
         if (!cur) { if (Object.keys(a.d).length < MAX_DEVICES) { a.d[dev] = c; changed = true; } continue; }
         const mx = { r: Math.max(count(cur.r), c.r), w: Math.max(count(cur.w), c.w) };
-        if (mx.r !== cur.r || mx.w !== cur.w) { a.d[dev] = mx; changed = true; }
+        const lv = maxLv(cleanLv(cur.lv), c.lv);                                // 各級也是每一格取較大值
+        if (lv) mx.lv = lv;
+        if (JSON.stringify(mx) !== JSON.stringify(cur)) { a.d[dev] = mx; changed = true; }
       }
     }
     // b.e 比較舊：歸零之前的數字，不理
