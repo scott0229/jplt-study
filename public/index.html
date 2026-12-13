@@ -3627,10 +3627,13 @@ catch(e){ document.documentElement.classList.add("locked"); }
   // 全部字卡：清音、濁音・半濁音、拗音各一塊。清音／濁音照母音放欄（や ゆ よ、わ を 留空位），
   // 拗音照順序放前三欄。內容只隨平/片假名改變，所以切換時才重畫。
   function renderAll(){
-    if(el.allCards.dataset.script === state.script) return;
-    el.allCards.dataset.script = state.script;
+    // 只顯示上面選的那一組（使用者 2026-12-13「顯示對應的選擇就好」）；選「全部」或「複習」時三組都顯示
+    var sets = !state.weak && state.set !== "all" ? [state.set] : ["seion","dakuon","youon"];
+    var sig = state.script + "|" + sets.join(",");
+    if(el.allCards.dataset.sig === sig) return;
+    el.allCards.dataset.sig = sig;
     var frag = document.createDocumentFragment();
-    ["seion","dakuon","youon"].forEach(function(set){
+    sets.forEach(function(set){
       var h = document.createElement("h3"); h.className = "all-set"; h.textContent = SET_NAME[set];
       var grid = document.createElement("div"); grid.className = "all-grid";
       ROWS.filter(function(r){ return r.set === set; }).forEach(function(r, ri){
