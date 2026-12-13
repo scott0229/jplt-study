@@ -576,6 +576,7 @@ header{display:flex;flex-direction:column;gap:14px}
 .weak-item .wi{font-size:.875rem;color:var(--ink-soft);font-variant-numeric:tabular-nums;min-width:1.1em;text-align:right;flex:none;margin-right:.7em}   /* 名次跟假名之間多空一點 */
 .weak-item .wk{font-family:var(--f-kana);font-size:1.3rem;font-weight:600;line-height:1.3;color:var(--ink);white-space:nowrap}
 .weak-item .wr{font-size:.95rem;font-weight:500;line-height:1;color:var(--ink-soft)}
+.weak-item .wz{flex:1;min-width:0;font-size:.85rem;line-height:1.2;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* 單詞的中文（太長截斷） */
 .weak-item .wn,
 .weak-item .wy{font-size:.8125rem;font-variant-numeric:tabular-nums;white-space:nowrap;min-width:2.2em}
 .weak-item .wn{color:var(--shu);font-weight:700}
@@ -1122,6 +1123,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
     again:10, retention:0.9,                     // 複習頻率：剛答錯的字隔幾題再出、FSRS 目標記憶保留率
     prefsT:0,                                    // 上面三個設定最後一次改的時間（毫秒）：跟著帳號同步，後改的贏
     level:"n5",                                  // 日→中、中→日的單詞範圍：n5…n1＝JLPT 那一級的單詞（2026-12-13 起「例詞」拿掉了，使用者：「單詞只留 N5～N1」）
+    vmarks:{},                                   // JLPT 單詞的加強練習（2026-12-13，跟 eng-study 一樣按愛心加入）：「寫法|讀音」-> 跟 marks 一樣 {r,w,c,f,ft}
     vfsrs:{},                                    // JLPT 單詞的 FSRS：「寫法|讀音」-> 跟 fsrs 一樣的格式；登入後跟著帳號同步
     fsrs:{},                                     // FSRS：假名 -> [S, D, 上次作答時間（秒）]（起始狀態多一格到期日），見 seedFsrs
     rightBase:0, wrongBase:0,                    // 把「測驗結果」歸零當下的 right／wrong；畫面顯示的是之後多出來的次數
@@ -1190,6 +1192,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
         if(typeof d.prefsT === "number") state.prefsT = d.prefsT;
         if(d.fsrs && typeof d.fsrs === "object") state.fsrs = d.fsrs;
         if(d.vfsrs && typeof d.vfsrs === "object") state.vfsrs = d.vfsrs;
+        if(d.vmarks && typeof d.vmarks === "object") state.vmarks = d.vmarks;
         if(typeof d.level === "string" && /^n[1-5](,n[1-5])*$/.test(d.level)) state.level = d.level;   // 以前存的 ""（例詞）就用預設的 N5
       }
     }catch(e){ /* 無痕視窗或封鎖 storage：照常運作 */ }
@@ -1203,7 +1206,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
         owner:state.owner, account:state.account, nick:state.nick, statE:state.statE, others:state.others,
         statAdopt:state.statAdopt, rev:state.rev,
         streak:state.streak, fxEvery:state.fxEvery, again:state.again, retention:state.retention, prefsT:state.prefsT, fsrs:state.fsrs,
-        vfsrs:state.vfsrs, level:state.level
+        vfsrs:state.vfsrs, vmarks:state.vmarks, level:state.level
       }));
     }catch(e){}
   }
@@ -1393,7 +1396,12 @@ catch(e){ document.documentElement.classList.add("locked"); }
   function inList(m){ return !!m && (weakCount(m) > 0 || !!m.f); }
   // 從清單拿掉：✗ 次數留著（記到 c），愛心的標記也拿掉；之後再答錯會重新出現
   // 移出清單：c 追上 w、拿掉愛心。ft＝愛心最後改的時間，同步時比較晚改的贏（登入後才用得到）
-  function unlist(k){ var m = state.marks[k]; if(m){ m.c = m.w || 0; if(m.f || m.ft){ m.f = 0; m.ft = Date.now(); } } }
+  function unlist(k, map){ var m = (map || state.marks)[k]; if(m){ m.c = m.w || 0; if(m.f || m.ft){ m.f = 0; m.ft = Date.now(); } } }
+
+  // 這一題的愛心記在哪：JLPT 單詞記在 vmarks（鍵＝「寫法|讀音」），假名記在 marks
+  function heartRef(c){ return c.v ? {map:state.vmarks, k:vkey(c.w)} : {map:state.marks, k:cardKey(c)}; }
+  // 練習內容選著「單詞」：加強練習的清單、刪除、加強練習按鈕都是單詞的
+  function wordList(){ return state.mode === "word" || state.mode === "zh"; }
 
   function shuffle(a){
     for(var i=a.length-1;i>0;i--){
@@ -1557,8 +1565,23 @@ catch(e){ document.documentElement.classList.add("locked"); }
     var on = String(state.level || "").split(",");
     return LEVELS.filter(function(lv){ return on.indexOf(lv) !== -1 && vList(lv).length > 0; });
   }
-  function vocabOn(){ return (state.mode === "word" || state.mode === "zh") && !state.weak && levels().length > 0; }
+  function vocabOn(){ return (state.mode === "word" || state.mode === "zh") && (state.weak || levels().length > 0); }
+  function vqKey(){ return state.weak ? "weak" : levels().join(","); }   // 加強練習：全部的級，不看選了哪幾級
   function vRefill(){
+    if(state.weak){                      // 單詞的加強練習：清單裡的字（N5～N1 全部），隨機排；不熟的字多放一張
+      var bag = [];
+      LEVELS.forEach(function(lv){
+        vList(lv).forEach(function(w, i){
+          var m = state.vmarks[vkey(w)];
+          if(!inList(m)) return;
+          var c = vcard([lv, i]);
+          bag.push(c);
+          if(weakCount(m) > (m.r || 0)) bag.push(vcard([lv, i]));
+        });
+      });
+      vqueue = shuffle(bag); vqueueDay = dayIndex(Date.now()); vqueueLv = "weak";
+      return;
+    }
     var lvs = levels(), today = dayIndex(Date.now()), due = [], fresh = [], later = [];
     lvs.forEach(function(lv){
       vList(lv).forEach(function(w, i){
@@ -1578,7 +1601,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
     vqueueDay = today; vqueueLv = lv;
   }
   function vNext(){
-    if(!vqueue.length || vqueueLv !== levels().join(",") || vqueueDay !== dayIndex(Date.now())) vRefill();
+    if(!vqueue.length || vqueueLv !== vqKey() || vqueueDay !== dayIndex(Date.now())) vRefill();
     var prev = state.current;
     if(prev && prev.v && vqueue.length > 1 && vkey(vqueue[0].w) === vkey(prev.w)) vqueue.push(vqueue.shift());   // 不要連續出同一個
     state.current = vqueue.shift() || null;
@@ -1892,9 +1915,12 @@ catch(e){ document.documentElement.classList.add("locked"); }
 
   /* ---------- 計分 ---------- */
   function record(ok){
-    if(state.current.v){                 // JLPT 單詞：記在 vfsrs（不進加強練習、不算「字數」）
+    if(state.current.v){                 // JLPT 單詞：記在 vfsrs；答錯、按愛心進單詞的加強練習（vmarks），不算「字數」
       if(ok){ state.right++; state.streak++; } else { state.wrong++; state.streak = 0; }
       fsrsAnswer(vkey(state.current.w), ok, state.vfsrs);
+      var vk = vkey(state.current.w), vm = state.vmarks[vk] || {r:0, w:0};   // 答錯就進加強練習（跟假名一樣）
+      if(ok) vm.r = (vm.r || 0) + 1; else vm.w = (vm.w || 0) + 1;
+      state.vmarks[vk] = vm;
       if(ok && state.fxEvery && state.streak % state.fxEvery === 0) fxPlay(state.streak);
       save(); scheduleSync();
       return;
@@ -3214,10 +3240,9 @@ catch(e){ document.documentElement.classList.add("locked"); }
     el.cardmean.hidden = !(word && state.revealed) || !!(c.v && c.w[1] === c.w[0]);   // 作答後，卡片下面出現羅馬拼音（JLPT 單詞是讀音，全是假名的不用）
     if(word) el.cardmean.textContent = c.w[1];
     el.cardNext.hidden = el.cardPrev.hidden = el.cardHeart.hidden = !c;
-    if(c && c.v) el.cardHeart.hidden = true;                  // JLPT 單詞沒有加強練習（愛心）
     el.cardPrev.disabled = !past.length || histPos === 0;
-    if(c && !c.v){
-      var hearted = inList(state.marks[cardKey(c)]);
+    if(c){
+      var hr = heartRef(c), hearted = inList(hr.map[hr.k]);
       el.cardHeart.setAttribute("aria-pressed", hearted ? "true" : "false");
       el.cardHeart.title = hearted ? "已在加強練習，點一下移除" : "加入加強練習";
       el.cardHeart.setAttribute("aria-label", el.cardHeart.title);
@@ -3381,7 +3406,13 @@ catch(e){ document.documentElement.classList.add("locked"); }
   // 只列目前平/片假名的紀錄（兩者分開計），不熟次數多的排前面；同次數時記得少的排前面
   function renderWeak(){
     var list = [];
-    ROWS.forEach(function(r){
+    if(wordList()) LEVELS.forEach(function(lv){       // 單詞：清單裡的 JLPT 單詞（N5～N1 全部）
+      vList(lv).forEach(function(w){
+        var vk = vkey(w), m = state.vmarks[vk];
+        if(inList(m)) list.push({kana:w[0], say:w[1], romaji:w[1] === w[0] ? "" : w[1], zh:w[2], vk:vk, w:weakCount(m), r:m.r || 0, i:list.length});
+      });
+    });
+    else ROWS.forEach(function(r){
       r.cards.forEach(function(c){
         var k = disp(c[0]);
         var m = state.marks[k];
@@ -3402,6 +3433,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
       li.className = "weak-item";
       li.dataset.kana = it.kana;
       li.dataset.say = it.say;            // 音檔只有平假名，片假名也唸同一個
+      if(it.vk) li.dataset.vk = it.vk;    // 單詞：刪除時用「寫法|讀音」找
       li.title = "點一下發音，往左滑刪除";
       var no = document.createElement("span"); no.className = "wi"; no.textContent = (i + 1) + ".";
       var k = document.createElement("span"); k.className = "wk"; k.textContent = it.kana;
@@ -3409,7 +3441,8 @@ catch(e){ document.documentElement.classList.add("locked"); }
       var n = document.createElement("span"); n.className = "wn"; n.textContent = "✗︎ " + it.w;   // ✗ 不熟次數
       var y = document.createElement("span"); y.className = "wy"; y.textContent = "✓︎ " + it.r;   // ✓ 記得次數
       var top = document.createElement("div"); top.className = "weak-top";
-      top.appendChild(k); top.appendChild(ro);
+      top.appendChild(k); if(it.romaji) top.appendChild(ro);
+      if(it.zh){ var z = document.createElement("span"); z.className = "wz"; z.textContent = it.zh; top.appendChild(z); }
       var stats = document.createElement("div"); stats.className = "weak-stats";
       stats.appendChild(n); stats.appendChild(y);
       var row = document.createElement("div"); row.className = "wrow";
@@ -3499,15 +3532,16 @@ catch(e){ document.documentElement.classList.add("locked"); }
   el.cardHeart.addEventListener("click", function(e){
     e.stopPropagation();
     var c = state.current;
-    if(!c || c.v) return;
-    var k = cardKey(c);
-    if(inList(state.marks[k])){
-      unlist(k);
-      if(state.weak) state.queue = state.queue.filter(function(x){ return cardKey(x) !== k; });
+    if(!c) return;
+    var hr = heartRef(c), k = hr.k;
+    if(inList(hr.map[k])){
+      unlist(k, hr.map);
+      if(state.weak && c.v) vqueue = vqueue.filter(function(x){ return vkey(x.w) !== k; });
+      else if(state.weak) state.queue = state.queue.filter(function(x){ return cardKey(x) !== k; });
     }else{
-      var m = state.marks[k] || {r:0, w:0};
+      var m = hr.map[k] || {r:0, w:0};
       m.f = 1; m.ft = Date.now();
-      state.marks[k] = m;
+      hr.map[k] = m;
     }
     save(); render(); scheduleSync();
   });
@@ -3588,6 +3622,14 @@ catch(e){ document.documentElement.classList.add("locked"); }
     var k = li && li.dataset.kana;
     if(!k) return;
     if(e.target.closest(".wdel")){
+      var vk = li.dataset.vk;
+      if(vk){                                     // 單詞
+        if(!state.vmarks[vk]) return;
+        unlist(vk, state.vmarks);
+        if(state.weak) vqueue = vqueue.filter(function(c){ return vkey(c.w) !== vk; });
+        save(); render(); scheduleSync();
+        return;
+      }
       if(!state.marks[k]) return;
       unlist(k);                                  // 從清單拿掉（✗ 次數留著），之後再答錯會重新出現
       if(state.weak) state.queue = state.queue.filter(function(c){ return cardKey(c) !== k; });
@@ -3601,6 +3643,15 @@ catch(e){ document.documentElement.classList.add("locked"); }
   // 「刪除」：先確認，再把目前平/片假名清單裡的字全部移除（之後再答錯會重新出現）
   el.weakClear.addEventListener("click", function(){
     var ks = [];
+    if(wordList()){                                // 單詞的清單
+      Object.keys(state.vmarks).forEach(function(k){ if(inList(state.vmarks[k])) ks.push(k); });
+      if(!ks.length) return;
+      if(!confirm("要把加強練習的 " + ks.length + " 個單詞全部刪除嗎？")) return;
+      ks.forEach(function(k){ unlist(k, state.vmarks); });
+      save(); scheduleSync();
+      if(state.weak){ vqueue = []; nextCard(); } else render();
+      return;
+    }
     ROWS.forEach(function(r){
       r.cards.forEach(function(c){ var k = disp(c[0]); if(inList(state.marks[k])) ks.push(k); });
     });
@@ -4193,13 +4244,17 @@ catch(e){ document.documentElement.classList.add("locked"); }
     return v;
   })();
 
+  function cleanMarks(src){
+    var out = {};
+    Object.keys(src).forEach(function(k){
+      var m = src[k] || {};
+      out[k] = {r:m.r || 0, w:m.w || 0, c:m.c || 0, f:m.f ? 1 : 0, ft:m.ft || 0};
+    });
+    return out;
+  }
   var sync = {busy:false, again:false, againPull:false, timer:null};
   function payload(pull){
-    var marks = {};
-    Object.keys(state.marks).forEach(function(k){
-      var m = state.marks[k] || {};
-      marks[k] = {r:m.r || 0, w:m.w || 0, c:m.c || 0, f:m.f ? 1 : 0, ft:m.ft || 0};
-    });
+    var marks = cleanMarks(state.marks);
     var body = {
       dev:devId, pull:!!pull, since:state.rev,
       marks:marks,
@@ -4208,6 +4263,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
     if(state.nick.t) body.nick = state.nick;               // 改過名字才送（帳號那邊比較時間，晚改的贏）
     body.fsrs = state.fsrs;                                // 最多兩百多個字，整份送（帳號那邊照 pickFsrs 合併）
     body.vfsrs = state.vfsrs;                              // JLPT 單詞：答過的才有，整份送
+    body.vmarks = cleanMarks(state.vmarks);                // JLPT 單詞的加強練習
     if(state.prefsT) body.prefs = {again:state.again, retention:state.retention, fx:state.fxEvery, t:state.prefsT};   // 改過設定才送
     return body;
   }
@@ -4242,16 +4298,18 @@ catch(e){ document.documentElement.classList.add("locked"); }
   // 把帳號的整份紀錄併進這台裝置
   function applyRemote(d){
     var changed = false, again = false;
-    var rm = d.marks && typeof d.marks === "object" ? d.marks : {};
+    [["marks", state.marks], ["vmarks", state.vmarks]].forEach(function(pair){   // 假名、單詞的加強練習：同樣的規則
+    var rm = d[pair[0]] && typeof d[pair[0]] === "object" ? d[pair[0]] : {}, into = pair[1];
     Object.keys(rm).forEach(function(k){
-      var b = rm[k] || {}, a = state.marks[k] || {r:0, w:0};
+      var b = rm[k] || {}, a = into[k] || {r:0, w:0};
       var r = Math.max(a.r || 0, num(b.r)), w = Math.max(a.w || 0, num(b.w));
       var c = Math.min(Math.max(a.c || 0, num(b.c)), w);
       var f = a.f ? 1 : 0, ft = a.ft || 0;
       if(num(b.ft) > ft){ f = b.f ? 1 : 0; ft = num(b.ft); }
       if(r !== (a.r || 0) || w !== (a.w || 0) || c !== (a.c || 0) || f !== (a.f ? 1 : 0) || ft !== (a.ft || 0)){
-        state.marks[k] = {r:r, w:w, c:c, f:f, ft:ft}; changed = true;
+        into[k] = {r:r, w:w, c:c, f:f, ft:ft}; changed = true;
       }
+    });
     });
     var s = d.stats;
     if(s && typeof s === "object" && s.d && typeof s.d === "object"){

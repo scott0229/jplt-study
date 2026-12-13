@@ -6,7 +6,7 @@
 // GET  /api/auth/start     → 轉到 Google 的登入畫面
 // POST /api/auth/callback  → Google 登入完把 id_token 送回這裡（form_post），建立登入狀態後轉回首頁
 // POST /api/auth/logout    → 登出這台裝置
-// POST /api/progress       → 要先登入。body {"marks":{…}, "fsrs":{…}, "vfsrs":{…}, "prefs":{…}, "stats":{e,r,w,ws}, "dev":"…", "nick":{v,t}, "pull":true, "since":rev}
+// POST /api/progress       → 要先登入。body {"marks":{…}, "fsrs":{…}, "vfsrs":{…}, "vmarks":{…}, "prefs":{…}, "stats":{e,r,w,ws}, "dev":"…", "nick":{v,t}, "pull":true, "since":rev}
 //                            跟這個帳號在 D1 裡的紀錄合併；pull 是 true 就回傳合併後的整份紀錄（加上版本 rev），不然只回 {"ok":true,"rev","prev"}。
 //                            pull 時帶 since＝網頁手上的版本：別的裝置沒改過就只回 {"ok":true,"same":true,"rev"}，所以網頁可以每分鐘問一次。
 //
@@ -33,6 +33,7 @@
 //   nick ：自己設定的名字 {v: 名字（最多 20 字，空字串＝用 Google 的名字）, t: 改的時間（毫秒）}
 //   fsrs ：假名 -> [S, D, 上次作答時間（秒）]，起始狀態多一格到期日（見 public/index.html 的 seedFsrs）。跟 eng-study 一樣（2026-12-09）
 //   vfsrs：JLPT 單詞（public/vocab.js）的 FSRS，「寫法|讀音」-> 跟 fsrs 一樣的格式。合併規則也跟 fsrs 一樣。
+//   vmarks：JLPT 單詞的加強練習（2026-12-13，跟 eng-study 一樣按愛心加入），「寫法|讀音」-> 跟 marks 一樣的格式和合併規則。
 //   prefs：{again: 剛答錯的字隔幾題, retention: 目標記憶保留率, fx: 連對幾題放特效（0＝關）, t: 改的時間（毫秒）}
 // 合併規則（送舊資料上來不會讓紀錄倒退，兩台裝置各自練習後也能合在一起）：
 //   marks：r、w、c 各取較大值（c 不超過 w）；f 看 ft，比較晚改的贏。
@@ -273,7 +274,7 @@ async function progress(request, env, url) {
   const key = USER + s.sub;
 
   // 開著的網頁每分鐘問一次「別台裝置有沒有改過」：只讀版本號，沒變就回一句話
-  const hasData = ["marks", "fsrs", "vfsrs", "prefs", "stats", "nick"].some((k) => body[k] && typeof body[k] === "object" && Object.keys(body[k]).length);
+  const hasData = ["marks", "fsrs", "vfsrs", "vmarks", "prefs", "stats", "nick"].some((k) => body[k] && typeof body[k] === "object" && Object.keys(body[k]).length);
   if (body.pull && !hasData && Number(body.since) > 0) {
     const v = await env.DB.prepare("SELECT updated_at FROM progress WHERE id = ?1").bind(key).first();
     if (v && Number(v.updated_at) === Number(body.since)) return json({ ok: true, same: true, rev: Number(v.updated_at) });
@@ -325,12 +326,13 @@ function storedUser(row) {
   if (obj(row.nick)) out.nick = row.nick;
   if (obj(row.fsrs)) out.fsrs = row.fsrs;
   if (obj(row.vfsrs)) out.vfsrs = row.vfsrs;
+  if (obj(row.vmarks)) out.vmarks = row.vmarks;
   if (obj(row.prefs)) out.prefs = row.prefs;
   return out;
 }
 
 function emptyUser() {
-  return { marks: {}, fsrs: {}, vfsrs: {}, prefs: null, stats: null, nick: null };
+  return { marks: {}, fsrs: {}, vfsrs: {}, vmarks: {}, prefs: null, stats: null, nick: null };
 }
 
 // 時間（毫秒）：不是正整數就當 0，也不收離現在太遠的未來
@@ -394,6 +396,13 @@ function cleanUser(body) {
     const x = cleanFsrs(vf[k]);
     if (x) out.vfsrs[k] = x;
   }
+  const vm = body.vmarks && typeof body.vmarks === "object" ? body.vmarks : {};
+  for (const k of Object.keys(vm).slice(0, MAX_VKEYS)) {
+    const m = vm[k];
+    if (!VOCAB_KEY.test(k) || !m || typeof m !== "object") continue;
+    const r = count(m.r), w = count(m.w), c = Math.min(count(m.c), w), f = m.f ? 1 : 0, ft = stamp(m.ft);
+    if (r || w || c || f || ft) out.vmarks[k] = { r, w, c, f, ft };
+  }
   const p = body.prefs;                                 // 複習頻率的兩個設定、連對特效
   if (p && typeof p === "object" && AGAINS.includes(p.again) && RETENTIONS.includes(p.retention) && stamp(p.t)) {
     out.prefs = { again: p.again, retention: p.retention, t: stamp(p.t) };
@@ -413,14 +422,18 @@ function cleanUser(body) {
 // 把送上來的（incoming，清理過的）併進 merged（D1 裡讀出來的那一份，直接改它）。回傳有沒有變
 function mergeInto(merged, incoming) {
   let changed = false;
-  for (const [k, b] of Object.entries(incoming.marks)) {
-    const a = merged.marks[k] || { r: 0, w: 0, c: 0, f: 0, ft: 0 };
-    const r = Math.max(count(a.r), b.r), w = Math.max(count(a.w), b.w);
-    const c = Math.min(Math.max(count(a.c), b.c), w);
-    let f = a.f ? 1 : 0, ft = stamp(a.ft);
-    if (b.ft > ft) { f = b.f; ft = b.ft; }
-    const next = { r, w, c, f, ft };
-    if (JSON.stringify(next) !== JSON.stringify(merged.marks[k])) { merged.marks[k] = next; changed = true; }
+  for (const name of ["marks", "vmarks"]) {           // 假名、JLPT 單詞的加強練習：同樣的規則
+    const into = merged[name];
+    for (const [k, b] of Object.entries(incoming[name])) {
+      if (name === "vmarks" && !into[k] && Object.keys(into).length >= MAX_VKEYS) continue;
+      const a = into[k] || { r: 0, w: 0, c: 0, f: 0, ft: 0 };
+      const r = Math.max(count(a.r), b.r), w = Math.max(count(a.w), b.w);
+      const c = Math.min(Math.max(count(a.c), b.c), w);
+      let f = a.f ? 1 : 0, ft = stamp(a.ft);
+      if (b.ft > ft) { f = b.f; ft = b.ft; }
+      const next = { r, w, c, f, ft };
+      if (JSON.stringify(next) !== JSON.stringify(into[k])) { into[k] = next; changed = true; }
+    }
   }
   const b = incoming.stats;
   if (b) {
