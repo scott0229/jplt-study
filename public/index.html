@@ -602,6 +602,7 @@ header{display:flex;flex-direction:column;gap:14px}
 .weak-head h2{margin:0;font-size:.95rem;font-weight:700;color:var(--ink);letter-spacing:.02em}
 /* 一行一個字，撐滿整個寬度：名次、假名＋羅馬字，最右邊 ✗ 不熟＋✓ 記得；全部垂直置中 */
 .weak-list{list-style:none;margin:0;padding:0}
+.weak-list.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px}   /* 平假名、片假名：一列兩個（使用者 2026-12-13）；單詞一列一個 */
 /* 往左滑（跟 eng-study 一樣）：字列（.wrow）往左移，露出後面紅色的「刪除」；點一下是發音 */
 .weak-item{position:relative;overflow:hidden;min-width:0;border-bottom:1px solid var(--rule)}
 .weak-item .wrow{
@@ -3589,6 +3590,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
     el.weakEmpty.hidden = list.length > 0;
     el.weakClear.hidden = !list.length;
     el.weakList.hidden = !list.length;
+    el.weakList.classList.toggle("two", !wordList());
 
     var frag = document.createDocumentFragment();
     list.forEach(function(it, i){
