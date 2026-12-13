@@ -666,11 +666,13 @@ catch(e){ document.documentElement.classList.add("locked"); }
   <header>
     <div class="modebar">
       <div class="seg" role="group" aria-label="練習方式">
-        <button id="mode-card" aria-pressed="true" title="看字卡，從四個讀音選一個">字卡</button>
+        <!-- 字卡分成日→英、英→日（使用者 2026-12-13 指定）：日→英＝看假名選羅馬拼音（原本的字卡）；英→日＝看羅馬拼音選假名 -->
+        <button id="mode-card" aria-pressed="true" title="看假名，從四個羅馬拼音選一個">日→英</button>
+        <button id="mode-en" aria-pressed="false" title="看羅馬拼音，從四個假名選一個">英→日</button>
         <button id="mode-listen" aria-pressed="false" title="聽發音，從四個字選一個">聽音</button>
         <button id="mode-word" aria-pressed="false" title="看日文單詞，從四個中文意思選一個">日→中</button>
         <button id="mode-zh" aria-pressed="false" title="看中文意思，從四個日文單詞選一個">中→日</button>
-        <button id="mode-mix" aria-pressed="false" title="字卡、聽音、日→中、中→日混著出題，每一題隨機一種（長按或按右鍵可以挑選類型）">混合</button>
+        <button id="mode-mix" aria-pressed="false" title="日→英、英→日、聽音混著出題，每一題隨機一種（長按或按右鍵可以挑選類型）">混合</button>
       </div>
     </div>
     <!-- 日→中、中→日的單詞範圍（使用者 2026-12-09 指定）：例詞＝原本每個音配的例詞，跟著上面選的行；N5…N1＝JLPT 那一級的單詞（public/vocab.js）。
@@ -698,10 +700,11 @@ catch(e){ document.documentElement.classList.add("locked"); }
       <div class="rfd">勾選的類型會混著出題，至少選一種。</div>
     </div>
     <div class="setrows">
-      <button class="setrow" type="button" role="checkbox" aria-checked="true" data-mm="card"><span>字卡</span><span class="chk"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button>
+      <button class="setrow" type="button" role="checkbox" aria-checked="true" data-mm="card"><span>日→英</span><span class="chk"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button>
+      <button class="setrow" type="button" role="checkbox" aria-checked="true" data-mm="en"><span>英→日</span><span class="chk"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button>
       <button class="setrow" type="button" role="checkbox" aria-checked="true" data-mm="listen"><span>聽音</span><span class="chk"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button>
-      <button class="setrow" type="button" role="checkbox" aria-checked="true" data-mm="word"><span>日→中</span><span class="chk"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button>
-      <button class="setrow" type="button" role="checkbox" aria-checked="true" data-mm="zh"><span>中→日</span><span class="chk"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button>
+      <button class="setrow" type="button" role="checkbox" aria-checked="true" data-mm="word" hidden><span>日→中</span><span class="chk"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button>
+      <button class="setrow" type="button" role="checkbox" aria-checked="true" data-mm="zh" hidden><span>中→日</span><span class="chk"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button>
     </div>
     <div class="lvbtns">
       <button class="lvreset lvclose" id="mix-close" type="button">確定</button>
@@ -726,10 +729,14 @@ catch(e){ document.documentElement.classList.add("locked"); }
       <button class="setrow" id="words" type="button" role="switch" aria-checked="true" title="在字卡上顯示例詞">
         <span>字卡顯示單詞</span><span class="tgl" aria-hidden="true"></span>
       </button>
-      <!-- 假名種類：點一下在平假名、片假名之間切換（最上面那一排的「平假名／片假名」也是同一個） -->
-      <button class="setrow" id="script-row" type="button" title="點一下切換平假名／片假名">
-        <span>假名種類</span><span class="setval"><span class="againval" id="script-val">平假名</span></span>
-      </button>
+      <!-- 假名種類：平假名／片假名／單詞三選一（使用者 2026-12-13 指定）。平假名、片假名練假名（模式列只有字卡、聽音、混合）；
+           單詞練日→中、中→日（模式列只有這兩個，下面是例詞／N5…N1）。最上面那一排的名字也是同一個，點一下輪流換 -->
+      <div class="setrow static" id="script-row">
+        <span>假名種類</span>
+        <span class="fxopts" id="kind-opts" role="group" aria-label="假名種類">
+          <button type="button" data-k="hira">平假名</button><button type="button" data-k="kata">片假名</button><button type="button" data-k="word">單詞</button>
+        </span>
+      </div>
       <!-- 連對特效（跟 eng-study 一樣，使用者 2026-12-09 指定）：連續答對幾題，在字卡裡隨機放一種特效；預設 5，可以關掉 -->
       <div class="setrow static" title="連續答對這麼多題，字卡裡會放一次特效（隨機一種）">
         <span>連對幾題放特效</span>
@@ -1093,9 +1100,9 @@ catch(e){ document.documentElement.classList.add("locked"); }
 
   var state = {
     script:"hira",                               // hira | kata
-    mode:"card",                                 // card＝字卡 | listen＝聽音（先發音，四選一）| word＝日→中（看單詞選中文意思）| zh＝中→日（看中文意思選單詞）| mix＝混合
+    mode:"card",                                 // card＝日→英（字卡：看假名選羅馬拼音）| en＝英→日（看羅馬拼音選假名，2026-12-13）| listen＝聽音（先發音，四選一）| word＝日→中（看單詞選中文意思）| zh＝中→日（看中文意思選單詞）| mix＝混合
     qm:null,                                     // 混合：這一題實際是哪一種（card／listen／word），見 qMode()
-    mixModes:["card", "listen", "word", "zh"],       // 混合要混哪幾種（長按混合鈕挑），只記在這台裝置
+    mixModes:["card", "en", "listen", "word", "zh"],       // 混合要混哪幾種（長按混合鈕挑），只記在這台裝置
     choices:[], picked:null,                     // 聽音：這題的四個選項、選了哪個字
     sound:true, words:true,
     volume:1,                                    // 0–1，發音音量
@@ -1132,9 +1139,10 @@ catch(e){ document.documentElement.classList.add("locked"); }
       var d = JSON.parse(raw);
       if(d && typeof d === "object"){
         if(d.script === "kata" || d.script === "hira") state.script = d.script;
-        if(d.mode === "card" || d.mode === "listen" || d.mode === "word" || d.mode === "zh" || d.mode === "mix") state.mode = d.mode;
+        if(d.mode === "card" || d.mode === "en" || d.mode === "listen" || d.mode === "word" || d.mode === "zh" || d.mode === "mix") state.mode = d.mode;
         if(Array.isArray(d.mixModes)){
-          var mm = d.mixModes.filter(function(m){ return m === "card" || m === "listen" || m === "word" || m === "zh"; });
+          var mm = d.mixModes.filter(function(m){ return m === "card" || m === "en" || m === "listen" || m === "word" || m === "zh"; });
+          if(mm.indexOf("en") === -1 && !d.mixEn) mm.push("en");            // 英→日 是 2026-12-13 加的：以前存的勾選一律帶上它
           if(mm.length === 3 && mm.indexOf("zh") === -1) mm.push("zh");   // 中→日 是後來加的：之前三種全選的，當成四種全選
           if(mm.length) state.mixModes = mm;
         }
@@ -1183,7 +1191,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
   function save(){
     try{
       localStorage.setItem(KEY, JSON.stringify({
-        script:state.script, mode:state.mode, mixModes:state.mixModes, sound:state.sound, words:state.words, volume:state.volume, weak:state.weak,
+        script:state.script, mode:state.mode, mixModes:state.mixModes, mixEn:1, sound:state.sound, words:state.words, volume:state.volume, weak:state.weak,
         set:state.set, rows:state.rows, groupRows:state.groupRows, marks:state.marks,
         right:state.right, wrong:state.wrong, rightBase:state.rightBase, wrongBase:state.wrongBase, answered:state.answered,
         owner:state.owner, account:state.account, nick:state.nick, statE:state.statE, others:state.others,
@@ -1648,13 +1656,16 @@ catch(e){ document.documentElement.classList.add("locked"); }
   /* 混合（跟 eng-study 一樣）：字卡、聽音、日→中、中→日混著出，每一題隨機一種。
      state.mode 是 "mix"，這一題實際用哪一種記在 state.qm；畫面、發音、作答都看 qMode()，
      按鈕亮哪一顆、回溯紀錄看 state.mode。勾選的幾種各出一次才重新洗一輪，不會連續好幾題都是同一種 */
-  var MIX_MODES = ["card", "listen", "word", "zh"], mixBag = [];
+  var MIX_MODES = ["card", "en", "listen", "word", "zh"], mixBag = [];
+  // 2026-12-13 起日→中、中→日歸到「單詞」（假名種類三選一），混合只混假名的字卡、聽音
+  var MIX_KANA = ["card", "en", "listen"];
+  function wordTrack(){ return state.mode === "word" || state.mode === "zh"; }
   function qMode(){ return state.mode === "mix" ? (state.qm || "card") : state.mode; }
   // 這一題出的是單詞：word＝日→中（看單詞選中文意思），zh＝中→日（看中文意思選單詞）
   function isWordQ(){ var m = qMode(); return m === "word" || m === "zh"; }
   function mixList(){                    // 長按混合鈕勾選的類型（至少一種）
-    var l = MIX_MODES.filter(function(m){ return state.mixModes.indexOf(m) !== -1; });
-    return l.length ? l : MIX_MODES.slice();
+    var l = MIX_KANA.filter(function(m){ return state.mixModes.indexOf(m) !== -1; });
+    return l.length ? l : MIX_KANA.slice();
   }
   function drawMix(){
     if(!mixBag.length) mixBag = shuffle(mixList());
@@ -3066,6 +3077,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
     choices:document.getElementById("choices"),
     controls:document.getElementById("controls"),
     mCard:document.getElementById("mode-card"),
+    mEn:document.getElementById("mode-en"),
     mListen:document.getElementById("mode-listen"),
     mWord:document.getElementById("mode-word"),
     mZh:document.getElementById("mode-zh"),
@@ -3081,8 +3093,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
     cardwords:document.getElementById("cardwords"),
     answer:document.getElementById("answer"),
     scriptToggle:document.getElementById("script-toggle"),
-    scriptRow:document.getElementById("script-row"),
-    scriptVal:document.getElementById("script-val"),
+    kindOpts:document.getElementById("kind-opts"),
     sound:document.getElementById("sound"),
     wordsBtn:document.getElementById("words"),
     volDown:document.getElementById("vol-down"),
@@ -3181,8 +3192,10 @@ catch(e){ document.documentElement.classList.add("locked"); }
     var asking = qMode() === "listen" && !state.revealed;   // 聽音還沒作答：只放喇叭，不露出字
     var word = !!(c && c.w);                                   // 日→中、中→日：出的是單詞
     var zh = word && qMode() === "zh";                         // 中→日：卡片上是中文意思，選日文單詞
+    var en = !word && qMode() === "en";                        // 英→日：作答前卡片上是羅馬拼音，選假名；作答後換成假名
     el.card.setAttribute("aria-label", qMode() === "listen" || state.revealed ? "按一下再聽一次"
-      : zh ? "中→日，從下面四個日文單詞選一個" : word ? "日→中，從下面四個中文意思選一個" : "字卡，從下面四個讀音選一個");
+      : zh ? "中→日，從下面四個日文單詞選一個" : word ? "日→中，從下面四個中文意思選一個"
+      : en ? "英→日，從下面四個假名選一個" : "日→英，從下面四個羅馬拼音選一個");
     el.cardmean.hidden = !(word && state.revealed) || !!(c.v && c.w[1] === c.w[0]);   // 作答後，卡片下面出現羅馬拼音（JLPT 單詞是讀音，全是假名的不用）
     if(word) el.cardmean.textContent = c.w[1];
     el.cardNext.hidden = el.cardPrev.hidden = el.cardHeart.hidden = !c;
@@ -3212,6 +3225,10 @@ catch(e){ document.documentElement.classList.add("locked"); }
       el.glyph.textContent = wt;
       el.glyph.className = zh ? "glyph mean" : "glyph kana word";
       el.glyph.style.setProperty("--n", Array.from(wt).length);
+    }else if(en && !state.revealed){
+      el.glyph.textContent = c.romaji;
+      el.glyph.className = "glyph mean";
+      el.glyph.style.setProperty("--n", Math.max(2, c.romaji.length * 0.6));
     }else{
       el.glyph.textContent = disp(c.kana);
       el.glyph.className = "glyph kana" + (c.kana.length > 1 ? " long" : "");
@@ -3243,7 +3260,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
       row.appendChild(k); row.appendChild(g);
       el.cardwords.appendChild(row);
     });
-    el.cardwords.hidden = !ws.length || !state.words || asking || word;   // 詞卡本身就是單詞，不再列例詞
+    el.cardwords.hidden = !ws.length || !state.words || asking || word || (en && !state.revealed);   // 英→日：例詞的假名等於答案，作答後才出現   // 詞卡本身就是單詞，不再列例詞
 
     if(state.revealed){
       el.cardanswer.hidden = true;   // 卡片右上角不顯示羅馬拼音：字卡、聽音都不要（使用者 2026-12-08 指定）
@@ -3267,7 +3284,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
     state.choices.forEach(function(c, i){
       var b = document.createElement("button");
       b.className = "choice" + cls + (!state.revealed && i === kbIdx ? " kb" : ""); b.type = "button";
-      b.textContent = !c.w ? (qm === "listen" ? disp(c.kana) : c.romaji)
+      b.textContent = !c.w ? (qm === "listen" || qm === "en" ? disp(c.kana) : c.romaji)
         : qm === "zh" ? (c.v ? c.w[0] : disp(c.w[0])) : c.w[2];
       if(state.revealed){
         b.dataset.state = choiceKey(c) === choiceKey(state.current) ? "right" : (choiceKey(c) === state.picked ? "wrong" : "dim");
@@ -3284,13 +3301,20 @@ catch(e){ document.documentElement.classList.add("locked"); }
   }
 
   function renderScript(){
-    var sName = state.script === "kata" ? "片假名" : "平假名";
-    el.scriptToggle.textContent = sName;                // 最上面一排：目前的假名種類，點一下換另一種
-    el.scriptToggle.setAttribute("aria-label", "目前練" + sName + "，點一下換成" + (state.script === "kata" ? "平假名" : "片假名"));
-    el.scriptVal.textContent = sName;                   // 帳號對話框裡的「假名種類」
+    var k = kindNow(), sName = KIND_NAME[k];
+    el.scriptToggle.textContent = sName;                // 最上面一排：目前的假名種類，點一下換下一種
+    el.scriptToggle.setAttribute("aria-label", "目前練" + sName + "，點一下換成" + KIND_NAME[nextKind(k)]);
+    Array.prototype.forEach.call(el.kindOpts.children, function(b){   // 帳號對話框裡的「假名種類」三選一
+      b.setAttribute("aria-pressed", b.dataset.k === k ? "true" : "false");
+    });
+    // 模式列：平假名／片假名只有字卡、聽音、混合；單詞只有日→中、中→日
+    var wt = k === "word";
+    el.mCard.hidden = el.mEn.hidden = el.mListen.hidden = el.mMix.hidden = wt;
+    el.mWord.hidden = el.mZh.hidden = !wt;
     renderSettings();
     renderLevels();
     el.mCard.setAttribute("aria-pressed", state.mode === "card" ? "true" : "false");
+    el.mEn.setAttribute("aria-pressed", state.mode === "en" ? "true" : "false");
     el.mListen.setAttribute("aria-pressed", state.mode === "listen" ? "true" : "false");
     el.mWord.setAttribute("aria-pressed", state.mode === "word" ? "true" : "false");
     el.mZh.setAttribute("aria-pressed", state.mode === "zh" ? "true" : "false");
@@ -3298,7 +3322,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
     // 混合鈕：沒有三種全選時，後面寫選了幾種（「混合 2」，跟 eng-study 一樣），三種全選就只寫「混合」
     var mixN = mixList().length, mixCnt = el.mMix.querySelector(".cnt");
     if(!mixCnt){ mixCnt = document.createElement("span"); mixCnt.className = "cnt"; el.mMix.appendChild(mixCnt); }
-    mixCnt.textContent = mixN < MIX_MODES.length ? mixN : "";
+    mixCnt.textContent = mixN < MIX_KANA.length ? mixN : "";
     mixCnt.hidden = !mixCnt.textContent;
     el.mixHint.hidden = !(state.mode === "mix" && mixHintOn);
     el.sound.setAttribute("aria-pressed", state.sound ? "true" : "false");
@@ -3618,10 +3642,28 @@ catch(e){ document.documentElement.classList.add("locked"); }
     state.script = s; state.revealed = false; save();
     if(state.weak){ refill(); nextCard(); } else { histSkip = false; render(); }   // 沒換題：這一題之後照樣存進紀錄
   }
-  // 最上面一排的「平假名／片假名」、帳號對話框裡的「假名種類」：點一下換另一種
-  function flipScript(){ setScript(state.script === "kata" ? "hira" : "kata"); }
-  el.scriptToggle.addEventListener("click", flipScript);
-  el.scriptRow.addEventListener("click", flipScript);
+  /* 假名種類（使用者 2026-12-13）：平假名／片假名／單詞。單詞＝日→中、中→日，所以「現在是不是單詞」直接看模式，不另外存 */
+  var KIND_NAME = {hira:"平假名", kata:"片假名", word:"單詞"};
+  function kindNow(){ return wordTrack() ? "word" : (state.script === "kata" ? "kata" : "hira"); }
+  function nextKind(k){ return k === "hira" ? "kata" : k === "kata" ? "word" : "hira"; }
+  var lastWordMode = "word";             // 從單詞換到假名再換回來：回到上次的日→中或中→日
+  function setKind(k){
+    var cur = kindNow();
+    if(k === cur) return;
+    if(k === "word"){ setMode(lastWordMode); return; }
+    if(cur === "word"){
+      if(state.script !== k){ state.script = k; }
+      setMode("card");
+      return;
+    }
+    setScript(k);
+  }
+  // 最上面一排的名字：點一下輪流換 平假名 → 片假名 → 單詞
+  el.scriptToggle.addEventListener("click", function(){ setKind(nextKind(kindNow())); });
+  el.kindOpts.addEventListener("click", function(e){
+    var b = e.target.closest && e.target.closest("button");
+    if(b && b.dataset.k) setKind(b.dataset.k);
+  });
 
   // 字卡／聽音／詞卡／混合：切換後直接換一題（聽音會馬上唸）
   var mixHintOn = false;                 // 混合的提示：選了混合時打開，開始作答就收起來
@@ -3629,6 +3671,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
     if(m === "mix"){ mixHintOn = true; render(); }
     if(state.mode === m) return;
     clearHistory();
+    if(m === "word" || m === "zh") lastWordMode = m;
     state.mode = m; save(); nextCard();
   }
   // 日→中、中→日的單詞範圍：只在這兩個模式、不是加強練習時顯示
@@ -3649,6 +3692,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
     save(); nextCard();
   });
   el.mCard.addEventListener("click", function(){ setMode("card"); });
+  el.mEn.addEventListener("click", function(){ setMode("en"); });
   el.mListen.addEventListener("click", function(){ setMode("listen"); });
   el.mWord.addEventListener("click", function(){ setMode("word"); });
   el.mZh.addEventListener("click", function(){ setMode("zh"); });
@@ -3862,7 +3906,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
     var blob = null;
     try{ blob = JSON.parse(localStorage.getItem(KEY + ":" + (owner || "guest")) || "null"); }catch(e){}
     if(!blob || typeof blob !== "object"){
-      blob = {script:state.script, mode:state.mode, mixModes:state.mixModes, sound:state.sound, words:state.words, volume:state.volume, set:state.set, rows:state.rows, groupRows:state.groupRows};
+      blob = {script:state.script, mode:state.mode, mixModes:state.mixModes, mixEn:1, sound:state.sound, words:state.words, volume:state.volume, set:state.set, rows:state.rows, groupRows:state.groupRows};
     }
     blob.owner = owner || null;
     blob.account = user || null;
