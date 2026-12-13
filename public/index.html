@@ -877,6 +877,13 @@ catch(e){ document.documentElement.classList.add("locked"); }
           <button type="button" data-v="0">關</button><button type="button" data-v="3">3</button><button type="button" data-v="5">5</button><button type="button" data-v="10">10</button><button type="button" data-v="20">20</button>
         </span>
       </div>
+      <!-- 答對後自動換下一題（跟 eng-study 一樣，使用者 2026-12-13 指定）：關＝按 > 才換，或唸完停 2／2.5／3 秒自動換；預設 2 秒 -->
+      <div class="setrow static" title="答對之後要不要自動換下一題（答錯一律停著，按 > 才換）。關：按字卡右邊的 > 才換">
+        <span>單字自動播下一題</span>
+        <span class="fxopts" id="auto-opts" role="group" aria-label="答題後多久自動換下一題">
+          <button type="button" data-v="0">關</button><button type="button" data-v="2">2秒</button><button type="button" data-v="2.5">2.5秒</button><button type="button" data-v="3">3秒</button>
+        </span>
+      </div>
       <!-- 複習頻率（跟 eng-study 一樣）：右邊是目前的兩個設定（剛答錯的字隔幾題・目標記憶保留率），點了跳出「複習頻率」對話框 -->
       <button class="setrow" id="freq" type="button" aria-haspopup="dialog" title="剛答錯的字隔幾題再出、目標記憶保留率，點一下設定">
         <span>複習頻率</span>
@@ -1239,7 +1246,8 @@ catch(e){ document.documentElement.classList.add("locked"); }
      沒登入時只存在這台（使用者 2026-12-06 要的）；2026-12-08 起可以用 Google 帳號登入（跟 eng-study 一樣），
      登入後熟練度、加強練習、測驗結果同步到 D1（見下面「帳號」和「存到 D1」）。 */
   var KEY = "hiragana-flashcards-v1";
-  var FX_OPTS = [0, 3, 5, 10, 20];                // 連對特效：連續答對幾題放一次（0＝關）
+  var FX_OPTS = [0, 3, 5, 10, 20];
+  var AUTO_OPTS = [0, 2, 2.5, 3];                 // 答對後幾秒自動換下一題（0＝關，按 > 才換）                // 連對特效：連續答對幾題放一次（0＝關）
   var AGAINS = [5, 10, 20, 30];                   // 剛答錯的字隔幾題再出
 
   var state = {
@@ -1256,7 +1264,8 @@ catch(e){ document.documentElement.classList.add("locked"); }
     groupRows:{},                                // 每一組（清音／濁音・半濁音／拗音／全部）上次選了哪些行，換組時換回來
     marks:{},                                    // kana -> {r:n,w:n}
     right:0, wrong:0, streak:0,                  // streak＝現在連續答對幾題（連對特效用，存起來，重新整理不會斷）
-    fxEvery:5,                                   // 連對特效：連續答對幾題放一次（0＝關）
+    fxEvery:5,
+    auto:2,                                      // 答對後唸完停幾秒自動換下一題（0＝關）                                   // 連對特效：連續答對幾題放一次（0＝關）
     again:10, retention:0.9,                     // 複習頻率：剛答錯的字隔幾題再出、FSRS 目標記憶保留率
     prefsT:0,                                    // 上面三個設定最後一次改的時間（毫秒）：跟著帳號同步，後改的贏
     level:"n5",                                  // 日→中、中→日的單詞範圍：n5…n1＝JLPT 那一級的單詞（2026-12-13 起「例詞」拿掉了，使用者：「單詞只留 N5～N1」）
@@ -1324,6 +1333,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
         if(typeof d.rev === "number") state.rev = d.rev;
         if(typeof d.streak === "number" && d.streak >= 0) state.streak = Math.floor(d.streak);
         if(FX_OPTS.indexOf(d.fxEvery) !== -1) state.fxEvery = d.fxEvery;
+        if(AUTO_OPTS.indexOf(d.auto) !== -1) state.auto = d.auto;
         if(AGAINS.indexOf(d.again) !== -1) state.again = d.again;
         if(RETENTIONS.indexOf(d.retention) !== -1) state.retention = d.retention;
         if(typeof d.prefsT === "number") state.prefsT = d.prefsT;
@@ -1342,7 +1352,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
         right:state.right, wrong:state.wrong, rightBase:state.rightBase, wrongBase:state.wrongBase, answered:state.answered,
         owner:state.owner, account:state.account, nick:state.nick, statE:state.statE, others:state.others,
         statAdopt:state.statAdopt, rev:state.rev,
-        streak:state.streak, fxEvery:state.fxEvery, again:state.again, retention:state.retention, prefsT:state.prefsT, fsrs:state.fsrs,
+        streak:state.streak, fxEvery:state.fxEvery, auto:state.auto, again:state.again, retention:state.retention, prefsT:state.prefsT, fsrs:state.fsrs,
         vfsrs:state.vfsrs, vmarks:state.vmarks, level:state.level
       }));
     }catch(e){}
@@ -2104,15 +2114,19 @@ catch(e){ document.documentElement.classList.add("locked"); }
     else if(!ok) speak(state.current.kana, true);         // 聽音答錯：再唸一次正確的音
     // 答對自動換題：噴火燒焦、飛機撞字、小鳥叼字這些特效在放時多停一下，讓人看完（跟 eng-study 一樣）
     // 停完之後如果還在唸（音檔下載慢、單詞比較長），等唸完再停 1 秒才換，不會唸到一半被下一題切掉（使用者 2026-12-13，跟 eng-study 一樣）；最多等 8 秒
-    if(ok){
+    // 設定裡「單字自動播下一題」（跟 eng-study 一樣，使用者 2026-12-13）：唸完再停 state.auto 秒才換；關＝停著，按 > 才換
+    if(ok && state.auto){
       var t0 = Date.now(), card = state.current;
+      var fxMs = fxBird ? 2700 : fxEleph ? 2600 : fxBurn || fxPlane || fxShell || fxArrow ? 2300 : fxFlush ? 1900 : 0;
       var go = function(){
         if(state.current !== card || !state.revealed) return;
-        if(speakBusy() && Date.now() - t0 < 8000){ go.waited = true; quizTimer = setTimeout(go, 100); return; }
-        if(go.waited && !go.pad){ go.pad = true; quizTimer = setTimeout(go, 1000); return; }   // 唸完再停 1 秒（使用者 2026-12-13）
-        nextCard();
+        if(speakBusy() && Date.now() - t0 < 8000){ quizTimer = setTimeout(go, 100); return; }
+        quizTimer = setTimeout(function(){
+          if(state.current === card && state.revealed) nextCard();
+        }, Math.max(state.auto * 1000, fxMs - (Date.now() - t0)));   // 特效在放時至少等特效放完
       };
-      quizTimer = setTimeout(go, fxBird ? 2700 : fxEleph ? 2600 : fxBurn || fxPlane || fxShell || fxArrow ? 2300 : fxFlush ? 1900 : 1000);
+      clearTimeout(quizTimer);
+      go();
     }
   }
 
@@ -3492,6 +3506,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
     fx:document.getElementById("fx"),
     fxTxt:document.getElementById("fx-txt"),
     fxOpts:document.getElementById("fx-opts"),
+    autoOpts:document.getElementById("auto-opts"),
     fxAll:document.getElementById("fx-all"),
     fxDlg:document.getElementById("fxdlg"),
     fxDlgX:document.getElementById("fxdlg-x"),
@@ -4600,7 +4615,18 @@ catch(e){ document.documentElement.classList.add("locked"); }
     Array.prototype.forEach.call(el.fxOpts.children, function(b){
       b.setAttribute("aria-pressed", Number(b.dataset.v) === state.fxEvery ? "true" : "false");
     });
+    Array.prototype.forEach.call(el.autoOpts.children, function(b){
+      b.setAttribute("aria-pressed", Number(b.dataset.v) === state.auto ? "true" : "false");
+    });
   }
+  // 單字自動播下一題：答對後幾秒自動換（0＝關）
+  el.autoOpts.addEventListener("click", function(e){
+    var b = e.target.closest && e.target.closest("button");
+    var v = b ? Number(b.dataset.v) : -1;
+    if(AUTO_OPTS.indexOf(v) === -1 || v === state.auto) return;
+    state.auto = v;
+    prefsChanged(); save(); renderSettings();
+  });
   // 連對特效：選幾題放一次（0＝關）
   el.fxOpts.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("button");
@@ -4765,7 +4791,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
     body.fsrs = state.fsrs;                                // 最多兩百多個字，整份送（帳號那邊照 pickFsrs 合併）
     body.vfsrs = state.vfsrs;                              // JLPT 單詞：答過的才有，整份送
     body.vmarks = cleanMarks(state.vmarks);                // JLPT 單詞的加強練習
-    if(state.prefsT) body.prefs = {again:state.again, retention:state.retention, fx:state.fxEvery, t:state.prefsT};   // 改過設定才送
+    if(state.prefsT) body.prefs = {again:state.again, retention:state.retention, fx:state.fxEvery, an:state.auto, t:state.prefsT};   // 改過設定才送
     return body;
   }
   function syncNow(pull){
@@ -4855,6 +4881,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
       if(rp.retention !== state.retention) fsrsChanged = true;
       state.again = rp.again; state.retention = rp.retention;
       if(FX_OPTS.indexOf(rp.fx) !== -1) state.fxEvery = rp.fx;
+      if(AUTO_OPTS.indexOf(rp.an) !== -1) state.auto = rp.an;
       state.prefsT = rt; renderSettings(); if(el.rfDlg.open) renderFreq();
     }else if(state.prefsT > rt) again = true;
     if(fsrsChanged && !state.weak){ if(state.current) rebuildQueue(); changed = true; }   // 到期的字變了：後面的牌重新排
