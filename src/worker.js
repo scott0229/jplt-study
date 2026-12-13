@@ -53,7 +53,7 @@ const DEV_ID = /^[a-z0-9]{8,32}$/;                     // 裝置代號：網頁�
 const MAX_DEVICES = 64;
 const VOCAB_KEY = /^[^|\s]{1,24}\|[ぁ-ゖァ-ヶー]{1,24}$/;   // JLPT 單詞：「寫法|讀音」
 const MAX_VKEYS = 12000;                              // N5–N1 全部約 8,000 個，留餘裕
-const AGAINS = [5, 10, 20, 30], RETENTIONS = [0.85, 0.9, 0.95], FX_OPTS = [0, 3, 5, 10, 20], AUTO_OPTS = [0, 1.5, 2, 2.5, 3];
+const AGAINS = [5, 10, 20, 30], RETENTIONS = [0.85, 0.9, 0.95], FX_OPTS = [0, 3, 5, 10, 20], AUTO_OPTS = [0, 1, 1.5, 2, 2.5];
 const S_MIN = 0.001, S_MAX = 36500;                   // FSRS 穩定度的範圍（跟網頁一樣）
 
 const GOOGLE_AUTH = "https://accounts.google.com/o/oauth2/v2/auth";
@@ -411,7 +411,7 @@ function cleanUser(body) {
   if (p && typeof p === "object" && AGAINS.includes(p.again) && RETENTIONS.includes(p.retention) && stamp(p.t)) {
     out.prefs = { again: p.again, retention: p.retention, t: stamp(p.t) };
     if (FX_OPTS.includes(p.fx)) out.prefs.fx = p.fx;
-    if (AUTO_OPTS.includes(p.an)) out.prefs.an = p.an;
+    if (AUTO_OPTS.includes(p.au)) out.prefs.au = p.au;
   }
   // 測驗結果：網頁送「這台裝置」的 {e, r, w, ws}，裝置代號在 body.dev
   const st = body.stats;
