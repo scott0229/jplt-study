@@ -31,6 +31,7 @@
   --matcha:#5C7A52;
   --shu-wash:#F7E6E1;
   --ai-wash:#E4EAF4;
+  --gold:#8A5A00;--gold-line:#D2B36A;--gold-wash:#F7EFD9;   /* 「複習」選著時的金色（跟 eng-study 一樣） */
   --matcha-wash:#E6EEE2;
 
   /* 假名用手寫字體 Klee One。2026-12-08 試過換成黑體（濁音的 ゛ 比較清楚），使用者要換回這個 */
@@ -51,6 +52,7 @@
     --matcha:#94B884;
     --shu-wash:#36242A;
     --ai-wash:#1E2A45;
+    --gold:#D9BC72;--gold-line:#7D6A3E;--gold-wash:#24243A;
     --matcha-wash:#24322A;
     color-scheme:dark;
   }
@@ -68,6 +70,7 @@
   --matcha:#94B884;
   --shu-wash:#36242A;
   --ai-wash:#1E2A45;
+  --gold:#D9BC72;--gold-line:#7D6A3E;--gold-wash:#24243A;
   --matcha-wash:#24322A;
   color-scheme:dark;
 }
@@ -335,6 +338,9 @@ header{display:flex;flex-direction:column;gap:14px}
 /* 選到的組一律藍色（使用者 2026-12-08 指定：濁音、拗音、全部不用別的顏色，跟清音一樣） */
 .presets button[aria-pressed="true"],.lvrow button[aria-pressed="true"]{border-color:var(--ai);background:var(--ai-wash);color:var(--ai)}
 .lvrow button:disabled{opacity:.4;cursor:default}
+.lvrow #lv-review{font-size:.9rem;padding:.28em .95em}
+@media (max-width:419px){.lvrow #lv-review{padding-left:.65em;padding-right:.65em}}
+.lvrow #lv-review[aria-pressed="true"]{border-color:var(--gold-line);background:var(--gold-wash);color:var(--gold)}   /* 「複習」亮的時候用金色（跟 eng-study 一樣） */
 /* 加強練習：在下面清單的標題列最右邊（「刪除」右邊），只練清單裡的字，再點一次回到選行。
    樣式跟 eng-study 的「加強複習」一樣：沒有外框、淡色字，開著時朱紅底 */
 .weakchip{
@@ -691,6 +697,8 @@ catch(e){ document.documentElement.classList.add("locked"); }
       <button type="button" data-level="n3">N3</button>
       <button type="button" data-level="n2">N2</button>
       <button type="button" data-level="n1">N1</button>
+      <!-- 複習（使用者 2026-12-13，跟 eng-study 一樣）：只練單詞加強練習清單裡的字（N5～N1 全部）；點任何一級回到一般練習 -->
+      <button type="button" id="lv-review" title="只練加強練習清單裡的單詞（N5～N1 全部）；點 N 幾回到一般練習">複習</button>
     </div>
   </header>
 
@@ -1566,6 +1574,11 @@ catch(e){ document.documentElement.classList.add("locked"); }
     return LEVELS.filter(function(lv){ return on.indexOf(lv) !== -1 && vList(lv).length > 0; });
   }
   function vocabOn(){ return (state.mode === "word" || state.mode === "zh") && (state.weak || levels().length > 0); }
+  function vWeakCount(){                 // 單詞加強練習清單裡有幾個字（N5～N1 裡找得到的）
+    var n = 0;
+    LEVELS.forEach(function(lv){ vList(lv).forEach(function(w){ if(inList(state.vmarks[vkey(w)])) n++; }); });
+    return n;
+  }
   function vqKey(){ return state.weak ? "weak" : levels().join(","); }   // 加強練習：全部的級，不看選了哪幾級
   function vRefill(){
     if(state.weak){                      // 單詞的加強練習：清單裡的字（N5～N1 全部），隨機排；不熟的字多放一張
@@ -3344,7 +3357,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
     var k = kindNow(), sName = KIND_NAME[k];
     el.scriptToggle.textContent = sName;                // 最上面一排：目前的假名種類，點一下換下一種
     if(k === "word"){                                   // 單詞：後面寫目前選的那幾級加起來的字數（使用者 2026-12-13）
-      var tot = levels().reduce(function(t, lv){ return t + vList(lv).length; }, 0);
+      var tot = state.weak ? vWeakCount() : levels().reduce(function(t, lv){ return t + vList(lv).length; }, 0);   // 複習：清單裡的字數
       if(tot){ var tc = document.createElement("span"); tc.className = "cnt"; tc.textContent = tot.toLocaleString("en-US"); el.scriptToggle.appendChild(tc); }
     }
     el.scriptToggle.setAttribute("aria-label", "目前練" + sName + "，點一下換成" + KIND_NAME[nextKind(k)]);
@@ -3755,12 +3768,21 @@ catch(e){ document.documentElement.classList.add("locked"); }
   }
   // 日→中、中→日的單詞範圍：只在這兩個模式、不是加強練習時顯示
   function renderLevels(){
-    el.lvRow.hidden = !(state.mode === "word" || state.mode === "zh") || state.weak;
+    el.lvRow.hidden = !(state.mode === "word" || state.mode === "zh");
+    el.weakToggle.hidden = !el.lvRow.hidden;             // 單詞的「加強練習」改成上面的「複習」（使用者 2026-12-13）
     Array.prototype.forEach.call(el.lvRow.children, function(b){
+      if(b.id === "lv-review"){                          // 選著時後面寫清單裡有幾個字（跟 eng-study 一樣）
+        b.setAttribute("aria-pressed", state.weak ? "true" : "false");
+        var rc = b.querySelector(".cnt");
+        if(!rc){ rc = document.createElement("span"); rc.className = "cnt"; b.appendChild(rc); }
+        rc.textContent = state.weak ? vWeakCount().toLocaleString("en-US") : "";
+        rc.hidden = !rc.textContent;
+        return;
+      }
       var lv = b.dataset.level, n = lv ? vList(lv).length : 0;
       b.disabled = !!lv && !n;
       b.title = !lv ? "每個音配的例詞，跟著上面選的行" : n ? "JLPT " + lv.toUpperCase() + " 的單詞，共 " + n + " 個" : "準備中";
-      var on = levels().indexOf(lv) !== -1;
+      var on = !state.weak && levels().indexOf(lv) !== -1;   // 複習選著時 N 幾都不亮
       b.setAttribute("aria-pressed", on ? "true" : "false");
       // 選中的那一級後面寫單詞數（「N5 677」，使用者 2026-12-13）
       var cnt = b.querySelector(".cnt");
@@ -3772,6 +3794,11 @@ catch(e){ document.documentElement.classList.add("locked"); }
   el.lvRow.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("button");
     if(!b || b.disabled) return;
+    if(b.id === "lv-review"){ if(!state.weak) setWeak(true); return; }
+    if(state.weak){                                       // 複習中點了 N 幾：回到一般練習，這一級一定選上
+      if(levels().indexOf(b.dataset.level) === -1) state.level = LEVELS.filter(function(x){ return x === b.dataset.level || levels().indexOf(x) !== -1; }).join(",");
+      vqueue = []; setWeak(false); return;
+    }
     var cur = levels(), lv = b.dataset.level, on = cur.indexOf(lv) !== -1;
     if(on && cur.length <= 1) return;                     // 至少留一級
     clearHistory();
@@ -3886,7 +3913,9 @@ catch(e){ document.documentElement.classList.add("locked"); }
   }
 
   // 加強練習（清單標題列右邊）：只練清單裡的字；再點一次回到選行（沒有選行，點上面的行重新挑）
-  el.weakToggle.addEventListener("click", function(){
+  el.weakToggle.addEventListener("click", function(){ setWeak(!state.weak); });
+  function setWeak(on){
+    if(on === state.weak) return;
     clearHistory();
     if(!state.weak){                                   // 進加強練習：先記住這一組選了哪些行
       state.groupRows[state.set] = state.rows.slice();
@@ -3896,7 +3925,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
       state.rows = rowsOfGroup(state.set);
     }
     save(); refill(); nextCard();
-  });
+  }
 
   document.addEventListener("keydown", function(e){
     if(e.metaKey || e.ctrlKey || e.altKey) return;
