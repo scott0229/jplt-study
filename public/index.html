@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-title" content="五十音">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F2F3F0">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#14182A">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=Noto+Sans+TC:wght@400;500;700&display=swap">
 <style>
 /* Layout: one centered practice card on a quiet ground — row filters above, < > and a heart on the card, swipe to grade, a mastery grid below. */
 :root{
@@ -35,7 +35,7 @@
 
   /* 假名用手寫字體 Klee One。2026-12-08 試過換成黑體（濁音的 ゛ 比較清楚），使用者要換回這個 */
   --f-kana:"Klee One","Hiragino Mincho ProN","Yu Mincho",serif;
-  --f-ui:"Zen Kaku Gothic New","Hiragino Sans","Noto Sans TC",system-ui,sans-serif;
+  --f-ui:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;   /* 跟 eng-study 同一種字（使用者 2026-12-13） */
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
@@ -188,8 +188,8 @@ header{display:flex;flex-direction:column;gap:14px}
 .mixhint{margin:-8px 0;font-size:.82rem;color:var(--ink-soft)}
 /* 混合鈕要能長按：手機上長按不要跳出選字、複製那些選單 */
 #mode-mix,.seg,.mixhint,#mixdlg{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-.umode .cnt{margin-left:.4em;font-size:.9em;font-variant-numeric:tabular-nums;color:var(--ink-soft)}
-.lvrow .cnt{margin-left:.4em;font-size:.9em;font-weight:400;font-variant-numeric:tabular-nums;opacity:.85}
+/* 數字跟名稱一樣大、同色、粗一點（跟 eng-study 的「多益 7,434」一樣，使用者 2026-12-13） */
+.umode .cnt,.lvrow .cnt{margin-left:.4em;font-size:.95em;font-weight:inherit;font-variant-numeric:tabular-nums}
 .seg .cnt{margin-left:.4em;font-size:.95em;font-variant-numeric:tabular-nums}   /* 混合沒有全選時，後面寫選了幾種（「混合 2」） */
 /* 帳號對話框：在畫面正中間跳出來，後面蓋一層暗色 */
 .lvstats{
@@ -329,6 +329,9 @@ header{display:flex;flex-direction:column;gap:14px}
 }
 @media (hover:hover){.presets button:hover,.lvrow button:not(:disabled):hover{border-color:var(--ink-faint);color:var(--ink)}}
 .presets button[aria-pressed="true"],.lvrow button[aria-pressed="true"]{font-weight:700}
+/* 第一排（清音…、N5…N1）跟 eng-study 的第一排（多益、托福…）一樣大（使用者 2026-12-13）。比手機上放大那條規則更明確，所以手機也是這個大小 */
+.presets button[data-preset],.lvrow button[data-level]{font-size:.9rem;padding:.28em .95em}
+@media (max-width:419px){.presets button[data-preset],.lvrow button[data-level]{padding-left:.65em;padding-right:.65em}}
 /* 選到的組一律藍色（使用者 2026-12-08 指定：濁音、拗音、全部不用別的顏色，跟清音一樣） */
 .presets button[aria-pressed="true"],.lvrow button[aria-pressed="true"]{border-color:var(--ai);background:var(--ai-wash);color:var(--ai)}
 .lvrow button:disabled{opacity:.4;cursor:default}
@@ -735,8 +738,8 @@ catch(e){ document.documentElement.classList.add("locked"); }
       <!-- 假名種類：平假名／片假名／單詞三選一（使用者 2026-12-13 指定）。平假名、片假名練假名（模式列只有字卡、聽音、混合）；
            單詞練日→中、中→日（模式列只有這兩個，下面是例詞／N5…N1）。最上面那一排的名字也是同一個，點一下輪流換 -->
       <div class="setrow static" id="script-row">
-        <span>假名種類</span>
-        <span class="seg kindseg" id="kind-opts" role="group" aria-label="假名種類">   <!-- 三顆併成一條，跟模式列一樣（使用者 2026-12-13） -->
+        <span>練習內容</span>
+        <span class="seg kindseg" id="kind-opts" role="group" aria-label="練習內容">   <!-- 三顆併成一條，跟模式列一樣（使用者 2026-12-13） -->
           <button type="button" data-k="hira">平假名</button><button type="button" data-k="kata">片假名</button><button type="button" data-k="word">單詞</button>
         </span>
       </div>
