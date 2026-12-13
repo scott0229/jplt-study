@@ -1368,7 +1368,9 @@ catch(e){ document.documentElement.classList.add("locked"); }
       var r = ctx.resume();
       if(r && r.catch) r.catch(function(){});
     }
+    speakLoading = my;
     loadBuffer(audioName(text), ctx).then(function(buf){
+      if(speakLoading === my) speakLoading = 0;
       if(my !== speakSeq || ctx !== actx) return; // 已經換下一個字了，或音訊已經重建
       var src = ctx.createBufferSource();
       src.buffer = buf;
@@ -1381,8 +1383,17 @@ catch(e){ document.documentElement.classList.add("locked"); }
       lastEnd = Math.max(when, now) + buf.duration;
       playing = src;
     }, function(){
+      if(speakLoading === my) speakLoading = 0;
       if(my === speakSeq && ctx === actx) speakWithVoice(text, force);   // 檔案不存在、網路斷：退回內建語音
     });
+  }
+  var speakLoading = 0;                  // 正在下載音檔的那一次 speak（speakSeq）；0＝沒有
+  // 還在唸嗎（音檔還在下載、正在播、或內建語音在唸）：答對自動換題時等它唸完（跟 eng-study 一樣）
+  function speakBusy(){
+    if(speakLoading && speakLoading === speakSeq) return true;
+    if(actx && actx.state === "running" && actx.currentTime < lastEnd) return true;
+    try{ if(synth && (synth.speaking || synth.pending)) return true; }catch(e){}
+    return false;
   }
 
   /* ---------- 牌堆 ---------- */
@@ -1932,7 +1943,17 @@ catch(e){ document.documentElement.classList.add("locked"); }
     if(qMode() !== "listen") sayCurrent();        // 字卡、詞卡：選完唸出正確的音／整個詞
     else if(!ok) speak(state.current.kana, true);         // 聽音答錯：再唸一次正確的音
     // 答對自動換題：噴火燒焦、飛機撞字、小鳥叼字這些特效在放時多停一下，讓人看完（跟 eng-study 一樣）
-    if(ok) quizTimer = setTimeout(nextCard, fxBird ? 2700 : fxEleph ? 2600 : fxBurn || fxPlane || fxShell ? 2300 : fxFlush ? 1900 : 1000);
+    // 停完之後如果還在唸（音檔下載慢、單詞比較長），等唸完再停 0.4 秒才換，不會唸到一半被下一題切掉（使用者 2026-12-13，跟 eng-study 一樣）；最多等 8 秒
+    if(ok){
+      var t0 = Date.now(), card = state.current;
+      var go = function(){
+        if(state.current !== card || !state.revealed) return;
+        if(speakBusy() && Date.now() - t0 < 8000){ go.waited = true; quizTimer = setTimeout(go, 100); return; }
+        if(go.waited && !go.pad){ go.pad = true; quizTimer = setTimeout(go, 400); return; }
+        nextCard();
+      };
+      quizTimer = setTimeout(go, fxBird ? 2700 : fxEleph ? 2600 : fxBurn || fxPlane || fxShell ? 2300 : fxFlush ? 1900 : 1000);
+    }
   }
 
   /* ---------- 計分 ---------- */
