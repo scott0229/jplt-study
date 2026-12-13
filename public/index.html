@@ -367,6 +367,8 @@ header{display:flex;flex-direction:column;gap:14px}
 }
 @media (max-width:419px){.presets.presetseg button,.presets.presetseg #kana-review{padding-left:.7em;padding-right:.7em}}
 @media (max-width:379px){.presets.presetseg button,.presets.presetseg #kana-review{padding-left:.55em;padding-right:.55em}}
+@media (max-width:479px){.presets.presetseg{display:flex;width:100%}.presets.presetseg > button{flex:1 1 auto}}   /* 手機：撐滿一整行，每格平均拉寬（使用者 2026-12-13），不會換行 */
+@media (max-width:339px){.presets.presetseg button,.presets.presetseg #kana-review{padding-left:.35em;padding-right:.35em}}   /* 320 寬的小手機也排得下 */
 /* 加強練習：在下面清單的標題列最右邊（「刪除」右邊），只練清單裡的字，再點一次回到選行。
    樣式跟 eng-study 的「加強複習」一樣：沒有外框、淡色字，開著時朱紅底 */
 .weakchip{
