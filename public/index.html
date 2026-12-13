@@ -224,6 +224,12 @@ header{display:flex;flex-direction:column;gap:14px}
 .fxopts button[aria-pressed="true"]{border-color:var(--ai);background:var(--ai-wash);color:var(--ai);font-weight:600}
 .fxopts button:focus{outline:none}
 .fxopts button:focus-visible{outline:2px solid var(--ai);outline-offset:1px}
+/* 連對特效的選項併成一條（使用者 2026-12-13「合併」）：樣式跟模式列那幾條一樣 */
+.fxopts{gap:0;border:1px solid var(--rule-strong);border-radius:999px;overflow:hidden;background:var(--card)}
+.fxopts button{border:0;border-radius:0;min-width:2.4em;padding:.35em .7em;font-weight:400}
+.fxopts button + button{border-left:1px solid var(--rule-strong)}
+.fxopts button[aria-pressed="true"]{background:var(--ink);color:var(--paper);font-weight:500}
+@media (hover:hover){.fxopts button:not([aria-pressed="true"]):hover{color:var(--ink);background:color-mix(in srgb, var(--ink) 8%, transparent)}}
 /* 連續答對的特效（煙火、彩帶、星星）：畫在字卡上面一層，不擋點擊 */
 .fxcanvas{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;border-radius:inherit}   /* 不用 inset：舊一點的 iPhone 不認得 */
 /* 特效一起跳出來的「連對 N 題」：字卡上緣中間，彈一下再淡掉（使用者 2026-12-08 指定，簡單、困難模式都要有） */
@@ -667,7 +673,7 @@ header{display:flex;flex-direction:column;gap:14px}
    所以這幾種小按鈕在手機上放大、加粗。電腦不變。放在最後，才蓋得過上面各自的設定。 */
 @media (hover:none) and (pointer:coarse){
   .seg button,.soundbtn,.volume,.presets button,.lvrow button{font-size:.85rem;font-weight:500}
-  .presets.presetseg button,.presets.presetseg #kana-review,.lvrow.lvseg button,.lvrow.lvseg #lv-review{font-size:.85rem;font-weight:500}   /* 跟模式列一樣：手機上加粗 */
+  .presets.presetseg button,.presets.presetseg #kana-review,.lvrow.lvseg button,.lvrow.lvseg #lv-review,.fxopts button{font-size:.85rem;font-weight:500}   /* 跟模式列一樣：手機上加粗 */
   #reset-count{font-size:calc(.82rem + 1px)}   /* 測驗結果在手機上跟 eng-study 一樣大（上面那行會把它蓋成 .85rem） */
 }
 
