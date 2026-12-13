@@ -611,7 +611,7 @@ function resetTime(x) {
   return Number.isFinite(n) && n > 0 && n < 1e15 ? n : 0;
 }
 
-const LV_KEYS = ["n5", "n4", "n3", "n2", "n1"];
+const LV_KEYS = ["n5", "n4", "n3", "n2", "n1", "ks", "kd", "kp", "ky"];   // 單詞五級＋假名四種（清音、濁音、半濁音、拗音）
 // 各級正確率：只留 n5～n1 的 {r, w}；都是 0 就不存
 function cleanLv(o) {
   if (!o || typeof o !== "object") return null;

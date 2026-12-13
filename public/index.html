@@ -1265,7 +1265,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
     <div class="choices" id="choices" hidden></div>
     <div class="controls" id="controls"></div>
 
-    <button class="soundbtn" id="reset-count" type="button" title="答錯次數／答對次數／答過幾個不同的字／正確率。假名：點一下可歸零；單詞：點一下看 N5～N1 各級的正確率">
+    <button class="soundbtn" id="reset-count" type="button" title="答錯次數／答對次數／答過幾個不同的字／正確率。點一下看細項（假名：清音／濁音／半濁音／拗音；單詞：N5～N1），也可以在那裡重新計數">
       <span class="count-x">&#x2717;&#xFE0E;</span><span class="count-val" id="count-wrong">0</span>
       <span class="count-sep">・</span>
       <span class="count-v">&#x2713;&#xFE0E;</span><span class="count-val" id="count-right">0</span>
@@ -2475,6 +2475,8 @@ catch(e){ document.documentElement.classList.add("locked"); }
     fsrsAnswer(k, ok, null, ok && rtSlow() && state.rtFsrs);   // FSRS：更新這個字的記憶狀態，決定下次哪一天到期
     scoreStep(ok, 1);                    // 分數；連對特效：每連續答對 fxEvery 題，在字卡裡隨機放一種（0＝關）
     state.lastKana = k;
+    var kk = kanaKind(k);
+    if(kk){ var kx = state.lvs[kk] || (state.lvs[kk] = {r:0, w:0}); if(ok) kx.r++; else kx.w++; }   // 四種假名各自的正確率
     state.answered[k] = 1;               // 測驗結果的「字數」：歸零之後答過的不重複的字
     save();
     scheduleSync();
@@ -2541,10 +2543,18 @@ catch(e){ document.documentElement.classList.add("locked"); }
   // 測驗結果：這台裝置歸零之後答的次數，加上同一個帳號其他裝置的（登入才有）
   function totalRight(){ return state.right - state.rightBase + (state.others.r || 0); }
   function totalWrong(){ return state.wrong - state.wrongBase + (state.others.w || 0); }
-  // 各級正確率的數字：只留 n5～n1、非負整數
+  // 各級正確率的數字：只留 n5～n1 和假名的四種（ks 清音、kd 濁音、kp 半濁音、ky 拗音）、非負整數
+  // 假名是哪一種：平假名、片假名算在一起（使用者 2026-12-13：「列這四種的字數跟正確率」）
+  var KANA_KINDS = [["ks", "清音"], ["kd", "濁音"], ["kp", "半濁音"], ["ky", "拗音"]];
+  function kanaKind(k){
+    var h = String(k || "").replace(/[ァ-ヶ]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 0x60); });
+    if(h.length > 1) return "ky";
+    var r = ROW_OF[h];
+    return !r ? null : r.id === "pa" ? "kp" : r.set === "dakuon" ? "kd" : r.set === "seion" ? "ks" : null;
+  }
   function lvClean(o){
     var out = {};
-    if(o && typeof o === "object") ["n5", "n4", "n3", "n2", "n1"].forEach(function(lv){
+    if(o && typeof o === "object") ["n5", "n4", "n3", "n2", "n1", "ks", "kd", "kp", "ky"].forEach(function(lv){
       var x = o[lv]; if(!x || typeof x !== "object") return;
       var r = Math.max(0, Math.floor(+x.r || 0)), w = Math.max(0, Math.floor(+x.w || 0));
       if(r || w) out[lv] = {r:r, w:w};
@@ -4567,26 +4577,28 @@ catch(e){ document.documentElement.classList.add("locked"); }
   }
   /* 各級正確率（使用者 2026-12-13：「如果是單詞模式，要顯示 N5~N1 的正確率」，樣子跟 eng-study 的一樣）：
      單詞模式（日→中／中→日／混合）點測驗結果跳出這個對話框，N5～N1 各一列「N5 (12題)　正確率 92%」，不到九成紅色、九成以上綠色；
-     下面「重新計數」（就是原本的歸零，會先問）／「離開」。假名模式照舊：點了直接問要不要歸零。 */
+     下面「重新計數」（就是原本的歸零，會先問）／「離開」。假名模式（同一天稍後加的）：清音／濁音／半濁音／拗音四列，平假名、片假名合計，每列多寫答過幾個不同的字。 */
   function renderLvStats(){
-    var tot = 0;
+    var tot = 0, word = wordTrack(), uniq = {};
     el.lvRows.textContent = "";
-    LEVELS.forEach(function(lv){
-      var x = lvStat(lv), n = x.r + x.w; tot += n;
+    if(!word) Object.keys(state.answered).forEach(function(k){ var kd = kanaKind(k); if(kd) uniq[kd] = (uniq[kd] || 0) + 1; });   // 每一種答過幾個不同的字
+    (word ? LEVELS.map(function(lv){ return [lv, lv.toUpperCase()]; }) : KANA_KINDS).forEach(function(it){
+      var x = lvStat(it[0]), n = x.r + x.w; tot += n;
       var div = document.createElement("div"); div.className = "lvrow";
-      var a = document.createElement("span"); a.className = "lvname"; a.textContent = lv.toUpperCase();
-      var c = document.createElement("span"); c.className = "lvcnt"; c.textContent = " (" + n.toLocaleString("en-US") + "題)";
+      var a = document.createElement("span"); a.className = "lvname"; a.textContent = it[1];
+      var c = document.createElement("span"); c.className = "lvcnt";
+      c.textContent = " (" + n.toLocaleString("en-US") + "題" + (word ? "" : "・" + (uniq[it[0]] || 0) + "字") + ")";
       a.appendChild(c);
       var b = document.createElement("span"); b.className = "lvrate"; b.textContent = "正確率 ";
       var v = document.createElement("span"); v.textContent = n ? Math.round(x.r / n * 100) + "%" : "—";
       if(n) v.className = x.r / n < 0.9 ? "low" : "good";
       b.appendChild(v); div.appendChild(a); div.appendChild(b); el.lvRows.appendChild(div);
     });
-    el.lvTotal.textContent = "單詞：" + tot.toLocaleString("en-US") + " 題";
+    el.lvTotal.textContent = word ? "單詞：" + tot.toLocaleString("en-US") + " 題"
+      : "假名：" + tot.toLocaleString("en-US") + " 題・" + Object.keys(state.answered).length + " 字";
   }
   el.resetCount.addEventListener("click", function(){
-    if(!wordTrack()){ resetCounts(); return; }
-    renderLvStats(); showDlg(el.lvDlg, true);
+    renderLvStats(); showDlg(el.lvDlg, true);   // 假名模式也跳對話框：清音／濁音／半濁音／拗音四列（平假名、片假名合計）
   });
   el.lvReset.addEventListener("click", function(){ if(resetCounts()) renderLvStats(); });
   el.lvClose.addEventListener("click", function(){ showDlg(el.lvDlg, false); });
