@@ -348,6 +348,11 @@ header{display:flex;flex-direction:column;gap:14px}
 .presets.presetseg button,.presets.presetseg #kana-review{border:0;border-radius:0;background:none;color:var(--ink-soft);font-size:.8rem;font-weight:400;padding:.45em .9em}
 .presets.presetseg button[aria-pressed="true"]{background:var(--ink);color:var(--paper);font-weight:500}
 .presets.presetseg #kana-review[aria-pressed="true"]{background:var(--gold-wash);color:var(--gold);font-weight:500}   /* 複習亮的時候還是金色 */
+/* 滑鼠移上去：沒選著的那顆字變亮、底色稍微變深（使用者 2026-12-13 要的；模式列、練習內容那兩條也一起） */
+@media (hover:hover){
+  .seg button:not([aria-pressed="true"]):hover,.presets.presetseg button:not([aria-pressed="true"]):hover{color:var(--ink);background:color-mix(in srgb, var(--ink) 8%, transparent)}
+  .presets.presetseg #kana-review:not([aria-pressed="true"]):hover{color:var(--gold);background:color-mix(in srgb, var(--ink) 8%, transparent)}
+}
 @media (max-width:419px){.presets.presetseg button,.presets.presetseg #kana-review{padding-left:.7em;padding-right:.7em}}
 @media (max-width:379px){.presets.presetseg button,.presets.presetseg #kana-review{padding-left:.55em;padding-right:.55em}}
 /* 加強練習：在下面清單的標題列最右邊（「刪除」右邊），只練清單裡的字，再點一次回到選行。
