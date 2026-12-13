@@ -1,7 +1,8 @@
 // 靜態網頁（public/）由 Workers Assets 直接回應；這裡只處理 /api/*。
 //
 // GET  /api/version        → {"id": 這次部署的版本號}，網頁用來判斷要不要自動重新整理。
-// GET  /api/me             → {"login": 有沒有設定 Google 登入, "user": {id,name,email} 或 null}
+// GET  /api/me             → {"login": 有沒有設定 Google 登入, "user": {id,name,email} 或 null, "admin": 是不是管理者}
+// GET  /api/admin/users     → 只有管理者（ADMIN_EMAIL_HASHES）：所有帳號的名單和人數，給 /admin.html 用（跟 eng-study 一樣，2026-12-13）
 // GET  /api/auth/start     → 轉到 Google 的登入畫面
 // POST /api/auth/callback  → Google 登入完把 id_token 送回這裡（form_post），建立登入狀態後轉回首頁
 // POST /api/auth/logout    → 登出這台裝置
@@ -21,7 +22,7 @@
 //
 // D1 還是只有 progress 這張表（id, data, updated_at），用 id 的開頭分種類：
 //   "u:<Google 的 sub>" → {"profile":{email,name}, "marks":{…}, "stats":{…}, "nick":{…}}   每個帳號一列
-//   "s:<登入代碼的 SHA-256>" → {"sub","uid","name","email","exp"}                          每台登入的裝置一列
+//   "s:<登入代碼的 SHA-256>" → {"sub","uid","name","email","exp","dt"}                        每台登入的裝置一列
 // 登入代碼是亂數，只放在瀏覽器的 HttpOnly cookie（sid）裡；D1 只存它的雜湊，看得到 D1 也冒用不了。
 //
 // 每個帳號的紀錄：
@@ -70,6 +71,7 @@ export default {
     if (p === "/api/auth/callback") return authCallback(request, env);
     if (p === "/api/auth/logout") return authLogout(request, env, url);
     if (p === "/api/progress") return progress(request, env, url);
+    if (p === "/api/admin/users") return adminUsers(request, env);
     if (p.startsWith("/api/")) return json({ error: "not_found" }, 404);
     return env.ASSETS.fetch(request);
   },
@@ -81,12 +83,61 @@ async function me(request, env) {
   const s = await session(request, env);
   const headers = {};
   // 有在用就延長：離上次延長超過 30 天，登入狀態和 cookie 都重新算 400 天
-  if (s && s.exp - nowSec() < SESSION_SEC - RENEW_AFTER_SEC) {
-    s.exp = nowSec() + SESSION_SEC;
-    await put(env, s.key, { sub: s.sub, uid: s.uid, name: s.name, email: s.email, exp: s.exp });
-    headers["Set-Cookie"] = cookie("sid", s.sid, { maxAge: SESSION_SEC });
+  const renew = s && s.exp - nowSec() < SESSION_SEC - RENEW_AFTER_SEC;
+  // 裝置類型（手機／平板／電腦，給使用者統計用）：2026-12-13 以前登入的裝置沒記，下次打開網頁時補上；換了瀏覽器的也跟著改
+  const dt = s ? devType(request) : "";
+  if (renew) s.exp = nowSec() + SESSION_SEC;
+  if (s && (renew || s.dt !== dt)) {
+    await put(env, s.key, { sub: s.sub, uid: s.uid, name: s.name, email: s.email, exp: s.exp, dt });
+    if (renew) headers["Set-Cookie"] = cookie("sid", s.sid, { maxAge: SESSION_SEC });
   }
-  return json({ login: !!env.GOOGLE_CLIENT_ID, user: s ? { id: s.uid, name: s.name, email: s.email } : null }, 200, headers);
+  return json({ login: !!env.GOOGLE_CLIENT_ID, user: s ? { id: s.uid, name: s.name, email: s.email } : null, admin: await isAdmin(env, s) }, 200, headers);
+}
+
+/* ---------- 使用者統計（2026-12-13 使用者要的「跟 ENG 一樣」，只有管理者看得到） ----------
+   管理者：wrangler.toml 的 ADMIN_EMAIL_HASHES（跟 eng-study 同一份，所以前綴也是 eng-study-admin:），逗號分開，每個是 SHA-256("eng-study-admin:" + 小寫 email)。
+   放雜湊不放 email，因為這個 repo 是公開的。 */
+async function isAdmin(env, s) {
+  if (!s || !s.email || !env.ADMIN_EMAIL_HASHES) return false;
+  const h = await sha256hex("eng-study-admin:" + s.email.trim().toLowerCase());
+  return String(env.ADMIN_EMAIL_HASHES).split(",").map((x) => x.trim().toLowerCase()).includes(h);
+}
+// 從 User-Agent 猜裝置類型。iPad 的 Safari 預設自稱 Mac，會算成電腦
+const DEV_TYPES = ["手機", "平板", "電腦"];
+function devType(request) {
+  const ua = request.headers.get("User-Agent") || "";
+  if (/iPad|Tablet|PlayBook|Silk|Kindle/i.test(ua) || (/Android/i.test(ua) && !/Mobile/i.test(ua))) return "平板";
+  if (/Mobi|iPhone|iPod|Android|Windows Phone/i.test(ua)) return "手機";
+  return "電腦";
+}
+async function adminUsers(request, env) {
+  if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405, { Allow: "GET" });
+  const s = await session(request, env);
+  if (!s) return json({ error: "login_required" }, 401);
+  if (!(await isAdmin(env, s))) return json({ error: "forbidden" }, 403);
+  const rows = (await env.DB.prepare(
+    `SELECT id, updated_at,
+       json_extract(data, '$.profile.email') AS email,
+       json_extract(data, '$.profile.name') AS name,
+       json_extract(data, '$.nick.v') AS nick,
+       (SELECT COUNT(*) FROM json_each(data, '$.fsrs') WHERE json_array_length(value) = 3) AS kana,
+       (SELECT COUNT(*) FROM json_each(data, '$.vfsrs') WHERE json_array_length(value) = 3) AS words
+     FROM progress WHERE id LIKE 'u:%' ORDER BY updated_at DESC`).all()).results || [];
+  // 每個帳號現在登入的是哪幾種裝置（沒過期的登入狀態）：手機、平板、電腦，重複的只寫一次（使用者 2026-12-13 指定只顯示類型、不算台數）
+  const dev = {};
+  const ss = (await env.DB.prepare(
+    `SELECT DISTINCT json_extract(data, '$.sub') AS sub, json_extract(data, '$.dt') AS dt FROM progress
+     WHERE id LIKE 's:%' AND json_extract(data, '$.exp') > ?1`).bind(nowSec()).all()).results || [];
+  // 還沒記類型的裝置（2026-12-13 以前登入、之後還沒打開過網頁）不列出來（使用者 2026-12-13：「不明就不用寫了」）
+  for (const r of ss) if (DEV_TYPES.includes(r.dt)) (dev[r.sub] = dev[r.sub] || new Set()).add(r.dt);
+  const devList = (set) => set ? DEV_TYPES.filter((t) => set.has(t)) : [];
+  const now = Date.now();
+  const users = rows.map((r) => ({
+    name: str(r.nick, 20) || str(r.name, 80), email: str(r.email, 254), last: Number(r.updated_at) || 0,
+    kana: Number(r.kana) || 0, words: Number(r.words) || 0, devices: devList(dev[String(r.id).slice(USER.length)]),
+  }));
+  const since = (d) => users.filter((u) => now - u.last <= d * DAY * 1000).length;
+  return json({ total: users.length, active7: since(7), active30: since(30), users }, 200, { "Cache-Control": "no-store" });
 }
 
 function authStart(request, env, url) {
@@ -140,6 +191,7 @@ async function authCallback(request, env) {
   const sid = randomId(32);
   await put(env, SESSION + (await sha256hex(sid)), {
     sub: claims.sub, uid: await uidOf(claims.sub), name: profile.name, email: profile.email, exp: nowSec() + SESSION_SEC,
+    dt: devType(request),
   });
   return redirect("/", [
     cookie("sid", sid, { maxAge: SESSION_SEC }),
@@ -162,7 +214,7 @@ async function session(request, env) {
   const key = SESSION + (await sha256hex(sid));
   const s = await get(env, key);
   if (!s || typeof s.sub !== "string" || !(s.exp > nowSec())) return null;
-  return { key, sid, sub: s.sub, uid: str(s.uid, 64), name: str(s.name, 80), email: str(s.email, 254), exp: s.exp };
+  return { key, sid, sub: s.sub, uid: str(s.uid, 64), name: str(s.name, 80), email: str(s.email, 254), exp: s.exp, dt: str(s.dt, 8) };
 }
 
 // Google 的 id_token（JWT）：驗簽章，再核對是不是發給我們的、有沒有過期、是不是這次登入要的那一張

@@ -28,6 +28,9 @@ migrations_dir = "migrations"
 # 那個用戶端要加上：已授權的 JavaScript 來源 https://jplt.scottlee.app、
 # 已授權的重新導向 URI https://jplt.scottlee.app/api/auth/callback
 [vars]
+# 使用者統計（/admin.html）的管理者：跟 eng-study 同一份，每個是 SHA-256("eng-study-admin:" + 小寫 email)，逗號分開。
+# 放雜湊不放 email（repo 是公開的）
+ADMIN_EMAIL_HASHES = "14ccfad286f13a524cf86dd663eddd98ad9b92997bfc3b042830e9a6d0925f4d"
 GOOGLE_CLIENT_ID = "327182888390-f09k8nudcr0hif4mdql5hj1qbdkut5u0.apps.googleusercontent.com"
 
 # 每次部署的版本號，給 /api/version 用（網頁靠它自動更新）

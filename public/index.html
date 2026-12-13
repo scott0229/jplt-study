@@ -737,6 +737,11 @@ catch(e){ document.documentElement.classList.add("locked"); }
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
         </span>
       </button>
+      <!-- 使用者統計（2026-12-13，跟 eng-study 一樣）：只有管理者看得到這一列（/api/me 的 admin），點了開 /admin.html -->
+      <a class="setrow" id="admin-link" href="/admin.html" hidden style="text-decoration:none">
+        <span>使用者統計</span>
+        <span class="setval"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span>
+      </a>
       <!-- 發音開關、音量：使用者 2026-12-08 說不需要了。按鈕和程式都留著（hidden），發音固定是開的、音量 100%（見 load） -->
       <button class="soundbtn" id="sound" type="button" aria-pressed="true" title="翻牌時發音" hidden>
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -3887,6 +3892,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
     }).then(function(d){
       if(!d) return;
       account.enabled = !!d.login; account.user = d.user && d.user.id ? d.user : null; account.ready = true;
+      document.getElementById("admin-link").hidden = !(d.admin && account.user);
       if(account.user && account.user.id !== state.owner){ adoptAccount(account.user); return; }
       if(account.user){ state.account = account.user; save(); }
       renderAccount();

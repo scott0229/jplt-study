@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>使用者統計</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#F2F3F0">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#14182A">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+/* 使用者統計（2026-12-13，跟 eng-study 的一樣）：只有管理者能看（資料從 /api/admin/users 拿，伺服器會擋）。顏色跟首頁一樣 */
+:root{--paper:#F2F3F0;--card:#FFFFFF;--ink:#1B2030;--ink-soft:#5A6275;--ink-faint:#99A0B0;--rule:#DADDD7;--rule-strong:#C3C7BF;--ai:#2C4A7C;--matcha:#5C7A52}
+@media (prefers-color-scheme: dark){:root{--paper:#14182A;--card:#1C2139;--ink:#E9EAE5;--ink-soft:#A5ACBF;--ink-faint:#6C7591;--rule:#2E3653;--rule-strong:#3D476A;--ai:#84A7DE;--matcha:#94B884;color-scheme:dark}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Noto Sans TC",system-ui,sans-serif;font-size:15px;line-height:1.6}
+.wrap{max-width:860px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-left,0px)) 48px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+h1{margin:0;font-size:1.3rem;font-weight:700}
+.back{color:var(--ink-soft);text-decoration:none;font-size:.92rem}
+.back:hover{color:var(--ai)}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:22px}
+.tile{background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:12px 14px}
+.tile .n{font-size:1.9rem;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
+.tile .l{font-size:.85rem;color:var(--ink-soft)}
+.tile.main .n{color:var(--ai)}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--rule);border-radius:10px;overflow:hidden}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--rule);white-space:nowrap}
+th{font-size:.82rem;font-weight:500;color:var(--ink-soft)}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.em{color:var(--ink-soft);font-size:.88rem}
+.recent{color:var(--matcha)}
+.no{display:inline-block;min-width:1.8em;color:var(--ink);font-weight:500;font-variant-numeric:tabular-nums}   /* 編號 1. 2. 3.（使用者 2026-12-13） */
+.msg{color:var(--ink-soft);text-align:center;padding:60px 0}
+/* 手機：表格換成一列一張小卡 */
+@media (max-width:640px){
+  .tiles{gap:8px}
+  .tile{padding:10px}
+  .tile .n{font-size:1.5rem}
+  table,tbody,tr,td{display:block;border:0}
+  thead{display:none}
+  table{background:none}
+  tr{background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:10px 12px;margin-bottom:8px;
+     display:grid;grid-template-columns:1fr auto;gap:2px 12px}
+  td{padding:0;white-space:normal}
+  td.name{grid-column:1/-1;order:2}
+  td.last{text-align:right;order:1}
+  td.em{word-break:break-all;order:0;font-weight:600;color:var(--ink);font-size:inherit}
+  td.num{order:3}
+  td.num:nth-child(5){text-align:right}
+  td.dev{grid-column:1/-1;text-align:right!important}   /* jplt 多一欄（假名、單詞兩欄）：裝置類型自己一行、靠右 */
+  td.num{text-align:left;font-size:.86rem;color:var(--ink-soft)}
+  td.num::before{content:attr(data-l) " "}
+  td.dev::before{content:none}   /* 手機上裝置類型前面不寫「登入裝置」（使用者 2026-12-13；電腦版表頭照寫） */
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><h1>使用者統計</h1><a class="back" href="/">← 回到字卡</a></div>
+  <div class="msg" id="msg">載入中…</div>
+  <div id="main" hidden>
+    <div class="tiles">
+      <div class="tile main"><div class="n" id="t-total">0</div><div class="l">總使用者</div></div>
+      <div class="tile"><div class="n" id="t-7">0</div><div class="l">7 天內有用</div></div>
+      <div class="tile"><div class="n" id="t-30">0</div><div class="l">30 天內有用</div></div>
+    </div>
+    <table>
+      <thead><tr><th>帳號</th><th>暱稱</th><th>最後使用</th><th class="num">假名</th><th class="num">單詞</th><th class="num">登入裝置</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+</div>
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  function fmt(n){ return Number(n || 0).toLocaleString("en-US"); }
+  function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return "&#" + c.charCodeAt(0) + ";"; }); }
+  // 最後使用：今天寫「今天」，7 天內寫幾天前，更早寫日期（都是這台裝置的時區）
+  function when(t){
+    if(!t) return "—";
+    var d = new Date(t), now = new Date(), days = Math.floor((now - d) / 864e5);
+    var p = function(x){ return (x < 10 ? "0" : "") + x; };
+    if(d.toDateString() === now.toDateString()) return "今天";   // 不寫幾點（使用者 2026-12-13）
+    if(days < 7) return Math.max(1, days) + " 天前";
+    return d.getFullYear() + "/" + p(d.getMonth() + 1) + "/" + p(d.getDate());
+  }
+  fetch("/api/admin/users", {cache:"no-store"}).then(function(res){
+    if(res.status === 401) throw "要先登入才能看。";
+    if(res.status === 403) throw "這個帳號沒有權限看使用者統計。";
+    if(!res.ok) throw "載入失敗，請重新整理。";
+    return res.json();
+  }).then(function(d){
+    $("t-total").textContent = fmt(d.total);
+    $("t-7").textContent = fmt(d.active7);
+    $("t-30").textContent = fmt(d.active30);
+    $("rows").innerHTML = (d.users || []).map(function(u, i){
+      var recent = Date.now() - u.last < 7 * 864e5;
+      return "<tr><td class=\"em\"><span class=\"no\">" + (i + 1) + ".</span>" + esc(u.email) + "</td>" +
+        "<td class=\"name\">" + esc(u.name || "（沒有暱稱）") + "</td>" +
+        "<td class=\"last" + (recent ? " recent" : "") + "\">" + when(u.last) + "</td>" +
+        "<td class=\"num\" data-l=\"假名\">" + fmt(u.kana) + "</td>" +
+        "<td class=\"num\" data-l=\"單詞\">" + fmt(u.words) + "</td>" +
+        "<td class=\"num dev\" data-l=\"\">" + esc((u.devices || []).join("、")) + "</td></tr>";
+    }).join("");
+    $("msg").hidden = true; $("main").hidden = false;
+  }).catch(function(e){ $("msg").textContent = typeof e === "string" ? e : "載入失敗，請重新整理。"; });
+})();
+</script>
+</body>
+</html>
