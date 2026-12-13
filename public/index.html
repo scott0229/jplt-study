@@ -718,6 +718,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
         <button id="mode-listen" aria-pressed="false" title="聽發音，從四個字選一個">聽音</button>
         <button id="mode-word" aria-pressed="false" title="看日文單詞，從四個中文意思選一個">日→中</button>
         <button id="mode-zh" aria-pressed="false" title="看中文意思，從四個日文單詞選一個">中→日</button>
+        <button id="mode-vmix" aria-pressed="false" title="日→中、中→日混著出題，每一題隨機一種" hidden>混合</button>   <!-- 單詞的混合（使用者 2026-12-13） -->
         <button id="mode-mix" aria-pressed="false" title="日→英、英→日、聽音混著出題，每一題隨機一種（長按或按右鍵可以挑選類型）">混合</button>
       </div>
     </div>
@@ -1202,7 +1203,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
       var d = JSON.parse(raw);
       if(d && typeof d === "object"){
         if(d.script === "kata" || d.script === "hira") state.script = d.script;
-        if(d.mode === "card" || d.mode === "en" || d.mode === "listen" || d.mode === "word" || d.mode === "zh" || d.mode === "mix") state.mode = d.mode;
+        if(d.mode === "card" || d.mode === "en" || d.mode === "listen" || d.mode === "word" || d.mode === "zh" || d.mode === "mix" || d.mode === "vmix") state.mode = d.mode;
         if(Array.isArray(d.mixModes)){
           var mm = d.mixModes.filter(function(m){ return m === "card" || m === "en" || m === "listen" || m === "word" || m === "zh"; });
           if(mm.indexOf("en") === -1 && !d.mixEn) mm.push("en");            // 英→日 是 2026-12-13 加的：以前存的勾選一律帶上它
@@ -1467,7 +1468,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
   // 這一題的愛心記在哪：JLPT 單詞記在 vmarks（鍵＝「寫法|讀音」），假名記在 marks
   function heartRef(c){ return c.v ? {map:state.vmarks, k:vkey(c.w)} : {map:state.marks, k:cardKey(c)}; }
   // 練習內容選著「單詞」：加強練習的清單、刪除、加強練習按鈕都是單詞的
-  function wordList(){ return state.mode === "word" || state.mode === "zh"; }
+  function wordList(){ return wordTrack(); }
 
   function shuffle(a){
     for(var i=a.length-1;i>0;i--){
@@ -1631,7 +1632,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
     var on = String(state.level || "").split(",");
     return LEVELS.filter(function(lv){ return on.indexOf(lv) !== -1 && vList(lv).length > 0; });
   }
-  function vocabOn(){ return (state.mode === "word" || state.mode === "zh") && (state.weak || levels().length > 0); }
+  function vocabOn(){ return wordTrack() && (state.weak || levels().length > 0); }
   function kWeakCount(){                 // 假名加強練習清單裡有幾個字（目前的平/片假名）
     var n = 0;
     ROWS.forEach(function(r){ r.cards.forEach(function(c){ if(inList(state.marks[disp(c[0])])) n++; }); });
@@ -1747,7 +1748,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
     fxCardSeq++;
     if(vocabOn()){                       // 日→中、中→日選了 N 幾：從那一級的單詞出題（vqueue）
       vNext();
-      state.qm = null;
+      state.qm = state.mode === "vmix" && state.current ? drawVmix() : null;   // 單詞的混合：這一題是日→中還是中→日
     }else{
       if(!state.queue.length) refill();
       else if(!state.weak && queueDay !== dayIndex(Date.now())) rebuildQueue();   // 過了換日時間（網頁開著過夜）：重新看哪些字到期
@@ -1773,8 +1774,14 @@ catch(e){ document.documentElement.classList.add("locked"); }
   var MIX_MODES = ["card", "en", "listen", "word", "zh"], mixBag = [];
   // 2026-12-13 起日→中、中→日歸到「單詞」（假名種類三選一），混合只混假名的字卡、聽音
   var MIX_KANA = ["card", "en", "listen"];
-  function wordTrack(){ return state.mode === "word" || state.mode === "zh"; }
-  function qMode(){ return state.mode === "mix" ? (state.qm || "card") : state.mode; }
+  // 單詞的「混合」（vmix，使用者 2026-12-13）：日→中、中→日每一題隨機一種
+  function wordTrack(){ return state.mode === "word" || state.mode === "zh" || state.mode === "vmix"; }
+  function qMode(){ return state.mode === "mix" ? (state.qm || "card") : state.mode === "vmix" ? (state.qm || "word") : state.mode; }
+  var vmixBag = [];
+  function drawVmix(){
+    if(!vmixBag.length) vmixBag = shuffle(["word", "zh"]);
+    return vmixBag.pop();
+  }
   // 這一題出的是單詞：word＝日→中（看單詞選中文意思），zh＝中→日（看中文意思選單詞）
   function isWordQ(){ var m = qMode(); return m === "word" || m === "zh"; }
   function mixList(){                    // 長按混合鈕勾選的類型（至少一種）
@@ -1809,7 +1816,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
   function saveHist(){
     try{
       sessionStorage.setItem(HKEY, JSON.stringify({mode:state.mode, items:past.map(function(sn){
-        if(sn.current.v) return {v:sn.current.vi, chv:sn.choices.map(function(x){ return x.vi; }), p:sn.picked};   // JLPT 單詞：[等級, 第幾個]
+        if(sn.current.v) return {v:sn.current.vi, chv:sn.choices.map(function(x){ return x.vi; }), p:sn.picked, q:sn.qm || undefined};   // JLPT 單詞：[等級, 第幾個]
         var it = {c:sn.current.kana, ch:sn.choices.map(function(x){ return x.kana; }), p:sn.picked};
         if(sn.qm) it.q = sn.qm;                    // 混合：那一題是哪一種
         if(sn.current.w){ it.wi = sn.current.wi; it.chw = sn.choices.map(function(x){ return x.wi; }); }   // 詞卡：出的是哪個例詞
@@ -1825,7 +1832,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
         if(it.v){                                  // JLPT 單詞
           var vc = vcard(it.v), vch = (it.chv || []).map(vcard);
           if(!vc || vch.some(function(x){ return !x; })) return null;
-          return {current:vc, choices:vch, picked:it.p || null, revealed:true, qm:null};
+          return {current:vc, choices:vch, picked:it.p || null, revealed:true, qm:state.mode === "vmix" ? (it.q === "zh" ? "zh" : "word") : null};
         }
         var cur = CARD_BY_KANA[it.c];
         var ch = (it.ch || []).map(function(k){ return CARD_BY_KANA[k]; });   // 字卡沒有選項＝空的
@@ -3208,6 +3215,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
     mListen:document.getElementById("mode-listen"),
     mWord:document.getElementById("mode-word"),
     mZh:document.getElementById("mode-zh"),
+    mVmix:document.getElementById("mode-vmix"),
     mMix:document.getElementById("mode-mix"),
     mixHint:document.getElementById("mixhint"),
     mixDlg:document.getElementById("mixdlg"),
@@ -3452,7 +3460,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
     // 模式列：平假名／片假名只有字卡、聽音、混合；單詞只有日→中、中→日
     var wt = k === "word";
     el.mCard.hidden = el.mEn.hidden = el.mListen.hidden = el.mMix.hidden = wt;
-    el.mWord.hidden = el.mZh.hidden = !wt;
+    el.mWord.hidden = el.mZh.hidden = el.mVmix.hidden = !wt;
     // 單詞不用選行（使用者 2026-12-13）：清音／濁音…那一排和各行都藏起來
     document.querySelector(".filters-head").hidden = wt;
     el.chips.hidden = wt || state.weak;                 // 複習：不看選了哪些行，各行藏起來（跟 eng-study 一樣）
@@ -3469,6 +3477,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
     el.mListen.setAttribute("aria-pressed", state.mode === "listen" ? "true" : "false");
     el.mWord.setAttribute("aria-pressed", state.mode === "word" ? "true" : "false");
     el.mZh.setAttribute("aria-pressed", state.mode === "zh" ? "true" : "false");
+    el.mVmix.setAttribute("aria-pressed", state.mode === "vmix" ? "true" : "false");
     el.mMix.setAttribute("aria-pressed", state.mode === "mix" ? "true" : "false");
     // 混合鈕：沒有三種全選時，後面寫選了幾種（「混合 2」，跟 eng-study 一樣），三種全選就只寫「混合」
     var mixN = mixList().length, mixCnt = el.mMix.querySelector(".cnt");
@@ -3830,6 +3839,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
     if(k === cur) return;
     if(k === "word"){ setMode(lastWordMode); return; }
     if(cur === "word"){
+      lastWordMode = state.mode;                        // 重新整理過也記得是日→中、中→日還是混合
       if(state.script !== k){ state.script = k; }
       setMode("card");
       return;
@@ -3877,12 +3887,12 @@ catch(e){ document.documentElement.classList.add("locked"); }
     if(m === "mix"){ mixHintOn = true; render(); }
     if(state.mode === m) return;
     clearHistory();
-    if(m === "word" || m === "zh") lastWordMode = m;
+    if(m === "word" || m === "zh" || m === "vmix") lastWordMode = m;
     state.mode = m; save(); nextCard();
   }
   // 日→中、中→日的單詞範圍：只在這兩個模式、不是加強練習時顯示
   function renderLevels(){
-    el.lvRow.hidden = !(state.mode === "word" || state.mode === "zh");
+    el.lvRow.hidden = !wordTrack();
     el.weakToggle.hidden = true;                         // 「加強練習」改成上面的「複習」（單詞在 N1 後面、假名在全部後面，使用者 2026-12-13）
     Array.prototype.forEach.call(el.lvRow.children, function(b){
       if(b.id === "lv-review"){                          // 選著時後面寫清單裡有幾個字（跟 eng-study 一樣）
@@ -3924,6 +3934,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
   el.mListen.addEventListener("click", function(){ setMode("listen"); });
   el.mWord.addEventListener("click", function(){ setMode("word"); });
   el.mZh.addEventListener("click", function(){ setMode("zh"); });
+  el.mVmix.addEventListener("click", function(){ setMode("vmix"); });
 
   /* 混合鈕（跟 eng-study 一樣）：點一下＝選混合；長按（0.5 秒）或按右鍵＝打開「混合的類型」（還沒選混合的話一起選上）。
      長按之後放開時瀏覽器還會送一次 click，那一次不要再處理 */
