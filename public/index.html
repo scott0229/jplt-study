@@ -608,6 +608,7 @@ header{display:flex;flex-direction:column;gap:14px}
   position:relative;z-index:1;display:flex;align-items:center;gap:.35em;
   padding:.25em .1em;background:var(--paper);cursor:pointer;
   touch-action:pan-y;              /* 直向交給捲動，橫向給滑動 */
+  -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;   /* 長按刪除時不要選到字、不要跳系統選單 */
   transition:transform .2s ease-out;
 }
 .weak-item .wrow:active{opacity:.5}
@@ -3834,6 +3835,34 @@ catch(e){ document.documentElement.classList.add("locked"); }
   el.weakList.addEventListener("pointerup", endSwipe);
   el.weakList.addEventListener("pointercancel", endSwipe);
 
+  /* 長按一列＝確認後從清單刪除（使用者 2026-12-13，跟 eng-study 一樣）；往左滑出「刪除」也還可以用 */
+  var LONG_MS = 600, lp = {timer:null, li:null, x:0, y:0, firedAt:0};
+  function lpCancel(){ clearTimeout(lp.timer); lp.timer = null; lp.li = null; }
+  el.weakList.addEventListener("pointerdown", function(e){
+    if(e.pointerType === "mouse" && e.button !== 0) return;
+    var li = e.target.closest && e.target.closest(".weak-item");
+    if(!li || e.target.closest(".wdel")) return;
+    lpCancel();
+    lp.li = li; lp.x = e.clientX; lp.y = e.clientY;
+    lp.timer = setTimeout(function(){
+      var target = lp.li;
+      lp.timer = null; lp.li = null;
+      if(!target) return;
+      swipe = null;
+      lp.firedAt = Date.now();                    // 放開手指時那一下 click 不要再發音
+      var name = target.querySelector(".wk") ? target.querySelector(".wk").textContent : target.dataset.kana;
+      if(confirm("要把「" + name + "」從加強練習刪除嗎？")) target.querySelector(".wdel").click();
+      lp.firedAt = Date.now();
+    }, LONG_MS);
+  });
+  el.weakList.addEventListener("pointermove", function(e){
+    if(lp.timer && (Math.abs(e.clientX - lp.x) > 10 || Math.abs(e.clientY - lp.y) > 10)) lpCancel();   // 在捲動或滑動
+  });
+  ["pointerup", "pointercancel", "pointerleave"].forEach(function(t){ el.weakList.addEventListener(t, lpCancel); });
+  el.weakList.addEventListener("contextmenu", function(e){   // Android 長按會跳選單：這幾列不要
+    if(e.target.closest && e.target.closest(".weak-item")) e.preventDefault();
+  });
+
   // 點加強練習以外的地方：收回滑開的那一列
   document.addEventListener("pointerdown", function(e){
     if(openRow && !(e.target.closest && e.target.closest(".weak-item") === openRow.parentNode)) closeOpenRow();
@@ -3841,6 +3870,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
 
   el.weakList.addEventListener("click", function(e){
     if(swallowWeakClick){ swallowWeakClick = false; return; }
+    if(Date.now() - lp.firedAt < 700 && !e.target.closest(".wdel")) return;   // 剛剛是長按，不是點一下
     var li = e.target.closest && e.target.closest(".weak-item");
     var k = li && li.dataset.kana;
     if(!k) return;
