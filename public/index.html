@@ -192,7 +192,7 @@ header{display:flex;flex-direction:column;gap:14px}
 /* 混合鈕要能長按：手機上長按不要跳出選字、複製那些選單 */
 #mode-mix,.seg,.mixhint,#mixdlg{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 /* 數字跟名稱一樣大、同色、粗一點（跟 eng-study 的「多益 7,434」一樣，使用者 2026-12-13） */
-.umode .cnt,.lvrow .cnt{margin-left:.4em;font-size:.95em;font-weight:inherit;font-variant-numeric:tabular-nums}
+.umode .cnt,.lvrow .cnt,.presets .cnt{margin-left:.4em;font-size:.95em;font-weight:inherit;font-variant-numeric:tabular-nums}
 .seg .cnt{margin-left:.4em;font-size:.95em;font-variant-numeric:tabular-nums}   /* 混合沒有全選時，後面寫選了幾種（「混合 2」） */
 /* 帳號對話框：在畫面正中間跳出來，後面蓋一層暗色 */
 .lvstats{
@@ -338,9 +338,10 @@ header{display:flex;flex-direction:column;gap:14px}
 /* 選到的組一律藍色（使用者 2026-12-08 指定：濁音、拗音、全部不用別的顏色，跟清音一樣） */
 .presets button[aria-pressed="true"],.lvrow button[aria-pressed="true"]{border-color:var(--ai);background:var(--ai-wash);color:var(--ai)}
 .lvrow button:disabled{opacity:.4;cursor:default}
-.lvrow #lv-review{font-size:.9rem;padding:.28em .95em}
-@media (max-width:419px){.lvrow #lv-review{padding-left:.65em;padding-right:.65em}}
-.lvrow #lv-review[aria-pressed="true"]{border-color:var(--gold-line);background:var(--gold-wash);color:var(--gold)}   /* 「複習」亮的時候用金色（跟 eng-study 一樣） */
+.presets #kana-review,.lvrow #lv-review{font-size:.9rem;padding:.28em .95em}
+@media (max-width:419px){.presets #kana-review,.lvrow #lv-review{padding-left:.65em;padding-right:.65em}}
+@media (max-width:379px){.presets{gap:4px}.presets button[data-preset],.presets #kana-review{padding-left:.5em;padding-right:.5em}}   /* 360 寬：清音…複習五顆排進一行 */
+.presets #kana-review[aria-pressed="true"],.lvrow #lv-review[aria-pressed="true"]{border-color:var(--gold-line);background:var(--gold-wash);color:var(--gold)}   /* 「複習」亮的時候用金色（跟 eng-study 一樣） */
 /* 加強練習：在下面清單的標題列最右邊（「刪除」右邊），只練清單裡的字，再點一次回到選行。
    樣式跟 eng-study 的「加強複習」一樣：沒有外框、淡色字，開著時朱紅底 */
 .weakchip{
@@ -581,6 +582,7 @@ header{display:flex;flex-direction:column;gap:14px}
 .weak-stats{display:flex;gap:.45em;flex:none}
 .weak-item .wi{font-size:.875rem;color:var(--ink-soft);font-variant-numeric:tabular-nums;min-width:1.1em;text-align:right;flex:none;margin-right:.7em}   /* 名次跟假名之間多空一點 */
 .weak-item .wk{font-family:var(--f-kana);font-size:1.3rem;font-weight:600;line-height:1.3;color:var(--ink);white-space:nowrap}
+.weak-item.vw .wk{font-size:1.02rem;line-height:1.5}   /* 單詞：跟 eng-study 清單的單字一樣大（假名清單才用大字） */
 .weak-item .wr{font-size:.95rem;font-weight:500;line-height:1;color:var(--ink-soft)}
 .weak-item .wz{flex:1;min-width:0;font-size:.85rem;line-height:1.2;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* 單詞的中文（太長截斷） */
 .weak-item .wn,
@@ -672,6 +674,8 @@ catch(e){ document.documentElement.classList.add("locked"); }
         <button data-preset="dakuon">濁音・半濁音</button>
         <button data-preset="youon">拗音</button>
         <button data-preset="all">全部</button>
+        <!-- 複習（使用者 2026-12-13，跟 eng-study 一樣）：只練加強練習清單裡的假名（全部的行）；點清音…回到選行 -->
+        <button type="button" id="kana-review" title="只練加強練習清單裡的字（不看選了哪些行）；點清音、濁音・半濁音、拗音或全部回到選行">複習</button>
       </div>
     </div>
     <div class="chips folded" id="chips"></div>   <!-- 一打開就收著（使用者 2026-12-13 要的）；點第一排目前選的組（清音…）打開 -->
@@ -1574,6 +1578,11 @@ catch(e){ document.documentElement.classList.add("locked"); }
     return LEVELS.filter(function(lv){ return on.indexOf(lv) !== -1 && vList(lv).length > 0; });
   }
   function vocabOn(){ return (state.mode === "word" || state.mode === "zh") && (state.weak || levels().length > 0); }
+  function kWeakCount(){                 // 假名加強練習清單裡有幾個字（目前的平/片假名）
+    var n = 0;
+    ROWS.forEach(function(r){ r.cards.forEach(function(c){ if(inList(state.marks[disp(c[0])])) n++; }); });
+    return n;
+  }
   function vWeakCount(){                 // 單詞加強練習清單裡有幾個字（N5～N1 裡找得到的）
     var n = 0;
     LEVELS.forEach(function(lv){ vList(lv).forEach(function(w){ if(inList(state.vmarks[vkey(w)])) n++; }); });
@@ -3234,10 +3243,16 @@ catch(e){ document.documentElement.classList.add("locked"); }
   }
 
   function renderPresets(){
-    Array.prototype.forEach.call(document.querySelectorAll(".presets button"), function(b){
-      b.setAttribute("aria-pressed", b.dataset.preset === state.set ? "true" : "false");
+    Array.prototype.forEach.call(document.querySelectorAll(".presets button[data-preset]"), function(b){
+      b.setAttribute("aria-pressed", !state.weak && b.dataset.preset === state.set ? "true" : "false");   // 複習選著時清音…都不亮
     });
     el.weakToggle.setAttribute("aria-pressed", state.weak ? "true" : "false");
+    var kr = document.getElementById("kana-review");     // 選著時後面寫清單裡有幾個字（跟 eng-study 一樣）
+    kr.setAttribute("aria-pressed", state.weak ? "true" : "false");
+    var kc = kr.querySelector(".cnt");
+    if(!kc){ kc = document.createElement("span"); kc.className = "cnt"; kr.appendChild(kc); }
+    kc.textContent = state.weak ? String(kWeakCount()) : "";
+    kc.hidden = !kc.textContent;
   }
 
   function renderCard(){
@@ -3370,7 +3385,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
     el.mWord.hidden = el.mZh.hidden = !wt;
     // 單詞不用選行（使用者 2026-12-13）：清音／濁音…那一排和各行都藏起來
     document.querySelector(".filters-head").hidden = wt;
-    el.chips.hidden = wt;
+    el.chips.hidden = wt || state.weak;                 // 複習：不看選了哪些行，各行藏起來（跟 eng-study 一樣）
     // 單詞：例詞／N5…N1 那一排放到「名字｜單詞」下面那一區（原本清音…那一排的位置，使用者 2026-12-13），日→中、中→日留在分隔線下面；
     // 假名：放回模式列下面（假名不會顯示它，只是放回原位）
     var home = wt ? document.getElementById("filters") : document.querySelector(".modebar").parentNode;
@@ -3447,6 +3462,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
       li.dataset.kana = it.kana;
       li.dataset.say = it.say;            // 音檔只有平假名，片假名也唸同一個
       if(it.vk) li.dataset.vk = it.vk;    // 單詞：刪除時用「寫法|讀音」找
+      if(it.vk) li.className += " vw";
       li.title = "點一下發音，往左滑刪除";
       var no = document.createElement("span"); no.className = "wi"; no.textContent = (i + 1) + ".";
       var k = document.createElement("span"); k.className = "wk"; k.textContent = it.kana;
@@ -3769,7 +3785,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
   // 日→中、中→日的單詞範圍：只在這兩個模式、不是加強練習時顯示
   function renderLevels(){
     el.lvRow.hidden = !(state.mode === "word" || state.mode === "zh");
-    el.weakToggle.hidden = !el.lvRow.hidden;             // 單詞的「加強練習」改成上面的「複習」（使用者 2026-12-13）
+    el.weakToggle.hidden = true;                         // 「加強練習」改成上面的「複習」（單詞在 N1 後面、假名在全部後面，使用者 2026-12-13）
     Array.prototype.forEach.call(el.lvRow.children, function(b){
       if(b.id === "lv-review"){                          // 選著時後面寫清單裡有幾個字（跟 eng-study 一樣）
         b.setAttribute("aria-pressed", state.weak ? "true" : "false");
@@ -3889,7 +3905,8 @@ catch(e){ document.documentElement.classList.add("locked"); }
   });
   el.mixDlg.addEventListener("keydown", function(e){ e.stopPropagation(); });   // 對話框裡按鍵不要動到後面的字卡
 
-  Array.prototype.forEach.call(document.querySelectorAll(".presets button"), function(b){
+  document.getElementById("kana-review").addEventListener("click", function(){ if(!state.weak) setWeak(true); });
+  Array.prototype.forEach.call(document.querySelectorAll(".presets button[data-preset]"), function(b){
     b.addEventListener("click", function(){
       // 跟 eng-study 點考試一樣（使用者 2026-12-08 指定）：
       //   點目前選的組＝第二排展開／收合，不動選了哪些行；
