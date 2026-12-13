@@ -462,6 +462,17 @@ header{display:flex;flex-direction:column;gap:14px}
 .card-heart[aria-pressed="true"]{color:var(--shu)}
 .card-heart[aria-pressed="true"] svg{fill:currentColor}
 .card-heart:focus-visible{outline:2px solid var(--ai);outline-offset:1px}
+/* 字卡左上角、愛心右邊的難度星星（跟 eng-study 一樣）：N5 1 顆 … N1 5 顆，跟愛心同色 */
+.card-level{
+  position:absolute;top:19px;left:calc(8px + 2.2rem + 2px);z-index:1;
+  display:inline-flex;align-items:center;gap:2px;
+  font-size:calc(.85rem + 1px);line-height:1;color:var(--ink-faint);white-space:nowrap;transition:opacity .18s;
+}
+.card-level[hidden]{display:none}
+.card-level svg{display:block;flex:none}
+.card.fxon .card-level{opacity:0}
+.vstars{display:inline-flex;gap:2px;align-self:center;flex:none;color:var(--ink-faint);font-size:calc(.8rem - 2px)}   /* 單詞表、加強練習清單裡的難度星星 */
+.vstars svg{display:block}
 .card-rowtag{
   position:absolute;top:12px;left:calc(8px + 2.2rem + 4px);   /* 在愛心右邊 */
   font-size:1rem;font-weight:600;letter-spacing:.04em;
@@ -623,7 +634,7 @@ header{display:flex;flex-direction:column;gap:14px}
   font:inherit;color:inherit;letter-spacing:inherit;text-align:left;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .fold svg{flex:none;color:var(--ink-soft);transition:transform .18s}
 .fold[aria-expanded="false"] svg{transform:rotate(-90deg)}
-.vall.folded > :not(.weak-head){display:none}
+.vall.folded > :not(.weak-head),.weak.folded > :not(.weak-head){display:none}
 .vl-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(15rem,1fr));gap:0 18px}
 .vl-list.chunked{display:block}
 .vl-chunk{display:block;content-visibility:auto;contain-intrinsic-size:auto 2400px}
@@ -933,6 +944,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
         </svg>
       </button>
       <div class="card-rowtag" id="rowtag" hidden></div>
+      <span class="card-level" id="card-level" hidden></span>   <!-- 單詞的難度星星（使用者 2026-12-13，跟 eng-study 一樣）：N5 一顆 … N1 五顆 -->
       <div class="glyph kana" id="glyph">あ</div>
       <div class="listen" id="listen" hidden>
         <span class="listen-btn">
@@ -962,9 +974,9 @@ catch(e){ document.documentElement.classList.add("locked"); }
     <div class="answer" id="answer"></div>
   </section>
 
-  <section class="weak" aria-labelledby="weak-title">
+  <section class="weak folded" id="weak-sec" aria-labelledby="weak-title">   <!-- 收合跟 eng-study 一樣：整個標題是一顆按鈕，預設收起來（使用者 2026-12-13） -->
     <div class="weak-head">
-      <h2 id="weak-title">加強練習</h2>
+      <h2><button class="fold" id="weak-fold" type="button" aria-expanded="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span id="weak-title">加強練習</span></button></h2>
       <button class="weak-clear" id="weak-clear" type="button" hidden title="把這個清單的字全部刪除">刪除</button>
       <button class="weakchip" id="weak-toggle" type="button" aria-pressed="false" title="只練這個清單裡的字，再點一次回到選行">加強練習<span class="cnt" id="weak-cnt">0</span></button>
     </div>
@@ -1661,6 +1673,15 @@ catch(e){ document.documentElement.classList.add("locked"); }
     var n = 0;
     ROWS.forEach(function(r){ r.cards.forEach(function(c){ if(inList(state.marks[disp(c[0])])) n++; }); });
     return n;
+  }
+  // 難度星星（跟 eng-study 一樣的實心星星）：N5 1 顆 … N1 5 顆
+  var STAR_SVG = '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 17.75l-6.17 3.25 1.18-6.88-5-4.87 6.9-1L12 2l3.09 6.25 6.9 1-5 4.87 1.18 6.88z"/></svg>';
+  function lvStars(lv){ return {n5:1, n4:2, n3:3, n2:4, n1:5}[lv] || 0; }
+  function starsEl(lv){
+    var st = document.createElement("span"); st.className = "vstars";
+    var n = lvStars(lv);
+    if(n){ st.innerHTML = STAR_SVG.repeat(n); st.title = "JLPT " + lv.toUpperCase(); }
+    return st;
   }
   function vWeakCount(){                 // 單詞加強練習清單裡有幾個字（N5～N1 裡找得到的）
     var n = 0;
@@ -3248,6 +3269,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
     mixRows:document.querySelectorAll("#mixdlg [data-mm]"),
     cardmean:document.getElementById("cardmean"),
     rowtag:document.getElementById("rowtag"),
+    cardLevel:document.getElementById("card-level"),
     cardanswer:document.getElementById("cardanswer"),
     cardwords:document.getElementById("cardwords"),
     answer:document.getElementById("answer"),
@@ -3383,6 +3405,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
       el.glyph.textContent = "—";
       el.glyph.className = "glyph kana";
       el.rowtag.hidden = true;
+      el.cardLevel.hidden = true;
       el.cardanswer.hidden = true;
       el.cardwords.hidden = true;
       el.answer.innerHTML = state.weak
@@ -3405,6 +3428,13 @@ catch(e){ document.documentElement.classList.add("locked"); }
       el.glyph.style.removeProperty("--n");
     }
 
+    var lvN = c.v ? lvStars(c.vi[0]) : 0;               // 單詞的難度星星
+    el.cardLevel.hidden = !lvN;
+    if(lvN){
+      el.cardLevel.innerHTML = STAR_SVG.repeat(lvN);
+      el.cardLevel.title = "JLPT " + c.vi[0].toUpperCase() + "（" + lvN + " 顆星）";
+      el.cardLevel.setAttribute("aria-label", el.cardLevel.title);
+    }
     var row = ROW_OF[c.kana];
     if(state.revealed && row && !word){                       // 詞卡不標行名（單詞不只有那一個音）
       el.rowtag.hidden = false;
@@ -3540,7 +3570,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
     if(wordList()) LEVELS.forEach(function(lv){       // 單詞：清單裡的 JLPT 單詞（N5～N1 全部）
       vList(lv).forEach(function(w){
         var vk = vkey(w), m = state.vmarks[vk];
-        if(inList(m)) list.push({kana:w[0], say:w[1], romaji:w[1] === w[0] ? "" : w[1], zh:w[2], vk:vk, w:weakCount(m), r:m.r || 0, i:list.length});
+        if(inList(m)) list.push({kana:w[0], say:w[1], romaji:w[1] === w[0] ? "" : w[1], zh:w[2], vk:vk, lv:lv, w:weakCount(m), r:m.r || 0, i:list.length});
       });
     });
     else ROWS.forEach(function(r){
@@ -3552,7 +3582,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
     });
     list.sort(function(a,b){ return (b.w - a.w) || (a.r - b.r) || (a.i - b.i); });
 
-    el.weakTitle.textContent = "加強練習";
+    el.weakTitle.textContent = "加強練習" + (list.length ? "（" + list.length.toLocaleString("en-US") + " 字）" : "");   // 跟 eng-study 一樣寫字數
     el.weakCnt.textContent = list.length;
     el.weakEmpty.hidden = list.length > 0;
     el.weakClear.hidden = !list.length;
@@ -3576,6 +3606,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
       top.appendChild(k); if(it.romaji) top.appendChild(ro);
       if(it.zh){ var z = document.createElement("span"); z.className = "wz"; z.textContent = it.zh; top.appendChild(z); }
       var stats = document.createElement("div"); stats.className = "weak-stats";
+      if(it.lv) stats.appendChild(starsEl(it.lv));        // 單詞：難度星星放在 ✗ 左邊（跟 eng-study 一樣）
       stats.appendChild(n); stats.appendChild(y);
       var row = document.createElement("div"); row.className = "wrow";
       row.appendChild(no); row.appendChild(top); row.appendChild(stats);
@@ -3654,6 +3685,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
         li.appendChild(no); li.appendChild(a);
         if(w[1] !== w[0]){ var y = document.createElement("span"); y.className = "ay"; y.textContent = w[1]; li.appendChild(y); }
         var z = document.createElement("span"); z.className = "az"; z.textContent = w[2]; li.appendChild(z);
+        li.appendChild(starsEl(lv));
         sub.appendChild(li);
       });
     });
@@ -3668,6 +3700,11 @@ catch(e){ document.documentElement.classList.add("locked"); }
     chunks.forEach(function(ch){ ch[0].style.containIntrinsicSize = "auto " + Math.round(Math.ceil(ch[1] / cols) * rowPx) + "px"; });
   }
   vallFold.addEventListener("click", function(){ vallOpen = !vallOpen; renderVall(); });
+  // 加強練習的收合（跟 eng-study 一樣）：每次進來都收起來
+  document.getElementById("weak-fold").addEventListener("click", function(){
+    var sec = document.getElementById("weak-sec"), open = sec.classList.toggle("folded") === false;
+    this.setAttribute("aria-expanded", open ? "true" : "false");
+  });
   vallList.addEventListener("click", function(e){        // 點一列唸那個單詞
     var li = e.target.closest && e.target.closest(".vl-item");
     if(li) speak(li.dataset.say, true);
