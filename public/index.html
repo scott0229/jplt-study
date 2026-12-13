@@ -1189,7 +1189,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
     </div>
     <div class="rfsec">
       <div class="rfh">FSRS 目標記憶保留率</div>
-      <div class="rfd">估計記得的機率低於這個數字，就排進複習。越高複習越勤</div>
+      <div class="rfd">估計記得的機率低於這個數字，就排進複習</div>
       <div class="rfopts" id="rf-ret" role="group" aria-label="目標記憶保留率">
         <button class="rfopt" type="button" data-v="0.85">85%</button>
         <button class="rfopt" type="button" data-v="0.9">90%</button>
@@ -1197,7 +1197,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
       </div>
       <!-- 三個選項各自的效果：目前選的那一列亮起來 -->
       <table class="rftable">
-        <thead><tr><th>保留率</th><th>一直答對時，隔幾天再出</th></tr></thead>
+        <thead><tr><th>保留率</th><th>答對間隔</th><th>30 天新字</th></tr></thead>
         <tbody id="rf-tbody"></tbody>
       </table>
     </div>
@@ -1867,6 +1867,9 @@ catch(e){ document.documentElement.classList.add("locked"); }
   //#fsrs-end
 
   var RETENTIONS = [0.85, 0.9, 0.95];                  // 目標記憶保留率的選項
+  /* 對話框對照表的「30 天新字」（跟 eng-study 一樣的三欄，使用者 2026-12-13）：模擬出來的（沒辦法當場算），
+     單詞 N5～N1 全選、從零開始、每天答 100 題、答對九成，跑 30 天。改了出題方式要重新模擬再更新。 */
+  var RETENTION_NEW = {0.85:"1,150", 0.9:"800", 0.95:"500"};   // 2026-12-13 用這個網站模擬兩次（1,133／1,120、823／768、507／486），取到 50，跟 eng-study 的數字一樣
   var TZ_MS = new Date().getTimezoneOffset() * 60000;
   // 這個時間是「第幾天」：凌晨 4 點換日（跟 Anki 一樣），半夜練到過 12 點還算同一天
   function dayIndex(ms){ return Math.floor((ms - TZ_MS - 4 * 3600000) / DAY_MS); }
@@ -5102,7 +5105,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
       }
       var tr = document.createElement("tr");
       if(ret === state.retention) tr.className = "on";
-      [Math.round(ret * 100) + "%", days.join("、") + " 天"].forEach(function(t){
+      [Math.round(ret * 100) + "%", days.join("、"), RETENTION_NEW[ret] + " 個"].forEach(function(t){
         var td = document.createElement("td"); td.textContent = t; tr.appendChild(td);
       });
       el.rfTbody.appendChild(tr);
