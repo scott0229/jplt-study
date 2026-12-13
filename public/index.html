@@ -188,6 +188,7 @@ header{display:flex;flex-direction:column;gap:14px}
 .mixhint{margin:-8px 0;font-size:.82rem;color:var(--ink-soft)}
 /* 混合鈕要能長按：手機上長按不要跳出選字、複製那些選單 */
 #mode-mix,.seg,.mixhint,#mixdlg{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.umode .cnt{margin-left:.4em;font-size:.9em;font-variant-numeric:tabular-nums;color:var(--ink-soft)}
 .lvrow .cnt{margin-left:.4em;font-size:.9em;font-weight:400;font-variant-numeric:tabular-nums;opacity:.85}
 .seg .cnt{margin-left:.4em;font-size:.95em;font-variant-numeric:tabular-nums}   /* 混合沒有全選時，後面寫選了幾種（「混合 2」） */
 /* 帳號對話框：在畫面正中間跳出來，後面蓋一層暗色 */
@@ -3305,6 +3306,10 @@ catch(e){ document.documentElement.classList.add("locked"); }
   function renderScript(){
     var k = kindNow(), sName = KIND_NAME[k];
     el.scriptToggle.textContent = sName;                // 最上面一排：目前的假名種類，點一下換下一種
+    if(k === "word"){                                   // 單詞：後面寫 N5～N1 全部的字數（「單詞 7,739」，使用者 2026-12-13）
+      var tot = ["n5", "n4", "n3", "n2", "n1"].reduce(function(t, lv){ return t + vList(lv).length; }, 0);
+      if(tot){ var tc = document.createElement("span"); tc.className = "cnt"; tc.textContent = tot.toLocaleString("en-US"); el.scriptToggle.appendChild(tc); }
+    }
     el.scriptToggle.setAttribute("aria-label", "目前練" + sName + "，點一下換成" + KIND_NAME[nextKind(k)]);
     Array.prototype.forEach.call(el.kindOpts.children, function(b){   // 帳號對話框裡的「假名種類」三選一
       b.setAttribute("aria-pressed", b.dataset.k === k ? "true" : "false");
