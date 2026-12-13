@@ -340,7 +340,8 @@ header{display:flex;flex-direction:column;gap:14px}
 .lvrow button:disabled{opacity:.4;cursor:default}
 .presets #kana-review,.lvrow #lv-review{font-size:.9rem;padding:.28em .95em}
 @media (max-width:419px){.presets #kana-review,.lvrow #lv-review{padding-left:.65em;padding-right:.65em}}
-@media (max-width:379px){.presets{gap:4px}.presets button[data-preset],.presets #kana-review{padding-left:.5em;padding-right:.5em}}   /* 360 寬：清音…複習五顆排進一行 */
+@media (max-width:479px){.presets button[data-preset],.presets #kana-review{padding-left:.65em;padding-right:.65em}}   /* 選著的組後面多了字數：420 寬也要五顆排進一行 */
+@media (max-width:379px){.presets{gap:4px}.presets button[data-preset],.presets #kana-review{padding-left:.42em;padding-right:.42em}}   /* 360 寬：清音…複習五顆排進一行 */
 .presets #kana-review[aria-pressed="true"],.lvrow #lv-review[aria-pressed="true"]{border-color:var(--gold-line);background:var(--gold-wash);color:var(--gold)}   /* 「複習」亮的時候用金色（跟 eng-study 一樣） */
 /* 加強練習：在下面清單的標題列最右邊（「刪除」右邊），只練清單裡的字，再點一次回到選行。
    樣式跟 eng-study 的「加強複習」一樣：沒有外框、淡色字，開著時朱紅底 */
@@ -1943,13 +1944,13 @@ catch(e){ document.documentElement.classList.add("locked"); }
     if(qMode() !== "listen") sayCurrent();        // 字卡、詞卡：選完唸出正確的音／整個詞
     else if(!ok) speak(state.current.kana, true);         // 聽音答錯：再唸一次正確的音
     // 答對自動換題：噴火燒焦、飛機撞字、小鳥叼字這些特效在放時多停一下，讓人看完（跟 eng-study 一樣）
-    // 停完之後如果還在唸（音檔下載慢、單詞比較長），等唸完再停 0.4 秒才換，不會唸到一半被下一題切掉（使用者 2026-12-13，跟 eng-study 一樣）；最多等 8 秒
+    // 停完之後如果還在唸（音檔下載慢、單詞比較長），等唸完再停 1 秒才換，不會唸到一半被下一題切掉（使用者 2026-12-13，跟 eng-study 一樣）；最多等 8 秒
     if(ok){
       var t0 = Date.now(), card = state.current;
       var go = function(){
         if(state.current !== card || !state.revealed) return;
         if(speakBusy() && Date.now() - t0 < 8000){ go.waited = true; quizTimer = setTimeout(go, 100); return; }
-        if(go.waited && !go.pad){ go.pad = true; quizTimer = setTimeout(go, 400); return; }
+        if(go.waited && !go.pad){ go.pad = true; quizTimer = setTimeout(go, 1000); return; }   // 唸完再停 1 秒（使用者 2026-12-13）
         nextCard();
       };
       quizTimer = setTimeout(go, fxBird ? 2700 : fxEleph ? 2600 : fxBurn || fxPlane || fxShell ? 2300 : fxFlush ? 1900 : 1000);
@@ -3265,7 +3266,13 @@ catch(e){ document.documentElement.classList.add("locked"); }
 
   function renderPresets(){
     Array.prototype.forEach.call(document.querySelectorAll(".presets button[data-preset]"), function(b){
-      b.setAttribute("aria-pressed", !state.weak && b.dataset.preset === state.set ? "true" : "false");   // 複習選著時清音…都不亮
+      var on = !state.weak && b.dataset.preset === state.set;   // 複習選著時清音…都不亮
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      // 選著的那一組後面寫目前選的行加起來有幾個字（「清音 46」，跟 N5 677 一樣，使用者 2026-12-13）
+      var pc = b.querySelector(".cnt");
+      if(!pc){ pc = document.createElement("span"); pc.className = "cnt"; b.appendChild(pc); }
+      pc.textContent = on ? String(activeCards().length) : "";
+      pc.hidden = !pc.textContent;
     });
     el.weakToggle.setAttribute("aria-pressed", state.weak ? "true" : "false");
     var kr = document.getElementById("kana-review");     // 選著時後面寫清單裡有幾個字（跟 eng-study 一樣）
