@@ -3439,7 +3439,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
       el.cardLevel.setAttribute("aria-label", el.cardLevel.title);
     }
     var row = ROW_OF[c.kana];
-    if(state.revealed && row && !word){                       // 詞卡不標行名（單詞不只有那一個音）
+    if(false && state.revealed && row && !word){              // 卡片不顯示行名（使用者 2026-12-13「卡片不需要顯示這個」）
       el.rowtag.hidden = false;
       el.rowtag.textContent = disp(row.name) + "・" + SET_NAME[row.set];
     }else{
