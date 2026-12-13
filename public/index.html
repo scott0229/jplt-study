@@ -922,11 +922,11 @@ catch(e){ document.documentElement.classList.add("locked"); }
           <button type="button" data-v="0">關</button><button type="button" data-v="3">3</button><button type="button" data-v="5">5</button><button type="button" data-v="10">10</button><button type="button" data-v="20">20</button>
         </span>
       </div>
-      <!-- 答對後自動換下一題（跟 eng-study 一樣，使用者 2026-12-13 指定）：關＝按 > 才換，或唸完停 2／2.5／3 秒自動換；預設 2 秒 -->
+      <!-- 答對後自動換下一題（跟 eng-study 一樣，使用者 2026-12-13 指定）：關＝按 > 才換，或唸完停 1.5／2.5／3 秒自動換；預設 1.5 秒 -->
       <div class="setrow static" title="答對之後要不要自動換下一題（答錯一律停著，按 > 才換）。關：按字卡右邊的 > 才換">
         <span>單字自動播下一題</span>
         <span class="fxopts" id="auto-opts" role="group" aria-label="答題後多久自動換下一題">
-          <button type="button" data-v="0">關</button><button type="button" data-v="2">2秒</button><button type="button" data-v="2.5">2.5秒</button><button type="button" data-v="3">3秒</button>
+          <button type="button" data-v="0">關</button><button type="button" data-v="1.5">1.5秒</button><button type="button" data-v="2.5">2.5秒</button><button type="button" data-v="3">3秒</button>
         </span>
       </div>
       <!-- 複習頻率（跟 eng-study 一樣）：右邊是目前的兩個設定（剛答錯的字隔幾題・目標記憶保留率），點了跳出「複習頻率」對話框 -->
@@ -1292,7 +1292,8 @@ catch(e){ document.documentElement.classList.add("locked"); }
      登入後熟練度、加強練習、測驗結果同步到 D1（見下面「帳號」和「存到 D1」）。 */
   var KEY = "hiragana-flashcards-v1";
   var FX_OPTS = [0, 3, 5, 10, 20];
-  var AUTO_OPTS = [0, 2, 2.5, 3];                 // 答對後幾秒自動換下一題（0＝關，按 > 才換）                // 連對特效：連續答對幾題放一次（0＝關）
+  var AUTO_OPTS = [0, 1.5, 2.5, 3];                 // 2 秒 使用者 2026-12-13 改成 1.5 秒；以前存的 2 當成 1.5（autoOpt）
+  function autoOpt(v){ return v === 2 ? 1.5 : v; }                 // 答對後幾秒自動換下一題（0＝關，按 > 才換）                // 連對特效：連續答對幾題放一次（0＝關）
   var AGAINS = [5, 10, 20, 30];                   // 剛答錯的字隔幾題再出
 
   var state = {
@@ -1309,8 +1310,8 @@ catch(e){ document.documentElement.classList.add("locked"); }
     groupRows:{},                                // 每一組（清音／濁音・半濁音／拗音／全部）上次選了哪些行，換組時換回來
     marks:{},                                    // kana -> {r:n,w:n}
     right:0, wrong:0, streak:0,                  // streak＝現在連續答對幾題（連對特效用，存起來，重新整理不會斷）
-    fxEvery:5,
-    auto:2,                                      // 答對後唸完停幾秒自動換下一題（0＝關）                                   // 連對特效：連續答對幾題放一次（0＝關）
+    fxEvery:5,                                   // 連對特效：連續答對幾題放一次（0＝關）
+    auto:1.5,                                      // 答對後唸完停幾秒自動換下一題（0＝關）
     again:10, retention:0.9,                     // 複習頻率：剛答錯的字隔幾題再出、FSRS 目標記憶保留率
     prefsT:0,                                    // 上面三個設定最後一次改的時間（毫秒）：跟著帳號同步，後改的贏
     level:"n5",                                  // 日→中、中→日的單詞範圍：n5…n1＝JLPT 那一級的單詞（2026-12-13 起「例詞」拿掉了，使用者：「單詞只留 N5～N1」）
@@ -1383,7 +1384,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
         ["ptsMine", "ptsOther", "ptsPot", "ptsEpoch"].forEach(function(k){ if(typeof d[k] === "number" && d[k] >= 0) state[k] = Math.floor(d[k]); });
         if(d.ptsAdopt === true) state.ptsAdopt = true;
         if(FX_OPTS.indexOf(d.fxEvery) !== -1) state.fxEvery = d.fxEvery;
-        if(AUTO_OPTS.indexOf(d.auto) !== -1) state.auto = d.auto;
+        if(AUTO_OPTS.indexOf(autoOpt(d.auto)) !== -1) state.auto = autoOpt(d.auto);
         if(AGAINS.indexOf(d.again) !== -1) state.again = d.again;
         if(RETENTIONS.indexOf(d.retention) !== -1) state.retention = d.retention;
         if(typeof d.prefsT === "number") state.prefsT = d.prefsT;
@@ -4974,7 +4975,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
       if(rp.retention !== state.retention) fsrsChanged = true;
       state.again = rp.again; state.retention = rp.retention;
       if(FX_OPTS.indexOf(rp.fx) !== -1) state.fxEvery = rp.fx;
-      if(AUTO_OPTS.indexOf(rp.an) !== -1) state.auto = rp.an;
+      if(AUTO_OPTS.indexOf(autoOpt(rp.an)) !== -1) state.auto = autoOpt(rp.an);
       state.prefsT = rt; renderSettings(); if(el.rfDlg.open) renderFreq();
     }else if(state.prefsT > rt) again = true;
     if(fsrsChanged && !state.weak){ if(state.current) rebuildQueue(); changed = true; }   // 到期的字變了：後面的牌重新排
