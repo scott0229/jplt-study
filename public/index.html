@@ -166,6 +166,9 @@ header{display:flex;flex-direction:column;gap:14px}
 .utext{appearance:none;min-width:0;padding:.3em 0;border:0;background:none;cursor:pointer;font-family:inherit;font-size:.9rem;color:var(--ink-soft)}
 #acct.on{color:var(--ink)}
 .uname{display:block;max-width:14em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 手機上「名字｜練習內容｜通知｜分數」一排放不下時：折到第二行，不要把整頁撐寬（2026-12-13 檢查時發現：長暱稱＋通知＋六個圖示的分數，320～360px 會橫向捲動） */
+.userbar{flex-wrap:wrap;row-gap:4px}
+#acct{min-width:0;max-width:100%}
 .usep{flex:none;width:1px;height:1.05em;background:var(--rule-strong)}
 .umode{flex:none;white-space:nowrap;color:var(--ink)}
 /* 分數（跟 eng-study 一樣，使用者 2026-12-13）：接在練習內容後面，彩色圖示＋數字。點一下問要不要歸零 */
@@ -1102,7 +1105,8 @@ catch(e){ document.documentElement.classList.add("locked"); }
     </div>
     <div class="lvbtns">
       <button class="lvreset" id="fx-all" type="button">所有彩蛋</button>
-      <button class="lvreset lvclose" id="acct-close" type="button">確定</button>
+      <!-- 原本是「確定」（只是關掉對話框）；使用者 2026-12-13 要改成「分享」：點了用 LINE 把網站傳給朋友。關對話框用右上角 ✕ 或點外面 -->
+      <button class="lvreset lvclose" id="acct-close" type="button">分享</button>
     </div>
   </dialog>
     <dialog class="lvstats rfdlg frdlg" id="frqs" aria-label="題目" tabindex="-1">
@@ -5012,7 +5016,18 @@ catch(e){ document.documentElement.classList.add("locked"); }
   el.acctNick.addEventListener("keydown", function(e){
     if(e.key === "Enter"){ e.preventDefault(); commitNick(); el.acctNick.blur(); }
   });
-  el.acctClose.addEventListener("click", function(){ commitNick(); showAcct(false); });
+  /* 「分享」：開 LINE 的分享頁，選朋友／群組就把網站連結傳出去。
+     手機用 line.me/R/share（會直接跳進 LINE App 選對象）；電腦用 social-plugins 那個網頁版（登入 LINE 後選對象）。 */
+  el.acctClose.addEventListener("click", function(){
+    commitNick();
+    var url = "https://jplt.scottlee.app/";
+    var text = "一緒に勉強しよう！一起來練五十音跟日文單字";
+    var mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+    var link = mobile
+      ? "https://line.me/R/share?text=" + encodeURIComponent(text + "\n" + url)
+      : "https://social-plugins.line.me/lineit/share?url=" + encodeURIComponent(url) + "&text=" + encodeURIComponent(text);
+    window.open(link, "_blank", "noopener");
+  });
   el.acctX.addEventListener("click", function(){ showAcct(false); });
   document.getElementById("gate-in").addEventListener("click", function(){ location.href = "/api/auth/start"; });
   // 登入畫面上，字卡的快捷鍵都不作用（Tab、Enter、空白鍵留給登入鈕）
