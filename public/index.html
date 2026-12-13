@@ -176,6 +176,7 @@ header{display:flex;flex-direction:column;gap:14px}
   font-family:inherit;font-size:inherit;color:var(--ink);
 }
 .setrow + .setrow{border-top:1px solid var(--rule)}
+.setrow[hidden]{display:none}
 .setrow:focus{outline:none}
 .setrow:focus-visible{outline:2px solid var(--ai);outline-offset:2px;border-radius:4px}
 .tgl{position:relative;flex:none;width:34px;height:20px;border-radius:999px;background:var(--rule-strong);transition:background .12s}
@@ -829,16 +830,16 @@ catch(e){ document.documentElement.classList.add("locked"); }
       </button>
       <!-- 假名種類：平假名／片假名／單詞三選一（使用者 2026-12-13 指定）。平假名、片假名練假名（模式列只有字卡、聽音、混合）；
            單詞練日→中、中→日（模式列只有這兩個，下面是例詞／N5…N1）。最上面那一排的名字也是同一個，點一下輪流換 -->
-      <div class="setrow static" id="script-row">
+      <div class="setrow static" id="script-row" hidden>   <!-- 使用者 2026-12-13：不用了，最上面一排點了就能選；元素留著（程式還在用 el.kindOpts） -->
         <span>練習內容</span>
         <span class="seg kindseg" id="kind-opts" role="group" aria-label="練習內容">   <!-- 三顆併成一條，跟模式列一樣（使用者 2026-12-13） -->
           <button type="button" data-k="hira">平假名</button><button type="button" data-k="kata">片假名</button><button type="button" data-k="word">單詞</button>
         </span>
       </div>
       <!-- 連對特效（跟 eng-study 一樣，使用者 2026-12-09 指定）：連續答對幾題，在字卡裡隨機放一種特效；預設 5，可以關掉 -->
-      <div class="setrow static" title="連續答對這麼多題，字卡裡會放一次特效（隨機一種）">
-        <span>連對幾題放特效</span>
-        <span class="fxopts" id="fx-opts" role="group" aria-label="連續答對幾題放一次特效">
+      <div class="setrow static" title="連續答對這麼多題，字卡裡會放一次彩蛋（隨機一種）">
+        <span>連對幾題放彩蛋</span>
+        <span class="fxopts" id="fx-opts" role="group" aria-label="連續答對幾題放一次彩蛋">
           <button type="button" data-v="0">關</button><button type="button" data-v="3">3</button><button type="button" data-v="5">5</button><button type="button" data-v="10">10</button><button type="button" data-v="20">20</button>
         </span>
       </div>
@@ -871,17 +872,17 @@ catch(e){ document.documentElement.classList.add("locked"); }
       </div>
     </div>
     <div class="lvbtns">
-      <button class="lvreset" id="fx-all" type="button">所有特效</button>
+      <button class="lvreset" id="fx-all" type="button">所有彩蛋</button>
       <button class="lvreset lvclose" id="acct-close" type="button">確定</button>
     </div>
   </dialog>
   <!-- 所有特效（跟 eng-study 一樣）：帳號對話框下面的「所有特效」打開。連對特效一列一個，
        點一個就先把對話框收起來、在現在這張字卡上試放一次（不跳「連對 N 題」、不影響連對），放完自動回到這個清單 -->
-  <dialog class="lvstats rfdlg" id="fxdlg" aria-label="所有特效" tabindex="-1">
+  <dialog class="lvstats rfdlg" id="fxdlg" aria-label="所有彩蛋" tabindex="-1">
     <button class="lvx" id="fxdlg-x" type="button" title="關閉" aria-label="關閉">
       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
     </button>
-    <div class="rfsec"><div class="rfh fxdlg-h">所有特效</div></div>
+    <div class="rfsec"><div class="rfh fxdlg-h">所有彩蛋</div></div>
     <div class="setrows" id="fxdlg-list">
       <button class="setrow fxrow" type="button" data-k="confetti"><span>彩帶</span><span class="fxgo"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></span></button>
       <button class="setrow fxrow" type="button" data-k="sparkle"><span>星星閃光</span><span class="fxgo"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></span></button>
@@ -895,6 +896,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
       <button class="setrow fxrow" type="button" data-k="flush"><span>沖進馬桶</span><span class="fxgo"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></span></button>
       <button class="setrow fxrow" type="button" data-k="shell"><span>大砲轟字</span><span class="fxgo"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></span></button>
       <button class="setrow fxrow" type="button" data-k="eleph"><span>大象踩扁字</span><span class="fxgo"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></span></button>
+      <button class="setrow fxrow" type="button" data-k="arrow"><span>萬箭穿心</span><span class="fxgo"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></span></button>
       <button class="setrow fxrow" type="button" data-k="shatter"><span>字卡碎片</span><span class="fxgo"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></span></button>
     </div>
   </dialog>
@@ -2056,7 +2058,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
         if(go.waited && !go.pad){ go.pad = true; quizTimer = setTimeout(go, 1000); return; }   // 唸完再停 1 秒（使用者 2026-12-13）
         nextCard();
       };
-      quizTimer = setTimeout(go, fxBird ? 2700 : fxEleph ? 2600 : fxBurn || fxPlane || fxShell ? 2300 : fxFlush ? 1900 : 1000);
+      quizTimer = setTimeout(go, fxBird ? 2700 : fxEleph ? 2600 : fxBurn || fxPlane || fxShell || fxArrow ? 2300 : fxFlush ? 1900 : 1000);
     }
   }
 
@@ -2167,6 +2169,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
     if(fxFlush) fxFlushStep(ctx);
     if(fxShell) fxShellStep(ctx);
     if(fxEleph) fxElephStep(ctx);
+    if(fxArrow) fxArrowStep(ctx);
     if(fxSpark) fxSparkStep(ctx);
     if(fxGlow) ctx.globalCompositeOperation = "lighter";   // 加亮：火花重疊的地方會更亮（困難模式的升空大煙火）
     for(var i = fxParts.length - 1; i >= 0; i--){
@@ -2222,7 +2225,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
       if(p.life <= 0 || p.y > fxH + 30) fxParts.splice(i, 1);
     }
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
-    if(fxParts.length || fxTimers.length || fxBurn || fxPlane || fxBird || fxFlush || fxSpark || fxShell || fxEleph) fxRaf = requestAnimationFrame(fxFrame);
+    if(fxParts.length || fxTimers.length || fxBurn || fxPlane || fxBird || fxFlush || fxSpark || fxShell || fxEleph || fxArrow) fxRaf = requestAnimationFrame(fxFrame);
     else{ fxRaf = 0; ctx.clearRect(0, 0, fxW, fxH); fxCorner(); }
   }
   /* 噴火燒焦（困難模式，使用者 2026-12-09 加的）：一道火焰從字卡左下角外面噴進來，由左往右掃過單字，
@@ -2366,9 +2369,10 @@ catch(e){ document.documentElement.classList.add("locked"); }
     if(fxFlush && fxFlush.w !== w) fxFlush = null;
     if(fxShell && fxShell.w !== w) fxShell = null;
     if(fxEleph && fxEleph.w !== w) fxEleph = null;
+    if(fxArrow && fxArrow.w !== w) fxArrow = null;
     if(fxFlat && fxFlat.w !== w) fxFlatClear();   // 被大象踩扁的字還原
     if(fxSpark && fxSpark.w !== w) fxSpark.chars = [];   // 星星閃光：字母上的金光停掉，星星照樣放完
-    if(!fxPlane && !fxBird && !fxFlush && !fxShell && !fxEleph && !fxShatterHold) [el.glyph, el.cardmean].forEach(function(n){ if(n.style.visibility) n.style.visibility = ""; });
+    if(!fxPlane && !fxBird && !fxFlush && !fxShell && !fxEleph && !fxArrow && !fxShatterHold) [el.glyph, el.cardmean].forEach(function(n){ if(n.style.visibility) n.style.visibility = ""; });
   }
   /* 星星閃光・加強版（使用者 2026-12-09 說原本 16 顆小星星太弱，看過預覽後定的；中間不要大星星）：
      單字後面先亮一團淡淡的金光，一圈星星從中間往外飛；金光由左往右掃過單字，字母一個一個變金色亮一下（疊畫在 canvas 上，字本身不動）；
@@ -2621,6 +2625,114 @@ catch(e){ document.documentElement.classList.add("locked"); }
       }
     }
     if(t > 1900 && !b.parts.length && !b.letters.length){ fxShell = null; if(b.demo) fxGoneSync(b.w); }
+  }
+  /* 萬箭穿心（2026-12-13 從 eng-study 原樣搬過來，使用者「特效要跟ENG一樣」；那邊 2026-12-10 加的：「要把單字射爛」；看過第一版後改成「箭少一點，要有釘住字的效果」）：
+     箭從字卡左上、右上斜斜射下來，一支釘住一個字母（最多 ARROW_MAX 支，音標不射）：中箭的字母被撞歪、裂開一個洞、掉一點碎屑，
+     箭插在上面、箭尾抖幾下就不動了。全部釘完停一下讓人看清楚，然後整個字（和音標）碎掉，箭跟著掉下去。約 2.4 秒。
+     跟大砲轟字一樣：一開始就把字藏起來、改在 canvas 上一個字母一個字母畫，字留著不見到換下一張（fxGoneSync）；答對後停 2.3 秒才換題。
+     fxArrow 有值時 fxFrame 每一格呼叫 fxArrowStep */
+  var fxArrow = null, ARROW_FLY = 150, ARROW_GAP = 105, ARROW_HOLD = 520, ARROW_LEN = 62, ARROW_MAX = 12;   // 一支箭飛多久、隔多久射下一支、釘完停多久（毫秒）、箭長、最多幾支
+  function fxArrowStart(){ fxArrow = {t0:performance.now(), last:performance.now(), arrows:[], letters:[], parts:[], el:null, tEnd:0, broke:false, w:fxKey()}; }
+  function fxArrowDraw(ctx, x, y, ang, depth){   // (x, y)＝箭頭尖端，ang＝飛的方向，depth＝箭頭插進去多深（那一段不畫）
+    ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "rgba(0,0,0,.22)"; ctx.lineWidth = 3.4;
+    ctx.beginPath(); ctx.moveTo(-depth - 1, 2.2); ctx.lineTo(-ARROW_LEN, 2.2); ctx.stroke();
+    ctx.strokeStyle = "#9A6A3A"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(-depth - 1, 0); ctx.lineTo(-ARROW_LEN, 0); ctx.stroke();
+    if(depth < 12){
+      ctx.fillStyle = "#A9AFBD";
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-13, -5); ctx.lineTo(-10, 0); ctx.lineTo(-13, 5); ctx.closePath(); ctx.fill();
+    }
+    ctx.fillStyle = "#D8574A";
+    ctx.beginPath(); ctx.moveTo(-ARROW_LEN + 13, 0); ctx.lineTo(-ARROW_LEN + 5, -6.5); ctx.lineTo(-ARROW_LEN - 6, -6.5); ctx.lineTo(-ARROW_LEN + 1, 0); ctx.lineTo(-ARROW_LEN - 6, 6.5); ctx.lineTo(-ARROW_LEN + 5, 6.5); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  function fxArrowChips(b, L, n, ang, far){
+    for(var j = 0; j < n; j++) b.parts.push({x:L.x + fxRnd(-0.4, 0.4) * L.w * far, y:L.y + fxRnd(-0.4, 0.4) * L.h * far, vx:Math.cos(ang) * fxRnd(0.5, 4) + fxRnd(-1.8, 1.8), vy:fxRnd(-4, 0.5), rot:fxRnd(0, 6), vr:fxRnd(-0.5, 0.5), w:fxRnd(2, 5.5) * (far ? 1 : 0.7), h:fxRnd(1.5, 4.5) * (far ? 1 : 0.7), c:L.c, life:1, dec:fxRnd(0.012, 0.024)});
+  }
+  function fxArrowStep(ctx){
+    var b = fxArrow, now = performance.now(), i, j, p, a, L;
+    if(!b.el){                           // 第一格才量：每個字母的位置，挑哪幾個字母中箭
+      b.el = fxTarget();
+      if(!b.el){ fxArrow = null; return; }
+      var els = fxWithIpa(b.el), main = [];
+      fxChars(els, function(ch, ni){ b.letters.push({ch:ch.ch, x:ch.x, y:ch.y, w:ch.w, h:ch.h, font:ch.font, c:ch.c, main:ni === 0, hole:null, dx:0, dy:0, rot:0, tr:0, kx:0, ky:0, dead:false}); });
+      b.letters.forEach(function(l, k){ if(l.main) main.push(k); });
+      if(!main.length){ fxArrow = null; return; }
+      var n = Math.min(ARROW_MAX, main.length), pick = [];
+      for(i = 0; i < n; i++) pick.push(main[Math.min(main.length - 1, Math.floor((i + 0.5) * main.length / n))]);   // 字比箭多：平均挑，整個字從頭到尾都有箭
+      pick = shuffle(pick);
+      pick.forEach(function(k, q){
+        var l = b.letters[k], left = Math.random() < 0.5;
+        var ang = (left ? 1 : -1) * fxRnd(0.5, 0.85) + (left ? 0 : Math.PI);          // 從左上或右上斜斜往下
+        var tx = l.x + fxRnd(-0.12, 0.12) * l.w, ty = l.y + fxRnd(-0.1, 0.15) * l.h, d = 300;
+        b.arrows.push({li:k, t:120 + q * ARROW_GAP, sx:tx - Math.cos(ang) * d, sy:ty - Math.sin(ang) * d, tx:tx, ty:ty, ang:ang, st:0, x:0, y:0, vx:0, vy:0, vr:0, rot:0, q:0, hit:0});
+      });
+      b.tEnd = 120 + (n - 1) * ARROW_GAP + ARROW_FLY + ARROW_HOLD;
+      b.card = getComputedStyle(document.documentElement).getPropertyValue("--card").trim() || "#fff";
+      els.forEach(function(nd){ nd.style.visibility = "hidden"; });
+      b.t0 = b.last = now;
+    }
+    var t = now - b.t0, dt = Math.min(3, Math.max(0.25, (now - b.last) / 16.667)); b.last = now;
+    if(!b.broke && t >= b.tEnd){         // 釘完也看夠了：整個字碎掉，箭跟著掉
+      b.broke = true;
+      b.letters.forEach(function(l){ if(!l.dead){ l.dead = true; fxArrowChips(b, l, Math.round(Math.min(22, 8 + l.w * l.h / 70)), fxRnd(0, 6.3), 1); } });
+      b.arrows.forEach(function(c){ if(c.st === 2){ c.st = 3; c.rot = c.ang; c.vx = Math.cos(c.ang) * fxRnd(0.3, 1.5); c.vy = fxRnd(-2.5, -0.5); c.vr = (Math.cos(c.ang) > 0 ? 1 : -1) * fxRnd(0.02, 0.07); } });
+    }
+    // 字母：中箭的被撞歪（往箭的方向推一下再彈回一半），洞是字卡的底色
+    for(i = 0; i < b.letters.length; i++){
+      L = b.letters[i]; if(L.dead) continue;
+      L.dx += (L.kx - L.dx) * Math.min(1, 0.35 * dt); L.dy += (L.ky - L.dy) * Math.min(1, 0.35 * dt); L.rot += (L.tr - L.rot) * Math.min(1, 0.35 * dt);
+      ctx.save(); ctx.translate(L.x + L.dx, L.y + L.dy); ctx.rotate(L.rot);
+      ctx.font = L.font; ctx.fillStyle = L.c; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(L.ch, 0, 0);
+      if(L.hole){
+        ctx.fillStyle = b.card; ctx.strokeStyle = b.card; ctx.lineWidth = 1.6; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.arc(L.hole[0], L.hole[1], 3.4, 0, 6.3); ctx.fill();
+        for(j = 0; j < L.hole[2].length; j++){ ctx.beginPath(); ctx.moveTo(L.hole[0], L.hole[1]); ctx.lineTo(L.hole[0] + Math.cos(L.hole[2][j][0]) * L.hole[2][j][1], L.hole[1] + Math.sin(L.hole[2][j][0]) * L.hole[2][j][1]); ctx.stroke(); }   // 裂痕
+      }
+      ctx.restore();
+    }
+    // 箭：st 0＝還沒射、1＝在飛、2＝釘在字母上、3＝往下掉
+    for(i = b.arrows.length - 1; i >= 0; i--){
+      a = b.arrows[i];
+      if(a.st === 0){ if(t < a.t) continue; a.st = 1; }
+      if(a.st === 1){
+        var f = (t - a.t) / ARROW_FLY;
+        if(f < 1){
+          var hx = a.sx + (a.tx - a.sx) * f, hy = a.sy + (a.ty - a.sy) * f;
+          ctx.strokeStyle = "rgba(160,165,180,.3)"; ctx.lineWidth = 2; ctx.lineCap = "round";
+          ctx.beginPath(); ctx.moveTo(hx - Math.cos(a.ang) * ARROW_LEN, hy - Math.sin(a.ang) * ARROW_LEN); ctx.lineTo(hx - Math.cos(a.ang) * (ARROW_LEN + 55), hy - Math.sin(a.ang) * (ARROW_LEN + 55)); ctx.stroke();
+          fxArrowDraw(ctx, hx, hy, a.ang, 0);
+          continue;
+        }
+        L = b.letters[a.li];               // 釘住了
+        a.st = 2; a.hit = t; a.q = 0.2;
+        L.kx = Math.cos(a.ang) * 3; L.ky = Math.sin(a.ang) * 4; L.tr = (Math.cos(a.ang) > 0 ? 1 : -1) * fxRnd(0.08, 0.2);
+        L.dx = Math.cos(a.ang) * 9; L.dy = Math.sin(a.ang) * 10; L.rot = L.tr * 2.2;
+        var cr = [], nc = 3 + Math.floor(Math.random() * 3);
+        for(j = 0; j < nc; j++) cr.push([fxRnd(0, 6.3), fxRnd(5, 11)]);
+        L.hole = [a.tx - L.x, a.ty - L.y, cr];
+        fxArrowChips(b, {x:a.tx, y:a.ty, w:0, h:0, c:L.c}, 6, a.ang, 0);
+      }
+      if(a.st === 2){                    // 釘著：跟著字母一起歪，箭尾抖幾下
+        L = b.letters[a.li];
+        var wob = Math.sin((t - a.hit) / 20) * a.q; a.q *= Math.pow(0.88, dt);
+        a.x = a.tx + L.dx + Math.cos(a.ang) * 6; a.y = a.ty + L.dy + Math.sin(a.ang) * 6;
+        fxArrowDraw(ctx, a.x, a.y, a.ang + wob, 12);
+      }else if(a.st === 3){
+        a.vy += 0.5 * dt; a.x += a.vx * dt; a.y += a.vy * dt; a.rot += a.vr * dt;
+        if(a.y > fxH + 80 || a.x < -90 || a.x > fxW + 90){ b.arrows.splice(i, 1); continue; }
+        fxArrowDraw(ctx, a.x, a.y, a.rot, 0);
+      }
+    }
+    for(i = b.parts.length - 1; i >= 0; i--){
+      p = b.parts[i]; p.life -= p.dec * dt;
+      p.vy += 0.38 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+      if(p.life <= 0 || p.y > fxH + 10){ b.parts.splice(i, 1); continue; }
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.globalAlpha = Math.min(1, p.life * 3); ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx.restore();
+    }
+    if((b.broke && !b.parts.length && !b.arrows.length) || t > 4500){ fxArrow = null; if(b.demo) fxGoneSync(b.w); }   // 保險：不管怎樣 4.5 秒一定結束
   }
   /* 大象踩扁字（使用者 2026-12-09 加的，看過預覽後定的：小一點、可愛版的小象，從右走到左）：
      一隻小象從字卡右邊走進來、走到左邊出去，腳踩到哪個字母，那個字母（和音標）就扁掉，每踏一步腳邊噴灰塵。約 2 秒。
@@ -3089,10 +3201,19 @@ catch(e){ document.documentElement.classList.add("locked"); }
       if(n) fxText(n, gain);
       fxTimers.forEach(clearTimeout); fxTimers = []; fxParts = [];
       fxSize();
-      fxBurn = null; fxPlane = null; fxBird = null; fxFlush = null; fxSpark = null; fxShell = null; fxEleph = null;
-      var pool = ["confetti", "sparkle", "spray", "rockets", "cannons", "check", "burn", "plane", "bird", "flush", "shell", "eleph"];   // 不分模式，十一種共用（使用者 2026-12-09；之前簡單模式只放小的、困難模式只放大的）。fire（三朵煙火）使用者同一天說移除：不再挑到、清單也不列，程式留著
+      fxBurn = null; fxPlane = null; fxBird = null; fxFlush = null; fxSpark = null; fxShell = null; fxEleph = null; fxArrow = null;
+      var pool = ["confetti", "sparkle", "spray", "rockets", "cannons", "check", "burn", "plane", "bird", "flush", "shell", "eleph", "arrow"];   // 不分模式，十一種共用（使用者 2026-12-09；之前簡單模式只放小的、困難模式只放大的）。fire（三朵煙火）使用者同一天說移除：不再挑到、清單也不列，程式留著
       if(el.card.animate) pool.push("shatter");   // 字卡碎成彩色碎片（瀏覽器沒有 element.animate 就不放它）
-      kind = kind || pool[Math.floor(Math.random() * pool.length)];
+      /* 自己放的（不是試放）改成輪流（跟 eng-study 一樣）：每一種都出過一次才重新洗一輪，剩下哪些記在這台裝置 */
+      if(!kind){
+        var bag = [];
+        try{ bag = JSON.parse(localStorage.getItem("jplt-fxbag") || "[]"); }catch(e){}
+        if(!Array.isArray(bag)) bag = [];
+        bag = bag.filter(function(k){ return pool.indexOf(k) !== -1; });
+        if(!bag.length) bag = pool.slice();
+        kind = bag.splice(Math.floor(Math.random() * bag.length), 1)[0];
+        try{ localStorage.setItem("jplt-fxbag", JSON.stringify(bag)); }catch(e){}
+      }
       var gold = {c:FX_GOLD, c2:fxTrail, dec:0.012, g:0.07};
       fxGlow = kind === "rockets";
       if(kind === "shatter"){
@@ -3133,6 +3254,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
       else if(kind === "flush"){ fxFlushStart(); fxFlush.demo = !!demo; }
       else if(kind === "shell"){ fxShellStart(); fxShell.demo = !!demo; }      // 大砲轟字
       else if(kind === "eleph"){ fxElephStart(); fxEleph.demo = !!demo; }      // 大象踩扁字
+      else if(kind === "arrow"){ fxArrowStart(); fxArrow.demo = !!demo; }      // 萬箭穿心
       else if(kind === "rockets"){       // 九發分三波升空（每朵內外兩圈、線條粗一點），最後三朵金色的一起炸開（使用者 2026-12-08 選的加強版）
         var big = {n:58, sp:1.45, two:true, thick:1.25};
         [[[0.16, 0.32], [0.5, 0.2], [0.84, 0.3]], [[0.3, 0.52], [0.7, 0.5], [0.5, 0.38]], [[0.2, 0.24], [0.8, 0.22], [0.5, 0.56]]].forEach(function(wave, wi){
@@ -4512,7 +4634,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
     document.addEventListener("pointerdown", stop, true);
     (function wait(){
       fxBackTimer = setTimeout(function(){
-        var busy = fxRaf || fxBurn || fxPlane || fxBird || fxFlush || fxSpark || fxShell || fxEleph || document.querySelector(".shatter");
+        var busy = fxRaf || fxBurn || fxPlane || fxBird || fxFlush || fxSpark || fxShell || fxEleph || fxArrow || document.querySelector(".shatter");
         if(Date.now() - t0 < 900 || (busy && Date.now() - t0 < 8000)){ wait(); return; }
         fxBackStop();
         fxBackTimer = setTimeout(function(){ showAcct(true); showFxDlg(true, top); }, 350);
