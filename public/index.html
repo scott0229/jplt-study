@@ -2170,10 +2170,13 @@ catch(e){ document.documentElement.classList.add("locked"); }
       var fxMs = fxBird ? 2700 : fxEleph ? 2600 : fxBurn || fxPlane || fxShell || fxArrow ? 2300 : fxFlush ? 1900 : 0;
       var go = function(){
         if(state.current !== card || !state.revealed) return;
-        if(speakBusy() && Date.now() - t0 < 8000){ quizTimer = setTimeout(go, 100); return; }
+        if(speakBusy() && Date.now() - t0 < 8000){ go.waited = true; quizTimer = setTimeout(go, 100); return; }
+        /* 秒數從答完那一刻算（使用者 2026-12-13：選 2 秒卻等超過 2 秒——之前是唸完才開始算）。
+           唸得比較久的：唸完至少再停 1 秒才換（同一天要的「唸完等 1 秒」）；特效在放時至少等特效放完 */
+        var gone = Date.now() - t0;
         quizTimer = setTimeout(function(){
           if(state.current === card && state.revealed) nextCard();
-        }, Math.max(state.auto * 1000, fxMs - (Date.now() - t0)));   // 特效在放時至少等特效放完
+        }, Math.max(state.auto * 1000 - gone, go.waited ? 1000 : 0, fxMs - gone, 0));
       };
       clearTimeout(quizTimer);
       go();
