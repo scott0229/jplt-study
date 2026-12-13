@@ -351,20 +351,15 @@ header{display:flex;flex-direction:column;gap:14px}
 /* N5～N1、複習也併成一條，樣式同上（使用者 2026-12-13） */
 .lvrow.lvseg{display:inline-flex;gap:0;flex-wrap:nowrap;max-width:100%;align-self:flex-start}
 .lvrow.lvseg[hidden]{display:none}
-.lvrow.lvseg button,.lvrow.lvseg #lv-review{border:0;border-radius:0;background:none;color:var(--ink-soft);font-size:.8rem;padding:.45em 1em}
+.lvrow.lvseg button,.lvrow.lvseg #lv-review{border:0;border-radius:0;background:none;color:var(--ink-soft);font-size:.8rem;padding:.45em 1.35em}   /* 不寫數量了，每格寬一點（使用者 2026-12-13） */
+@media (max-width:419px){.lvrow.lvseg button,.lvrow.lvseg #lv-review{padding-left:1.3em;padding-right:1.3em}}
+@media (max-width:379px){.lvrow.lvseg button,.lvrow.lvseg #lv-review{padding-left:1.15em;padding-right:1.15em}}
 .lvrow.lvseg button[aria-pressed="true"]{background:var(--ink);color:var(--paper);font-weight:500}
 .lvrow.lvseg #lv-review[aria-pressed="true"]{background:var(--gold-wash);color:var(--gold);font-weight:500}
-@media (max-width:419px){.lvrow.lvseg button,.lvrow.lvseg #lv-review{padding-left:.6em;padding-right:.6em}}
-@media (max-width:379px){.lvrow.lvseg button,.lvrow.lvseg #lv-review{padding-left:.45em;padding-right:.45em}}
 /* 併成一條的按鈕中間加分隔線（使用者 2026-12-13）：N5～N1 多選時連著亮的幾顆才分得出來；模式列、練習內容那兩條也一起 */
 .seg > button + button,.presets.presetseg > button + button,.lvrow.lvseg > button + button,
 .presets.presetseg > button + #kana-review,.lvrow.lvseg > button + #lv-review{border-left:1px solid var(--rule-strong)}
 .lvrow.lvseg > button{flex:none}
-/* N5～N1 全選時（五個數字都寫出來）手機上也要擠得進一行：數字小一點、左右留白少一點 */
-.lvrow.lvseg .cnt{margin-left:.3em}
-@media (max-width:369px){.lvrow.lvseg .cnt{font-size:.85em;margin-left:.22em}}   /* 360 寬五級全選才擠得下 */
-@media (max-width:439px){.lvrow.lvseg button,.lvrow.lvseg #lv-review{padding-left:.55em;padding-right:.55em}}
-@media (max-width:379px){.lvrow.lvseg button,.lvrow.lvseg #lv-review{padding-left:.32em;padding-right:.32em}}
 /* 滑鼠移上去：沒選著的那顆字變亮、底色稍微變深（使用者 2026-12-13 要的；模式列、練習內容那兩條也一起） */
 @media (hover:hover){
   .seg button:not([aria-pressed="true"]):not(:disabled):hover,.presets.presetseg button:not([aria-pressed="true"]):hover,.lvrow.lvseg button:not([aria-pressed="true"]):not(:disabled):hover{color:var(--ink);background:color-mix(in srgb, var(--ink) 8%, transparent)}
@@ -3892,7 +3887,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
         b.setAttribute("aria-pressed", state.weak ? "true" : "false");
         var rc = b.querySelector(".cnt");
         if(!rc){ rc = document.createElement("span"); rc.className = "cnt"; b.appendChild(rc); }
-        rc.textContent = state.weak ? vWeakCount().toLocaleString("en-US") : "";
+        rc.textContent = "";                              // 不寫數量（使用者 2026-12-13「不用顯示數量」）
         rc.hidden = !rc.textContent;
         return;
       }
@@ -3904,7 +3899,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
       // 選中的那一級後面寫單詞數（「N5 677」，使用者 2026-12-13）
       var cnt = b.querySelector(".cnt");
       if(!cnt){ cnt = document.createElement("span"); cnt.className = "cnt"; b.appendChild(cnt); }
-      cnt.textContent = on && n ? n.toLocaleString("en-US") : "";
+      cnt.textContent = "";                              // 不寫數量（使用者 2026-12-13）；總數寫在最上面「單詞 N」
       cnt.hidden = !cnt.textContent;
     });
   }
