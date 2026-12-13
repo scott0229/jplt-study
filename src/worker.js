@@ -582,7 +582,7 @@ function storedUser(row) {
   if (!row || typeof row !== "object") return out;
   const obj = (x) => x && typeof x === "object" && !Array.isArray(x);
   if (obj(row.marks)) out.marks = row.marks;
-  if (obj(row.stats) && obj(row.stats.d)) out.stats = { e: resetTime(row.stats.e), d: row.stats.d, ws: Array.isArray(row.stats.ws) ? row.stats.ws : [] };
+  if (obj(row.stats) && obj(row.stats.d)) out.stats = { e: resetTime(row.stats.e), d: row.stats.d, ws: Array.isArray(row.stats.ws) ? row.stats.ws : [], ke: cleanKe(row.stats.ke) };
   if (obj(row.nick)) out.nick = row.nick;
   if (obj(row.fsrs)) out.fsrs = row.fsrs;
   if (obj(row.vfsrs)) out.vfsrs = row.vfsrs;
@@ -611,6 +611,13 @@ function resetTime(x) {
   return Number.isFinite(n) && n > 0 && n < 1e15 ? n : 0;
 }
 
+const KINDS = ["h", "t", "n"];                           // 平假名／片假名／單詞：三種各自統計
+function cleanKe(o) {
+  const out = { h: 0, t: 0, n: 0 };
+  if (o && typeof o === "object") for (const x of KINDS) out[x] = resetTime(o[x]);
+  return out;
+}
+function keyKind(k) { return k.includes("|") ? "n" : /[ァ-ヶ]/.test(k) ? "t" : "h"; }
 const LV_KEYS = ["n5", "n4", "n3", "n2", "n1", "hs", "hd", "hp", "hy", "ts", "td", "tp", "ty"];   // 單詞五級＋假名四種（s 清音、d 濁音、p 半濁音、y 拗音；h 平假名、t 片假名）
 // 各級正確率：只留 n5～n1 的 {r, w}；都是 0 就不存
 function cleanLv(o) {
@@ -698,11 +705,12 @@ function cleanUser(body) {
   // 測驗結果：網頁送「這台裝置」的 {e, r, w, ws}，裝置代號在 body.dev
   const st = body.stats;
   if (st && typeof st === "object" && typeof body.dev === "string" && DEV_ID.test(body.dev)) {
-    const ws = Array.isArray(st.ws) ? [...new Set(st.ws.filter((k) => typeof k === "string" && KANA_KEY.test(k)))].slice(0, MAX_KEYS) : [];
+    // ws：答過的不重複的字。假名之外也收單詞（「寫法|讀音」），三種各自算「字數」
+    const ws = Array.isArray(st.ws) ? [...new Set(st.ws.filter((k) => typeof k === "string" && (KANA_KEY.test(k) || VOCAB_KEY.test(k))))].slice(0, MAX_VKEYS) : [];
     const mine = { r: count(st.r), w: count(st.w) };
     const lv = cleanLv(st.lv);                                                  // 單詞各級（n5～n1）答對／答錯幾次，「各級正確率」用
     if (lv) mine.lv = lv;
-    out.stats = { e: resetTime(st.e), d: { [body.dev]: mine }, ws };
+    out.stats = { e: resetTime(st.e), d: { [body.dev]: mine }, ws, ke: cleanKe(st.ke) };
   }
   if (typeof body.dev === "string" && DEV_ID.test(body.dev) && Number.isInteger(body.pts) && body.pts >= 0) {
     out.pts = { [body.dev]: Math.min(body.pts, 1_000_000_000) };
@@ -743,8 +751,23 @@ function mergeInto(merged, incoming) {
     const a = merged.stats;
     if (!a || b.e > (a.e || 0)) { merged.stats = b; changed = true; }          // 第一次，或歸零過：整個換掉
     else if (b.e === (a.e || 0)) {                                              // 同一段：各裝置取較大值，ws 取聯集
+      // 平假名(h)／片假名(t)／單詞(n) 各自的「重新計數」時間：送來的比較新＝那一種每台的數字和答過的字都清掉；比較舊＝送來的那一種不收
+      const ake = cleanKe(a.ke), bke = cleanKe(b.ke);
+      const strip = (c, x) => { if (c && c.lv && typeof c.lv === "object") { for (const k of Object.keys(c.lv)) if (k[0] === x) delete c.lv[k]; if (!Object.keys(c.lv).length) delete c.lv; } };
+      for (const x of KINDS) {
+        if (bke[x] > ake[x]) {
+          ake[x] = bke[x];
+          for (const c of Object.values(a.d)) strip(c, x);
+          a.ws = a.ws.filter((k) => keyKind(k) !== x);
+          changed = true;
+        } else if (bke[x] < ake[x]) {
+          for (const c of Object.values(b.d)) strip(c, x);
+          b.ws = b.ws.filter((k) => keyKind(k) !== x);
+        }
+      }
+      a.ke = ake;
       const have = new Set(a.ws), before = have.size;
-      for (const k of b.ws) if (have.size < MAX_KEYS) have.add(k);
+      for (const k of b.ws) if (have.size < MAX_VKEYS) have.add(k);
       if (have.size !== before) { a.ws = [...have]; changed = true; }
       for (const [dev, c] of Object.entries(b.d)) {
         const cur = a.d[dev];
