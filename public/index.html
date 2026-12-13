@@ -166,6 +166,11 @@ header{display:flex;flex-direction:column;gap:14px}
 .uname{display:block;max-width:14em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .usep{flex:none;width:1px;height:1.05em;background:var(--rule-strong)}
 .umode{flex:none;white-space:nowrap;color:var(--ink)}
+/* 分數（跟 eng-study 一樣，使用者 2026-12-13）：接在練習內容後面，彩色圖示＋數字。點一下問要不要歸零 */
+.score{display:inline-flex;align-items:center;gap:5px;flex:none;font-size:.9rem;color:var(--ink);font-variant-numeric:tabular-nums;
+  -webkit-appearance:none;appearance:none;border:0;background:none;padding:0;margin:0;font-family:inherit;line-height:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.score svg{flex:none}
+.score-icons{display:inline-flex;align-items:center;gap:1px;flex:none}
 .utext:focus{outline:none}
 .utext:focus-visible{outline:2px solid var(--ai);outline-offset:3px;border-radius:4px}
 /* 帳號對話框裡的設定（原本在 ⋮ 裡）：一列一個，左邊名稱、右邊開關或數值，列跟列之間一條線 */
@@ -765,6 +770,46 @@ catch(e){ document.documentElement.classList.add("locked"); }
       <button class="utext" id="acct" type="button" aria-label="登入和設定"><span class="uname" id="acct-label">登入</span></button>
       <span class="usep" aria-hidden="true"></span>
       <button class="utext umode" id="script-toggle" type="button" title="點一下選練習內容：平假名、片假名或單詞">平假名</button>
+      <span class="usep" aria-hidden="true"></span>
+      <!-- 分數（跟 eng-study 一樣，使用者 2026-12-13）：連續答對到放彩蛋的那一刻，把這幾題的分數一次加上去（見 scoreFor）；這個帳號每台裝置加起來。
+           每 10,000 分依序多一個圖示：拉炮、煙火、星星、獎牌、獎盃、皇冠，最多六個 -->
+      <button class="score" id="score" type="button" title="分數：連續答對到放彩蛋時，把這幾題的分數一次加上去。每題＝單詞的星數（假名 1）× 連對倍數（每連對 5 題加一倍，最高 5 倍）。還沒到就答錯，這幾題不算分。每 10,000 分依序多一個圖示：拉炮、煙火、星星、獎牌、獎盃、皇冠，最多六個。點一下可以把分數歸零（會先問）">
+        <span class="score-icons" id="score-icons"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true">
+          <path d="M2.6 21.4L8.4 8.6l7 7z" fill="#84A7DE"/>
+          <path d="M5 16.2l3.6 3.4M6.8 12.2l5.8 5.6" stroke="#E8C56B" stroke-width="1.6" stroke-linecap="round"/>
+          <rect x="13.2" y="3" width="2.6" height="2.6" rx=".5" fill="#EB7259" transform="rotate(20 14.5 4.3)"/>
+          <rect x="18.6" y="7.4" width="2.6" height="2.6" rx=".5" fill="#94B884" transform="rotate(-18 19.9 8.7)"/>
+          <circle cx="19.6" cy="3.6" r="1.4" fill="#E8C56B"/>
+          <circle cx="10.8" cy="4.6" r="1.1" fill="#C59BE8"/>
+          <path d="M15.4 9.6c1.6-1 2-2.6 1.4-4.2" fill="none" stroke="#F29CB7" stroke-width="1.6" stroke-linecap="round"/>
+          <path d="M17.6 13.2c1.4-.2 2.8.2 3.8 1.2" fill="none" stroke="#5FC4C0" stroke-width="1.6" stroke-linecap="round"/>
+        </svg><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" style="display:none"><!-- 2. 煙火 -->
+          <g stroke-width="1.8" stroke-linecap="round"><path d="M15.2 12h4.6" stroke="#EB7259"/><path d="M14.26 14.26l2.4 2.4" stroke="#E8C56B"/><path d="M12 15.2v4.6" stroke="#5FC4C0"/><path d="M9.74 14.26l-2.4 2.4" stroke="#C59BE8"/><path d="M8.8 12H4.2" stroke="#94B884"/><path d="M9.74 9.74l-2.4-2.4" stroke="#F29CB7"/><path d="M12 8.8V4.2" stroke="#84A7DE"/><path d="M14.26 9.74l2.4-2.4" stroke="#E8C56B"/></g>
+          <circle cx="21.6" cy="12" r="1.1" fill="#EB7259"/><circle cx="17.9" cy="17.9" r="1" fill="#E8C56B"/><circle cx="12" cy="21.6" r="1.1" fill="#5FC4C0"/><circle cx="6.1" cy="17.9" r="1" fill="#C59BE8"/>
+          <circle cx="2.4" cy="12" r="1.1" fill="#94B884"/><circle cx="6.1" cy="6.1" r="1" fill="#F29CB7"/><circle cx="12" cy="2.4" r="1.1" fill="#84A7DE"/><circle cx="17.9" cy="6.1" r="1" fill="#E8C56B"/><circle cx="12" cy="12" r="1.6" fill="#E8C56B"/>
+        </svg><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" style="display:none"><!-- 3. 星星 -->
+          <path d="M10 3Q11 11 19 12Q11 13 10 21Q9 13 1 12Q9 11 10 3Z" fill="#E8C56B"/>
+          <path d="M19 1.6Q19.4 4.6 22.4 5Q19.4 5.4 19 8.4Q18.6 5.4 15.6 5Q18.6 4.6 19 1.6Z" fill="#F29CB7"/>
+          <path d="M19.5 15.4Q19.8 17.5 21.9 17.8Q19.8 18.1 19.5 20.2Q19.2 18.1 17.1 17.8Q19.2 17.5 19.5 15.4Z" fill="#5FC4C0"/>
+          <circle cx="3.6" cy="4.2" r="1.1" fill="#C59BE8"/><circle cx="4" cy="20" r=".9" fill="#84A7DE"/>
+        </svg><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" style="display:none"><!-- 4. 獎牌 -->
+          <path d="M17.5 1.5h-4.2l-3 8.1h4.2z" fill="#EB7259"/><path d="M6.5 1.5h4.2l3 8.1H9.5z" fill="#84A7DE"/>
+          <circle cx="12" cy="15.2" r="6.2" fill="#E8C56B"/><circle cx="12" cy="15.2" r="4.4" fill="none" stroke="#C9A24E" stroke-width="1.2"/>
+          <path d="M12 12.4L12.68 14.27L14.66 14.33L13.09 15.56L13.65 17.47L12 16.35L10.35 17.47L10.91 15.56L9.34 14.33L11.32 14.27Z" fill="#C9A24E"/>
+        </svg><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" style="display:none"><!-- 5. 獎盃 -->
+          <path d="M7 3.5h10v4.6a5 5 0 0 1-10 0z" fill="#E8C56B"/>
+          <path d="M7 5.2H4.6v1.4a3.2 3.2 0 0 0 3 3.2M17 5.2h2.4v1.4a3.2 3.2 0 0 1-3 3.2" fill="none" stroke="#E8C56B" stroke-width="1.6" stroke-linecap="round"/>
+          <rect x="10.9" y="12.8" width="2.2" height="3.6" fill="#C9A24E"/><rect x="7.6" y="16.2" width="8.8" height="2.8" rx=".7" fill="#C9A24E"/>
+          <path d="M9.6 5.4v2.4" stroke="#FFF3CF" stroke-width="1.2" stroke-linecap="round" opacity=".8"/>
+          <circle cx="3.2" cy="14.6" r="1.1" fill="#F29CB7"/><rect x="19.4" y="12.6" width="2.2" height="2.2" rx=".5" fill="#5FC4C0" transform="rotate(20 20.5 13.7)"/>
+          <circle cx="20.6" cy="20.6" r="1" fill="#C59BE8"/><circle cx="3.4" cy="20.8" r="1" fill="#94B884"/><circle cx="21.2" cy="2.6" r="1" fill="#EB7259"/>
+        </svg><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" style="display:none"><!-- 6. 皇冠 -->
+          <path d="M3 18L4.5 8L9 12.5L12 5.5L15 12.5L19.5 8L21 18Z" fill="#E8C56B"/><rect x="3" y="18" width="18" height="2.6" rx=".6" fill="#C9A24E"/>
+          <circle cx="4.5" cy="8" r="1.3" fill="#E8C56B"/><circle cx="12" cy="5.5" r="1.3" fill="#E8C56B"/><circle cx="19.5" cy="8" r="1.3" fill="#E8C56B"/>
+          <circle cx="12" cy="15" r="1.4" fill="#EB7259"/><circle cx="7.6" cy="15.4" r="1.05" fill="#84A7DE"/><circle cx="16.4" cy="15.4" r="1.05" fill="#94B884"/>
+        </svg></span>
+        <span id="score-n">0</span>
+      </button>
     </div>
     <div class="filters-head">
       <div class="presets seg presetseg" role="group" aria-label="練哪些假名">   <!-- 五顆併成一條，跟練習內容那條一樣（使用者 2026-12-13 「合併」） -->
@@ -1282,6 +1327,9 @@ catch(e){ document.documentElement.classList.add("locked"); }
     nick:{v:"", t:0},                            // 自己設定的名字（空的＝用 Google 的名字）
     statE:0,                                     // 測驗結果上次歸零的時間（毫秒；跟帳號裡的比，比較新的贏）
     others:{r:0, w:0},                           // 同一個帳號其他裝置在這一段答的次數（上次同步拿到的），測驗結果顯示的是加起來
+    /* 分數（跟 eng-study 一樣）：ptsMine＝這台拿到的（同步送這個）；ptsOther＝帳號裡其他裝置加起來的；畫面顯示兩個相加。
+       ptsPot＝這一段連對累積、還沒加進去的（放彩蛋時才加，答錯歸零）。ptsEpoch＝上次歸零的時間，比較新的贏；ptsAdopt＝剛併進帳號 */
+    ptsMine:0, ptsOther:0, ptsPot:0, ptsEpoch:0, ptsAdopt:false,
     statAdopt:false,                             // 剛把沒登入時的紀錄併進帳號：帳號以前歸零過也不清掉這台的數字
     rev:0                                        // 上次同步拿到的帳號紀錄版本
   };
@@ -1332,6 +1380,8 @@ catch(e){ document.documentElement.classList.add("locked"); }
         if(d.statAdopt === true) state.statAdopt = true;
         if(typeof d.rev === "number") state.rev = d.rev;
         if(typeof d.streak === "number" && d.streak >= 0) state.streak = Math.floor(d.streak);
+        ["ptsMine", "ptsOther", "ptsPot", "ptsEpoch"].forEach(function(k){ if(typeof d[k] === "number" && d[k] >= 0) state[k] = Math.floor(d[k]); });
+        if(d.ptsAdopt === true) state.ptsAdopt = true;
         if(FX_OPTS.indexOf(d.fxEvery) !== -1) state.fxEvery = d.fxEvery;
         if(AUTO_OPTS.indexOf(d.auto) !== -1) state.auto = d.auto;
         if(AGAINS.indexOf(d.again) !== -1) state.again = d.again;
@@ -1352,7 +1402,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
         right:state.right, wrong:state.wrong, rightBase:state.rightBase, wrongBase:state.wrongBase, answered:state.answered,
         owner:state.owner, account:state.account, nick:state.nick, statE:state.statE, others:state.others,
         statAdopt:state.statAdopt, rev:state.rev,
-        streak:state.streak, fxEvery:state.fxEvery, auto:state.auto, again:state.again, retention:state.retention, prefsT:state.prefsT, fsrs:state.fsrs,
+        streak:state.streak, ptsMine:state.ptsMine, ptsOther:state.ptsOther, ptsPot:state.ptsPot, ptsEpoch:state.ptsEpoch, ptsAdopt:state.ptsAdopt, fxEvery:state.fxEvery, auto:state.auto, again:state.again, retention:state.retention, prefsT:state.prefsT, fsrs:state.fsrs,
         vfsrs:state.vfsrs, vmarks:state.vmarks, level:state.level
       }));
     }catch(e){}
@@ -2134,11 +2184,11 @@ catch(e){ document.documentElement.classList.add("locked"); }
   function record(ok){
     if(state.current.v){                 // JLPT 單詞：記在 vfsrs；答錯、按愛心進單詞的加強練習（vmarks），不算「字數」
       if(ok){ state.right++; state.streak++; } else { state.wrong++; state.streak = 0; }
+      scoreStep(ok, lvStars(state.current.vi && state.current.vi[0]) || 1);
       fsrsAnswer(vkey(state.current.w), ok, state.vfsrs);
       var vk = vkey(state.current.w), vm = state.vmarks[vk] || {r:0, w:0};   // 答錯就進加強練習（跟假名一樣）
       if(ok) vm.r = (vm.r || 0) + 1; else vm.w = (vm.w || 0) + 1;
       state.vmarks[vk] = vm;
-      if(ok && state.fxEvery && state.streak % state.fxEvery === 0) fxPlay(state.streak);
       save(); scheduleSync();
       return;
     }
@@ -2148,12 +2198,33 @@ catch(e){ document.documentElement.classList.add("locked"); }
     else  { m.w++; state.wrong++; state.streak = 0; }
     state.marks[k] = m;
     fsrsAnswer(k, ok);                   // FSRS：更新這個字的記憶狀態，決定下次哪一天到期
-    // 連對特效：每連續答對 fxEvery 題，在字卡裡隨機放一種（0＝關）
-    if(ok && state.fxEvery && state.streak % state.fxEvery === 0) fxPlay(state.streak);
+    scoreStep(ok, 1);                    // 分數；連對特效：每連續答對 fxEvery 題，在字卡裡隨機放一種（0＝關）
     state.lastKana = k;
     state.answered[k] = 1;               // 測驗結果的「字數」：歸零之後答過的不重複的字
     save();
     scheduleSync();
+  }
+  /* 分數（跟 eng-study 一樣，使用者 2026-12-13）：答對的每一題先算好分數放進 ptsPot；連對滿「連對幾題放彩蛋」的倍數時
+     整筆加進 ptsMine，字卡上緣寫「連對 N 題 ＋M 分」；還沒到就答錯，ptsPot 歸零。彩蛋設成「關」時照 5 題結算，只是不放。
+     一題＝難度星數（假名 1，單詞 N5 1 ～ N1 5）× 連對倍數（第 1–5 題 ×1，6–10 ×2 … 第 21 題起 ×5） */
+  function scoreFor(n, stars){ return (stars || 1) * Math.min(5, 1 + Math.floor((n - 1) / 5)); }
+  function scoreStep(ok, stars){
+    if(!ok){ state.ptsPot = 0; return; }
+    state.ptsPot += scoreFor(state.streak, stars);
+    var every = state.fxEvery || 5;
+    if(state.streak % every === 0){
+      var gain = state.ptsPot;
+      state.ptsMine += gain; state.ptsPot = 0;
+      if(state.fxEvery) fxPlay(state.streak, null, gain);
+      renderScore();
+    }
+  }
+  var SCORE_PER_ICON = 10000, SCORE_ICONS_MAX = 6;
+  function renderScore(){
+    var pts = state.ptsMine + state.ptsOther;
+    el.scoreN.textContent = pts.toLocaleString("en-US");
+    var want = Math.min(SCORE_ICONS_MAX, 1 + Math.floor(pts / SCORE_PER_ICON));   // 每 10,000 分多一個圖示
+    Array.prototype.forEach.call(el.scoreIcons.children, function(svg, i){ svg.style.display = i < want ? "" : "none"; });
   }
   // 測驗結果：這台裝置歸零之後答的次數，加上同一個帳號其他裝置的（登入才有）
   function totalRight(){ return state.right - state.rightBase + (state.others.r || 0); }
@@ -3257,7 +3328,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
     if(force || (!el.fxTxt.classList.contains("on") && !fxRaf)){ clearTimeout(fxCornerTimer); el.card.classList.remove("fxon"); }
   }
   function fxText(n, gain){              // 字卡上緣跳出「連對 n 題 ＋gain 分」（gain＝這次加進分數的）
-    el.fxTxt.textContent = "連對 " + n + " 題";
+    el.fxTxt.textContent = "連對 " + n + " 題" + (gain ? " ＋" + gain.toLocaleString("en-US") + " 分" : "");
     el.fxTxt.classList.add("on");
     el.card.classList.add("fxon");       // 播放時角落的圖示藏起來
     clearTimeout(fxTxtTimer); clearTimeout(fxCornerTimer);
@@ -3495,6 +3566,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
     countRateVal:document.getElementById("count-rate-val"),
     acct:document.getElementById("acct"),
     acctLabel:document.getElementById("acct-label"),
+    score:document.getElementById("score"), scoreN:document.getElementById("score-n"), scoreIcons:document.getElementById("score-icons"),
     acctDlg:document.getElementById("acctdlg"),
     acctX:document.getElementById("acct-x"),
     acctNick:document.getElementById("acct-nick"),
@@ -3866,7 +3938,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
   }
 
   function render(){
-    renderChips(); renderPresets(); renderCard(); renderChoices(); renderControls(); renderScript(); renderWeak(); renderAll(); renderVall();
+    renderChips(); renderPresets(); renderCard(); renderChoices(); renderControls(); renderScript(); renderWeak(); renderAll(); renderVall(); renderScore();
   }
 
   /* 單詞表（跟 eng-study 的單字表一樣）：單詞模式才出現，取代全部字卡。標題「單詞表（677 字）」；
@@ -4133,6 +4205,16 @@ catch(e){ document.documentElement.classList.add("locked"); }
 
   // 測驗結果：點一下先確認再歸零（不動 right／wrong，記下現在的數字當起點）。
   // 登入時連同帳號的其他裝置一起歸零：statE 記下歸零的時間，同步時比較新的贏
+  /* 點分數：問要不要歸零（跟 eng-study 一樣）。登入時連同帳號的其他裝置一起歸零（ptsEpoch 記下時間，比較新的贏） */
+  el.score.addEventListener("click", function(){
+    var pts = state.ptsMine + state.ptsOther;
+    if(!pts) return;
+    if(!confirm("要把分數歸零嗎？\n\n目前 " + pts.toLocaleString("en-US") + " 分。" + (signedIn() ? "這個帳號登入的每台裝置都會一起歸零。" : "") + "歸零後不能復原。")) return;
+    state.ptsMine = 0; state.ptsOther = 0; state.ptsPot = 0;
+    state.ptsEpoch = Math.max(Date.now(), state.ptsEpoch + 1);
+    state.ptsAdopt = false;
+    save(); renderScore(); syncNow(true);
+  });
   el.resetCount.addEventListener("click", function(){
     var w = totalWrong(), r = totalRight();
     if(!confirm("要把測驗結果歸零嗎？目前答錯 " + w + " 次、答對 " + r + " 次。" +
@@ -4532,6 +4614,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
       // 沒登入時按過的歸零不帶進帳號（不然會把帳號裡別台裝置的數字一起歸零）；
       // 反過來，帳號以前歸零過，也不能把這台要併進去的數字清掉（見 applyRemote 的 statAdopt）
       state.statE = 0; state.statAdopt = state.right + state.wrong > 0; state.rev = 0;
+      state.ptsEpoch = 0; state.ptsAdopt = state.ptsMine > 0;   // 分數也一樣：沒登入時的歸零不帶進去，帳號以前的歸零也不清掉這台的分數
       save(); renderAccount();
       syncNow(true);
       return;
@@ -4791,6 +4874,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
     body.fsrs = state.fsrs;                                // 最多兩百多個字，整份送（帳號那邊照 pickFsrs 合併）
     body.vfsrs = state.vfsrs;                              // JLPT 單詞：答過的才有，整份送
     body.vmarks = cleanMarks(state.vmarks);                // JLPT 單詞的加強練習
+    body.pts = state.ptsMine; body.ptsE = state.ptsEpoch;  // 這台拿到的分數，和上次歸零的時間
     if(state.prefsT) body.prefs = {again:state.again, retention:state.retention, fx:state.fxEvery, an:state.auto, t:state.prefsT};   // 改過設定才送
     return body;
   }
@@ -4854,6 +4938,15 @@ catch(e){ document.documentElement.classList.add("locked"); }
         (Array.isArray(s.ws) ? s.ws : []).forEach(function(k){ if(!state.answered[k] && /^[ぁ-ゖァ-ヶ]{1,3}$/.test(k)){ state.answered[k] = 1; changed = true; } });
       }else again = true;                                  // 這台歸零過、帳號還沒收到：再送一次
     }else if(state.right + state.wrong > 0) again = true;   // 帳號還沒有測驗結果：送上去
+    // 分數（跟 eng-study 一樣）：帳號裡每台裝置各一個數字。別台的加起來顯示；自己那格比這台記的多（瀏覽器資料被清過）就用多的
+    var rpe = num(d.ptsE);
+    if(state.ptsAdopt){ state.ptsEpoch = rpe; state.ptsAdopt = false; if(state.ptsMine) again = true; }
+    if(rpe > state.ptsEpoch){ state.ptsMine = 0; state.ptsPot = 0; state.ptsEpoch = rpe; changed = true; }   // 別台按了歸零
+    var rpts = rpe >= state.ptsEpoch && d.pts && typeof d.pts === "object" ? d.pts : {}, pOther = 0, pMine = 0;
+    Object.keys(rpts).forEach(function(dev){ var n = num(rpts[dev]); if(dev === devId) pMine = n; else pOther += n; });
+    if(pMine > state.ptsMine){ state.ptsMine = pMine; changed = true; }
+    if(pOther !== state.ptsOther){ state.ptsOther = pOther; changed = true; }
+    if(state.ptsMine > pMine || rpe < state.ptsEpoch) again = true;
     if(d.nick && typeof d.nick === "object" && num(d.nick.t) > state.nick.t){
       state.nick = {v:String(d.nick.v || "").slice(0, 20), t:num(d.nick.t)}; changed = true;
     }

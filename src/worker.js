@@ -28,6 +28,8 @@
 // 每個帳號的紀錄：
 //   marks：假名 -> {r: 答對, w: 答錯, c: 從加強練習移除時的 w, f: 按了愛心（1／0）, ft: 愛心最後改的時間（毫秒）}
 //          網頁的加強練習清單＝w − c > 0 或 f＝1 的字。
+//   pts：分數（網頁的 scoreFor）。{裝置代號: 那台拿到的總分}，畫面顯示全部加起來；只會變多，合併時每台取較大值
+//   ptsE：上次「分數歸零」的時間。比較新的把 pts 整個清掉；比較舊的分數不收
 //   stats：測驗結果（選項下面的 ✗／✓／字數）。{e: 上次歸零的時間, d: {裝置代號: {r, w}}, ws: [答過的假名]}
 //          每台裝置只管自己答的次數，網頁顯示的是所有裝置加起來。ws 是所有裝置合起來答過哪些（不重複），就是「字數」。
 //   nick ：自己設定的名字 {v: 名字（最多 20 字，空字串＝用 Google 的名字）, t: 改的時間（毫秒）}
@@ -274,7 +276,7 @@ async function progress(request, env, url) {
   const key = USER + s.sub;
 
   // 開著的網頁每分鐘問一次「別台裝置有沒有改過」：只讀版本號，沒變就回一句話
-  const hasData = ["marks", "fsrs", "vfsrs", "vmarks", "prefs", "stats", "nick"].some((k) => body[k] && typeof body[k] === "object" && Object.keys(body[k]).length);
+  const hasData = Number.isInteger(body.pts) && body.pts > 0 || ["marks", "fsrs", "vfsrs", "vmarks", "prefs", "stats", "nick"].some((k) => body[k] && typeof body[k] === "object" && Object.keys(body[k]).length);
   if (body.pull && !hasData && Number(body.since) > 0) {
     const v = await env.DB.prepare("SELECT updated_at FROM progress WHERE id = ?1").bind(key).first();
     if (v && Number(v.updated_at) === Number(body.since)) return json({ ok: true, same: true, rev: Number(v.updated_at) });
@@ -328,11 +330,13 @@ function storedUser(row) {
   if (obj(row.vfsrs)) out.vfsrs = row.vfsrs;
   if (obj(row.vmarks)) out.vmarks = row.vmarks;
   if (obj(row.prefs)) out.prefs = row.prefs;
+  if (obj(row.pts)) out.pts = row.pts;
+  out.ptsE = resetTime(row.ptsE);
   return out;
 }
 
 function emptyUser() {
-  return { marks: {}, fsrs: {}, vfsrs: {}, vmarks: {}, prefs: null, stats: null, nick: null };
+  return { marks: {}, fsrs: {}, vfsrs: {}, vmarks: {}, prefs: null, stats: null, nick: null, pts: {}, ptsE: 0 };
 }
 
 // 時間（毫秒）：不是正整數就當 0，也不收離現在太遠的未來
@@ -415,6 +419,10 @@ function cleanUser(body) {
     const ws = Array.isArray(st.ws) ? [...new Set(st.ws.filter((k) => typeof k === "string" && KANA_KEY.test(k)))].slice(0, MAX_KEYS) : [];
     out.stats = { e: resetTime(st.e), d: { [body.dev]: { r: count(st.r), w: count(st.w) } }, ws };
   }
+  if (typeof body.dev === "string" && DEV_ID.test(body.dev) && Number.isInteger(body.pts) && body.pts >= 0) {
+    out.pts = { [body.dev]: Math.min(body.pts, 1_000_000_000) };
+    out.ptsE = resetTime(body.ptsE);
+  }
   const nk = body.nick;                                 // 自己設定的名字
   if (nk && typeof nk === "object" && stamp(nk.t)) out.nick = { v: str(nk.v, 20).trim(), t: stamp(nk.t) };
   return out;
@@ -452,6 +460,17 @@ function mergeInto(merged, incoming) {
       }
     }
     // b.e 比較舊：歸零之前的數字，不理
+  }
+  // 分數：ptsE 比較新＝歸零過，整個清掉；一樣就每台取較大值；比較舊的不收
+  if (incoming.pts) {
+    const inE = incoming.ptsE || 0;
+    if (inE > (merged.ptsE || 0)) { merged.pts = {}; merged.ptsE = inE; changed = true; }
+    if (inE === (merged.ptsE || 0)) {
+      for (const [dev, n] of Object.entries(incoming.pts)) {
+        const cur = merged.pts[dev];
+        if (cur === undefined ? Object.keys(merged.pts).length < MAX_DEVICES : n > cur) { merged.pts[dev] = n; changed = true; }
+      }
+    }
   }
   if (incoming.nick && (!merged.nick || incoming.nick.t > merged.nick.t)) { merged.nick = incoming.nick; changed = true; }
   for (const [k, x] of Object.entries(incoming.fsrs)) {
