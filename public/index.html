@@ -188,6 +188,7 @@ header{display:flex;flex-direction:column;gap:14px}
 .mixhint{margin:-8px 0;font-size:.82rem;color:var(--ink-soft)}
 /* 混合鈕要能長按：手機上長按不要跳出選字、複製那些選單 */
 #mode-mix,.seg,.mixhint,#mixdlg{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.lvrow .cnt{margin-left:.4em;font-size:.9em;font-weight:400;font-variant-numeric:tabular-nums;opacity:.85}
 .seg .cnt{margin-left:.4em;font-size:.95em;font-variant-numeric:tabular-nums}   /* 混合沒有全選時，後面寫選了幾種（「混合 2」） */
 /* 帳號對話框：在畫面正中間跳出來，後面蓋一層暗色 */
 .lvstats{
@@ -3691,7 +3692,13 @@ catch(e){ document.documentElement.classList.add("locked"); }
       var lv = b.dataset.level, n = lv ? vList(lv).length : 0;
       b.disabled = !!lv && !n;
       b.title = !lv ? "每個音配的例詞，跟著上面選的行" : n ? "JLPT " + lv.toUpperCase() + " 的單詞，共 " + n + " 個" : "準備中";
-      b.setAttribute("aria-pressed", lv === (vList(state.level).length ? state.level : "") ? "true" : "false");
+      var on = lv === (vList(state.level).length ? state.level : "");
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      // 選中的那一級後面寫單詞數（「N5 677」，使用者 2026-12-13）
+      var cnt = b.querySelector(".cnt");
+      if(!cnt){ cnt = document.createElement("span"); cnt.className = "cnt"; b.appendChild(cnt); }
+      cnt.textContent = on && n ? n.toLocaleString("en-US") : "";
+      cnt.hidden = !cnt.textContent;
     });
   }
   el.lvRow.addEventListener("click", function(e){
