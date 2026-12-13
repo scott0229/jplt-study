@@ -3821,8 +3821,8 @@ catch(e){ document.documentElement.classList.add("locked"); }
     el.acct.title = u ? name + "（" + u.email + "）：點一下看帳號、改名字、設定" : "登入和設定：用 Google 帳號登入，紀錄會同步到你的每台裝置";
     el.acctNick.hidden = !u; el.acctEmail.hidden = !u;
     el.acctTitle.hidden = !!u;
-    el.acctNote.textContent = u ? "假名的熟練度、加強練習和測驗結果會同步到這個帳號登入的每台裝置。"
-      : "用 Google 帳號登入後，假名的熟練度、加強練習和測驗結果會同步到你的每台裝置。";
+    el.acctNote.textContent = u ? "學習紀錄會同步到這個帳號登入的每台裝置。"
+      : "用 Google 帳號登入後，學習紀錄會同步到你的每台裝置。";
     el.acctOut.textContent = u ? "登出" : "登入";
     el.acctNick.placeholder = u ? (u.name || shortName(u)) : "";
     if(document.activeElement !== el.acctNick) el.acctNick.value = u ? (nick || u.name || shortName(u)) : "";
