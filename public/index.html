@@ -1187,7 +1187,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
         if(typeof d.prefsT === "number") state.prefsT = d.prefsT;
         if(d.fsrs && typeof d.fsrs === "object") state.fsrs = d.fsrs;
         if(d.vfsrs && typeof d.vfsrs === "object") state.vfsrs = d.vfsrs;
-        if(typeof d.level === "string" && /^n[1-5]$/.test(d.level)) state.level = d.level;   // 以前存的 ""（例詞）就用預設的 N5
+        if(typeof d.level === "string" && /^n[1-5](,n[1-5])*$/.test(d.level)) state.level = d.level;   // 以前存的 ""（例詞）就用預設的 N5
       }
     }catch(e){ /* 無痕視窗或封鎖 storage：照常運作 */ }
   }
@@ -1548,14 +1548,23 @@ catch(e){ document.documentElement.classList.add("locked"); }
     var w = vi && vList(vi[0])[vi[1]];
     return w ? {v:1, vi:[vi[0], vi[1]], kana:null, romaji:"", note:"", w:w} : null;
   }
-  function vocabOn(){ return (state.mode === "word" || state.mode === "zh") && !state.weak && vList(state.level).length > 0; }
+  /* 選了哪幾級（可以多選，使用者 2026-12-13）：state.level 是用逗號連起來的字串，例如 "n5,n4"；照 N5→N1 排，至少一級 */
+  var LEVELS = ["n5", "n4", "n3", "n2", "n1"];
+  function levels(){
+    var on = String(state.level || "").split(",");
+    return LEVELS.filter(function(lv){ return on.indexOf(lv) !== -1 && vList(lv).length > 0; });
+  }
+  function vocabOn(){ return (state.mode === "word" || state.mode === "zh") && !state.weak && levels().length > 0; }
   function vRefill(){
-    var lv = state.level, list = vList(lv), today = dayIndex(Date.now()), due = [], fresh = [], later = [];
-    list.forEach(function(w, i){
-      var st = state.vfsrs[vkey(w)], c = vcard([lv, i]);
-      if(!st) fresh.push(c);
-      else (fsrsDueDay(st) <= today ? due : later).push(c);
+    var lvs = levels(), today = dayIndex(Date.now()), due = [], fresh = [], later = [];
+    lvs.forEach(function(lv){
+      vList(lv).forEach(function(w, i){
+        var st = state.vfsrs[vkey(w)], c = vcard([lv, i]);
+        if(!st) fresh.push(c);
+        else (fsrsDueDay(st) <= today ? due : later).push(c);
+      });
     });
+    var lv = lvs.join(",");
     var byRecall = function(l){
       return shuffle(l).map(function(c){
         var st = state.vfsrs[vkey(c.w)];
@@ -1566,7 +1575,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
     vqueueDay = today; vqueueLv = lv;
   }
   function vNext(){
-    if(!vqueue.length || vqueueLv !== state.level || vqueueDay !== dayIndex(Date.now())) vRefill();
+    if(!vqueue.length || vqueueLv !== levels().join(",") || vqueueDay !== dayIndex(Date.now())) vRefill();
     var prev = state.current;
     if(prev && prev.v && vqueue.length > 1 && vkey(vqueue[0].w) === vkey(prev.w)) vqueue.push(vqueue.shift());   // 不要連續出同一個
     state.current = vqueue.shift() || null;
@@ -3306,8 +3315,8 @@ catch(e){ document.documentElement.classList.add("locked"); }
   function renderScript(){
     var k = kindNow(), sName = KIND_NAME[k];
     el.scriptToggle.textContent = sName;                // 最上面一排：目前的假名種類，點一下換下一種
-    if(k === "word"){                                   // 單詞：後面寫 N5～N1 全部的字數（「單詞 7,739」，使用者 2026-12-13）
-      var tot = ["n5", "n4", "n3", "n2", "n1"].reduce(function(t, lv){ return t + vList(lv).length; }, 0);
+    if(k === "word"){                                   // 單詞：後面寫目前選的那幾級加起來的字數（使用者 2026-12-13）
+      var tot = levels().reduce(function(t, lv){ return t + vList(lv).length; }, 0);
       if(tot){ var tc = document.createElement("span"); tc.className = "cnt"; tc.textContent = tot.toLocaleString("en-US"); el.scriptToggle.appendChild(tc); }
     }
     el.scriptToggle.setAttribute("aria-label", "目前練" + sName + "，點一下換成" + KIND_NAME[nextKind(k)]);
@@ -3697,7 +3706,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
       var lv = b.dataset.level, n = lv ? vList(lv).length : 0;
       b.disabled = !!lv && !n;
       b.title = !lv ? "每個音配的例詞，跟著上面選的行" : n ? "JLPT " + lv.toUpperCase() + " 的單詞，共 " + n + " 個" : "準備中";
-      var on = lv === (vList(state.level).length ? state.level : "");
+      var on = levels().indexOf(lv) !== -1;
       b.setAttribute("aria-pressed", on ? "true" : "false");
       // 選中的那一級後面寫單詞數（「N5 677」，使用者 2026-12-13）
       var cnt = b.querySelector(".cnt");
@@ -3708,9 +3717,11 @@ catch(e){ document.documentElement.classList.add("locked"); }
   }
   el.lvRow.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("button");
-    if(!b || b.disabled || b.dataset.level === state.level) return;
+    if(!b || b.disabled) return;
+    var cur = levels(), lv = b.dataset.level, on = cur.indexOf(lv) !== -1;
+    if(on && cur.length <= 1) return;                     // 至少留一級
     clearHistory();
-    state.level = b.dataset.level; vqueue = [];
+    state.level = LEVELS.filter(function(x){ return x === lv ? !on : cur.indexOf(x) !== -1; }).join(","); vqueue = [];
     save(); nextCard();
   });
   el.mCard.addEventListener("click", function(){ setMode("card"); });
