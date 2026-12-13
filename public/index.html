@@ -596,9 +596,43 @@ header{display:flex;flex-direction:column;gap:14px}
 @media (prefers-reduced-motion:reduce){
   *{transition:none!important;animation:none!important}
 }
+/* 登入畫面（2026-12-13 使用者指定：一律要先登入才能使用）：沒登入時整個網站只看得到這一頁，字卡、選單都藏起來（跟 eng-study 一樣）。
+   html.locked 在 <head> 最後那一小段先照上次記得的帳號決定（不會先閃出字卡），之後 renderGate 照伺服器說的更新 */
+#gate{display:none}
+html.locked #gate{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;
+  background:var(--paper);padding:24px max(24px,env(safe-area-inset-left,0px))}
+html.locked .wrap{visibility:hidden}
+html.locked body{overflow:hidden}
+.gbox{width:100%;max-width:340px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px}
+.gbox img{width:76px;height:76px;border-radius:18px}
+.gbox h1{margin:4px 0 0;font-size:1.45rem;font-weight:700;color:var(--ink)}
+.gbox p{margin:0;color:var(--ink-soft);font-size:.95rem}
+.gbtn{margin-top:10px;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:48px;
+  border:1px solid var(--rule-strong);border-radius:10px;background:var(--card);color:var(--ink);
+  font:inherit;font-size:1rem;font-weight:600;cursor:pointer}
+.gbtn:hover{border-color:var(--ai)}
+.gbtn svg{flex:none}
+.gnote{font-size:.82rem;color:var(--ink-faint)}
 </style>
+<script>
+/* 登入畫面：上次在這台裝置是登入的才先顯示字卡（之後跟伺服器確認），不然一打開就是登入畫面，不會先閃出字卡 */
+try{ var g0 = JSON.parse(localStorage.getItem("hiragana-flashcards-v1") || "null"); if(!(g0 && g0.account)) document.documentElement.classList.add("locked"); }
+catch(e){ document.documentElement.classList.add("locked"); }
+</script>
 </head>
 <body>
+<!-- 登入畫面（2026-12-13）：沒登入時只看得到這一頁。按鈕整頁轉到 Google 登入，登入完回到首頁 -->
+<div id="gate" role="dialog" aria-modal="true" aria-labelledby="gate-h">
+  <div class="gbox">
+    <img src="/icon-192.png" alt="">
+    <h1 id="gate-h">五十音字卡</h1>
+    <button class="gbtn" id="gate-in" type="button">
+      <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+      用 Google 帳號登入
+    </button>
+    <div class="gnote">學習紀錄會同步到你登入的每台裝置。</div>
+  </div>
+</div>
 
 <div class="wrap">
   <!-- 功能階層跟 eng-study 一樣（使用者 2026-12-08 指定）：
@@ -1282,6 +1316,7 @@ header{display:flex;flex-direction:column;gap:14px}
   // force：聽音模式的題目一定要唸，不看「發音」開關
   function speak(text, force){
     if(!state.sound && !force) return;
+    if(document.documentElement.classList.contains("locked")) return;   // 還沒登入：登入畫面後面不唸
     var my = ++speakSeq;
     try{ if(synth) synth.cancel(); }catch(e){}
     if(playing){ try{ playing.stop(); }catch(e){} playing = null; }
@@ -3760,7 +3795,20 @@ header{display:flex;flex-direction:column;gap:14px}
     var n = String(u.name || "").trim().split(/\s+/)[0] || String(u.email || "").split("@")[0] || "帳號";
     return n.length > 12 ? n.slice(0, 12) + "…" : n;
   }
+  /* 登入畫面（使用者 2026-12-13 指定：一律要先登入才能使用，跟 eng-study 一樣）。問到伺服器之前照上次記得的帳號（離線時登入過的人照常練）；
+     問到之後：網站有設定登入但這台沒登入（或登入過期、在別處登出）就鎖住。網站沒設定登入（本機測試）不鎖 */
+  function locked(){ return account.ready ? (account.enabled && !signedIn()) : !state.account; }
+  function renderGate(){
+    var on = locked();
+    document.documentElement.classList.toggle("locked", on);
+    if(on){
+      showAcct(false);
+      try{ if(synth) synth.cancel(); }catch(e){}
+      if(playing){ try{ playing.stop(); }catch(e){} playing = null; }
+    }
+  }
   function renderAccount(){
+    renderGate();
     // 還沒問到伺服器（剛打開、或離線）：照上次記得的顯示
     var u = account.ready ? (signedIn() ? account.user : null) : state.account;
     var nick = state.nick.v;
@@ -3879,6 +3927,11 @@ header{display:flex;flex-direction:column;gap:14px}
   });
   el.acctClose.addEventListener("click", function(){ commitNick(); showAcct(false); });
   el.acctX.addEventListener("click", function(){ showAcct(false); });
+  document.getElementById("gate-in").addEventListener("click", function(){ location.href = "/api/auth/start"; });
+  // 登入畫面上，字卡的快捷鍵都不作用（Tab、Enter、空白鍵留給登入鈕）
+  document.addEventListener("keydown", function(e){
+    if(document.documentElement.classList.contains("locked") && !(e.target && e.target.closest && e.target.closest("#gate"))) e.stopImmediatePropagation();
+  }, true);
   el.acctOut.addEventListener("click", function(){
     if(account.ready ? signedIn() : !!state.account){ showAcct(false); signOut(); }
     else location.href = "/api/auth/start";                // 登入：整頁轉到 Google 登入，登入完會回到首頁
