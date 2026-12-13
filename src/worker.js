@@ -31,6 +31,8 @@
 //   marks：假名 -> {r: 答對, w: 答錯, c: 從加強練習移除時的 w, f: 按了愛心（1／0）, ft: 愛心最後改的時間（毫秒）}
 //          網頁的加強練習清單＝w − c > 0 或 f＝1 的字。
 //   pts：分數（網頁的 scoreFor）。{裝置代號: 那台拿到的總分}，畫面顯示全部加起來；只會變多，合併時每台取較大值
+//   lr  ：上次「清除學習紀錄」的時間。網頁送來比較晚的 lr 加上 lrNew＝帳號的 marks、vmarks、fsrs、vfsrs 全部清掉；
+//         送來的 lr 比帳號的舊＝那台還沒清，它送的這四份不收（等它拿到新的 lr 自己清掉）
 //   ptsE：上次「分數歸零」的時間。比較新的把 pts 整個清掉；比較舊的分數不收
 //   stats：測驗結果（選項下面的 ✗／✓／字數）。{e: 上次歸零的時間, d: {裝置代號: {r, w}}, ws: [答過的假名]}
 //          每台裝置只管自己答的次數，網頁顯示的是所有裝置加起來。ws 是所有裝置合起來答過哪些（不重複），就是「字數」。
@@ -512,7 +514,7 @@ async function progress(request, env, url) {
   const key = USER + s.sub;
 
   // 開著的網頁每分鐘問一次「別台裝置有沒有改過」：只讀版本號，沒變就回一句話
-  const hasData = Number.isInteger(body.pts) && body.pts > 0 || ["marks", "fsrs", "vfsrs", "vmarks", "prefs", "stats", "nick"].some((k) => body[k] && typeof body[k] === "object" && Object.keys(body[k]).length);
+  const hasData = !!body.lrNew || Number.isInteger(body.pts) && body.pts > 0 || ["marks", "fsrs", "vfsrs", "vmarks", "prefs", "stats", "nick"].some((k) => body[k] && typeof body[k] === "object" && Object.keys(body[k]).length);
   if (body.pull && !hasData && Number(body.since) > 0) {
     const v = await env.DB.prepare("SELECT updated_at FROM progress WHERE id = ?1").bind(key).first();
     if (v && Number(v.updated_at) === Number(body.since)) return json({ ok: true, same: true, rev: Number(v.updated_at) });
@@ -568,11 +570,12 @@ function storedUser(row) {
   if (obj(row.prefs)) out.prefs = row.prefs;
   if (obj(row.pts)) out.pts = row.pts;
   out.ptsE = resetTime(row.ptsE);
+  out.lr = resetTime(row.lr);
   return out;
 }
 
 function emptyUser() {
-  return { marks: {}, fsrs: {}, vfsrs: {}, vmarks: {}, prefs: null, stats: null, nick: null, pts: {}, ptsE: 0 };
+  return { marks: {}, fsrs: {}, vfsrs: {}, vmarks: {}, prefs: null, stats: null, nick: null, pts: {}, ptsE: 0, lr: 0 };
 }
 
 // 時間（毫秒）：不是正整數就當 0，也不收離現在太遠的未來
@@ -659,6 +662,9 @@ function cleanUser(body) {
     out.pts = { [body.dev]: Math.min(body.pts, 1_000_000_000) };
     out.ptsE = resetTime(body.ptsE);
   }
+  out.lr = resetTime(body.lr);                          // 那台上次清除學習紀錄的時間
+  out.lrNew = !!body.lrNew;
+  if (out.prefs && (p.rt === 0 || p.rt === 1)) out.prefs.rt = p.rt;
   const nk = body.nick;                                 // 自己設定的名字
   if (nk && typeof nk === "object" && stamp(nk.t)) out.nick = { v: str(nk.v, 20).trim(), t: stamp(nk.t) };
   return out;
@@ -667,6 +673,11 @@ function cleanUser(body) {
 // 把送上來的（incoming，清理過的）併進 merged（D1 裡讀出來的那一份，直接改它）。回傳有沒有變
 function mergeInto(merged, incoming) {
   let changed = false;
+  if (incoming.lrNew && incoming.lr > (merged.lr || 0)) {   // 那台剛清除學習紀錄：帳號裡的答對次數和 FSRS 全部清掉
+    merged.marks = {}; merged.vmarks = {}; merged.fsrs = {}; merged.vfsrs = {}; merged.lr = incoming.lr; changed = true;
+  }
+  const stale = incoming.lr < (merged.lr || 0);             // 那台還沒清（帶著清除前的舊紀錄）：它送的答對次數和 FSRS 不收
+  if (stale) incoming = { ...incoming, marks: {}, vmarks: {}, fsrs: {}, vfsrs: {} };
   for (const name of ["marks", "vmarks"]) {           // 假名、JLPT 單詞的加強練習：同樣的規則
     const into = merged[name];
     for (const [k, b] of Object.entries(incoming[name])) {
