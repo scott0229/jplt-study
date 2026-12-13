@@ -597,6 +597,28 @@ header{display:flex;flex-direction:column;gap:14px}
 .choice[data-state="right"]::after{content:"\2713\FE0E"}
 .choice[data-state="wrong"]::after{content:"\2717\FE0E"}
 .choice[data-state]{cursor:default}
+/* ---- 答對／答錯的圖和印章（2026-12-13 從 eng-study 搬過來，使用者「答錯答對的ICON也從ENG搬過來」） ----
+   作答後選的那格右邊：答對輪流放四張圖（歡呼、愛心黑熊、耶伊白貓、天才白糰子）、「對」印章或寫 ✓；
+   答錯輪流放五張圖（擔心黃臉、瞇眼貓嘴、彩虹便便、問號黑熊、no 白糰子）或「錯」印章。都是從袋子裡抽，每一輪各出一次（見 faceDraw） */
+.choice.hit{z-index:3}
+.choices.stamped .choice::after{display:none}
+.stamp{position:absolute;right:.75em;top:50%;width:48px;height:48px;margin-top:-24px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;
+  border:3px solid currentColor;border-radius:50%;outline:1.5px solid currentColor;outline-offset:-7.5px;
+  font-family:var(--f-ui);font-size:21px;font-weight:700;letter-spacing:0;line-height:1;color:var(--matcha);pointer-events:none;
+  transform:rotate(-14deg);opacity:.92;
+  filter:url(#inkpad)}
+.stamp::after{content:"";position:absolute;left:50%;top:50%;width:2px;height:2px;border-radius:50%;color:inherit;opacity:.7;
+  box-shadow:-31px -9px 0 0,-28px 14px 0 -.3px,27px -20px 0 0,33px 6px 0 -.2px,6px 30px 0 0,-12px -31px 0 -.3px,20px 27px 0 -.4px,-34px 3px 0 -.5px}
+.stamp.bad{color:var(--shu)}
+.choices.face .choice[data-state="wrong"]::after{content:"";width:26px;height:26px;right:.75em;background:url("wrong-face.png") center/contain no-repeat}
+.choices.face2 .choice[data-state="wrong"]::after{background-image:url("wrong-face2.png")}
+.choices.face3 .choice[data-state="wrong"]::after{background-image:url("wrong-face3.png")}
+.choices.face5 .choice[data-state="wrong"]::after{width:32px;height:32px;right:.6em;background-image:url("wrong-face4.png")}
+.choices.face8 .choice[data-state="wrong"]::after{width:30px;height:30px;right:.65em;background-image:url("wrong-face5.png")}
+.choices.yay .choice[data-state="right"]::after{content:"";width:30px;height:30px;right:.65em;background:url("right-face.png") center/contain no-repeat}
+.choices.yay2 .choice[data-state="right"]::after{width:30px;height:30px;right:.65em;background-image:url("right-face2.png")}
+.choices.yay3 .choice[data-state="right"]::after{width:30px;height:30px;right:.65em;background-image:url("right-face3.png")}
+.choices.yay4 .choice[data-state="right"]::after{width:30px;height:30px;right:.65em;background-image:url("right-face4.png")}
 /* 字卡模式的選項是羅馬拼音：用介面字體，高度跟假名選項一樣 */
 .choice.romaji{font-family:var(--f-ui);font-size:1.15rem;padding:.42em 0;letter-spacing:.02em}
 .choice.mean{font-family:var(--f-ui);font-size:1.1rem;padding:.45em 0}   /* 日→中：選項是中文意思 */
@@ -706,6 +728,18 @@ catch(e){ document.documentElement.classList.add("locked"); }
 </script>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>   <!-- 印章的印泥質感（跟 eng-study 一樣） -->
+  <filter id="inkpad" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="4" result="warp"/>
+    <feDisplacementMap in="SourceGraphic" in2="warp" scale="1.8" xChannelSelector="R" yChannelSelector="G" result="rough"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="11" result="grain"/>
+    <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -2.6 0 0 0 2.5" result="holes"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.07" numOctaves="1" seed="23" result="cloud"/>
+    <feColorMatrix in="cloud" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 -2.0 0 0 2.15" result="patch"/>
+    <feComposite in="rough" in2="holes" operator="in" result="inked"/>
+    <feComposite in="inked" in2="patch" operator="in"/>
+  </filter>
+</defs></svg>
 <!-- 登入畫面（2026-12-13）：沒登入時只看得到這一頁。按鈕整頁轉到 Google 登入，登入完回到首頁 -->
 <div id="gate" role="dialog" aria-modal="true" aria-labelledby="gate-h">
   <div class="gbox">
@@ -1445,7 +1479,8 @@ catch(e){ document.documentElement.classList.add("locked"); }
   window.addEventListener("pagehide", dropAudio);
 
   // force：聽音模式的題目一定要唸，不看「發音」開關
-  function speak(text, force){
+  // gap：至少要跟上一個聲音結束隔幾秒才開始唸（聽音換下一題用，不會跟上一題的音黏在一起；使用者 2026-12-13）
+  function speak(text, force, gap){
     if(!state.sound && !force) return;
     if(document.documentElement.classList.contains("locked")) return;   // 還沒登入：登入畫面後面不唸
     var my = ++speakSeq;
@@ -1470,6 +1505,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
       // か 的 k 在音檔 0.12–0.18 秒，被吃掉就只剩 a。超過 1 秒沒出聲時先空 0.25 秒再播，讓被吃掉的是空白
       var now = ctx.currentTime;
       var when = now - lastEnd > 1 ? now + 0.25 : 0;
+      if(gap && lastEnd + gap > Math.max(when, now)) when = lastEnd + gap;
       src.start(when);
       lastEnd = Math.max(when, now) + buf.duration;
       playing = src;
@@ -1821,7 +1857,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
     render();
     if(shatterRun) shatterRun();
     // 聽音：新題目自動唸一次。還沒點過畫面時瀏覽器不准出聲，等點喇叭再唸
-    if(state.current && !state.current.v && qMode() === "listen" && touched) speak(state.current.kana, true);
+    if(state.current && !state.current.v && qMode() === "listen" && touched) speak(state.current.kana, true, 2);
   }
 
   /* 混合（跟 eng-study 一樣）：字卡、聽音、日→中、中→日混著出，每一題隨機一種。
@@ -2035,6 +2071,23 @@ catch(e){ document.documentElement.classList.add("locked"); }
     if(c) speak(c.v ? c.w[1] : c.w ? c.w[0] : c.kana, force);   // JLPT 單詞唸讀音（音檔照讀音命名）
   }
 
+  /* 答對／答錯的圖和印章（跟 eng-study 一樣）：從袋子裡抽，每一輪各出一次，袋子存在這台裝置。
+     答對：四張圖（4 歡呼、6 愛心黑熊、7 耶伊白貓、9 天才白糰子）、"s" 印章、0 寫 ✓；答錯：五張圖（1、2、3、5、8）、"s" 印章 */
+  var faceCard = null, faceKind = 1, stampCard = null;
+  function faceDraw(ok){
+    var all = ok ? [4, 6, 7, 9, "s", 0] : [1, 2, 3, 5, 8, "s"], key = ok ? "jplt-yaybag" : "jplt-facebag", bag = [], last = -1, i, j, t;
+    try{ var o = JSON.parse(localStorage.getItem(key) || "null"); if(o && Array.isArray(o.b)){ bag = o.b.filter(function(x){ return all.indexOf(x) !== -1; }).slice(0, all.length); last = o.l; } }catch(e){}
+    if(!bag.length){
+      bag = all.slice();
+      for(i = bag.length - 1; i > 0; i--){ j = Math.floor(Math.random() * (i + 1)); t = bag[i]; bag[i] = bag[j]; bag[j] = t; }
+      if(!ok && bag[bag.length - 1] === last){ t = bag[0]; bag[0] = bag[bag.length - 1]; bag[bag.length - 1] = t; }
+    }
+    var k = bag.pop();
+    try{ localStorage.setItem(key, JSON.stringify({b:bag, l:k})); }catch(e){}
+    return k;
+  }
+  function isYay(k){ return k === 4 || k === 6 || k === 7 || k === 9; }
+
   // 選了一個：對的變綠、錯的變紅，記進熟練度；答對自動下一題，答錯等按卡片右邊的 >
   function pick(c){
     if(!state.current || state.revealed) return;
@@ -2042,6 +2095,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
     var ok = choiceKey(c) === choiceKey(state.current);
     state.picked = choiceKey(c);
     state.revealed = true;
+    var dk = faceDraw(ok); stampCard = dk === "s" ? state.current : null; faceCard = dk && dk !== "s" ? state.current : null; if(faceCard) faceKind = dk; else if(!ok){ faceCard = state.current; faceKind = 1; }
     record(ok);
     if(state.current.v) vRequeue(state.current, ok);   // 剛答錯的字隔幾題再出（複習頻率）
     else requeue(CARD_BY_KANA[state.current.kana], ok);
@@ -3612,6 +3666,13 @@ catch(e){ document.documentElement.classList.add("locked"); }
     if(el.choices.hidden) return;
     var qm = qMode();                                      // 字卡選羅馬拼音；日→中選中文意思；中→日選日文單詞；聽音選假名
     var cls = {card:" romaji", word:" mean", zh:" jword"}[qm] || "";
+    // 答對／答錯的圖和印章（跟 eng-study 一樣）：印章優先；按 > 跳過看答案的（沒有選）照舊寫 ✓
+    var stampNow = !!(state.revealed && state.picked && stampCard === state.current);
+    var faceNow = !stampNow && !!(state.revealed && state.picked && state.current && faceCard === state.current && (state.picked === choiceKey(state.current)) === isYay(faceKind));
+    el.choices.classList.toggle("face", faceNow && !isYay(faceKind)); el.choices.classList.toggle("yay", faceNow && isYay(faceKind));
+    el.choices.classList.toggle("yay2", faceNow && faceKind === 6); el.choices.classList.toggle("yay3", faceNow && faceKind === 7); el.choices.classList.toggle("yay4", faceNow && faceKind === 9);
+    el.choices.classList.toggle("face2", faceNow && faceKind === 2); el.choices.classList.toggle("face3", faceNow && faceKind === 3); el.choices.classList.toggle("face5", faceNow && faceKind === 5); el.choices.classList.toggle("face8", faceNow && faceKind === 8);
+    el.choices.classList.toggle("stamped", stampNow);
     state.choices.forEach(function(c, i){
       var b = document.createElement("button");
       b.className = "choice" + cls + (!state.revealed && i === kbIdx ? " kb" : ""); b.type = "button";
@@ -3619,7 +3680,14 @@ catch(e){ document.documentElement.classList.add("locked"); }
         : qm === "zh" ? (c.v ? c.w[0] : disp(c.w[0])) : c.w[2];
       if(state.revealed){
         b.dataset.state = choiceKey(c) === choiceKey(state.current) ? "right" : (choiceKey(c) === state.picked ? "wrong" : "dim");
+        if(stampNow && choiceKey(c) === state.picked){     // 印章：答對綠色「對」，答錯紅色「錯」
+          var st = document.createElement("span"), stOk = choiceKey(c) === choiceKey(state.current);
+          st.className = "stamp" + (stOk ? "" : " bad"); st.setAttribute("aria-hidden", "true");
+          st.textContent = stOk ? "對" : "錯";
+          b.classList.add("hit");
+        }
       }
+      if(st && b.classList.contains("hit")){ b.appendChild(st); st = null; }
       b.addEventListener("click", function(){ pick(c); });
       el.choices.appendChild(b);
     });
