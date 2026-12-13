@@ -618,6 +618,21 @@ header{display:flex;flex-direction:column;gap:14px}
 .weak-item .wy{color:var(--matcha);font-weight:700}
 .weak-empty{margin:0;font-size:.8rem;color:var(--ink-faint)}
 
+/* ---- 單詞表（跟 eng-study 的單字表一樣）：收合鈕、一列一個字、分段排版 ---- */
+.fold{appearance:none;display:inline-flex;align-items:center;gap:4px;margin:0;padding:2px 4px 2px 0;border:0;border-radius:4px;background:none;
+  font:inherit;color:inherit;letter-spacing:inherit;text-align:left;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.fold svg{flex:none;color:var(--ink-soft);transition:transform .18s}
+.fold[aria-expanded="false"] svg{transform:rotate(-90deg)}
+.vall.folded > :not(.weak-head){display:none}
+.vl-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(15rem,1fr));gap:0 18px}
+.vl-list.chunked{display:block}
+.vl-chunk{display:block;content-visibility:auto;contain-intrinsic-size:auto 2400px}
+.vl-item{display:flex;align-items:baseline;gap:.6em;padding:.35em 0;border-bottom:1px solid var(--rule);cursor:pointer;min-width:0}
+.vl-item:active{opacity:.5}
+.vl-item .an{font-size:.85rem;color:var(--ink-soft);font-variant-numeric:tabular-nums;flex:none;margin-right:.1em}
+.vl-item .aw{font-size:1.02rem;font-weight:600;flex:none;color:var(--ink)}
+.vl-item .ay{font-size:.85rem;color:var(--ink-soft);white-space:nowrap;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.vl-item .az{flex:1;font-size:.78rem;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 /* ---- 全部字卡：五十音表，每一行一列、同母音對齊，點一下發音 ---- */
 .allcards{display:flex;flex-direction:column;gap:10px;padding-top:18px;border-top:1px solid var(--rule)}
 .all-set{margin:22px 0 10px;font-size:.92rem;font-weight:500;color:var(--ink-soft)}
@@ -962,6 +977,15 @@ catch(e){ document.documentElement.classList.add("locked"); }
       <h2 id="all-title">全部字卡</h2>
     </div>
     <div id="all-cards"></div>
+  </section>
+
+  <!-- 單詞表（使用者 2026-12-13，做法跟 eng-study 的單字表一樣）：單詞模式時取代上面的全部字卡。列出選了的 N 幾全部的單詞，
+       標題寫字數；整個標題是收合鈕，預設收起來，每次進來都收起來。字很多，打開時才建、分段排版 -->
+  <section class="allcards vall folded" id="vall" aria-labelledby="vall-title" hidden>
+    <div class="weak-head">
+      <h2><button class="fold" id="vall-fold" type="button" aria-expanded="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span id="vall-title">單詞表</span></button></h2>
+    </div>
+    <ol class="vl-list" id="vall-list"></ol>
   </section>
 
 </div>
@@ -3593,8 +3617,61 @@ catch(e){ document.documentElement.classList.add("locked"); }
   }
 
   function render(){
-    renderChips(); renderPresets(); renderCard(); renderChoices(); renderControls(); renderScript(); renderWeak(); renderAll();
+    renderChips(); renderPresets(); renderCard(); renderChoices(); renderControls(); renderScript(); renderWeak(); renderAll(); renderVall();
   }
+
+  /* 單詞表（跟 eng-study 的單字表一樣）：單詞模式才出現，取代全部字卡。標題「單詞表（677 字）」；
+     收著的時候不建清單，打開才建（最多七千多列，分段排版，捲到附近才排） */
+  var vallEl = document.getElementById("vall"), vallList = document.getElementById("vall-list"),
+      vallFold = document.getElementById("vall-fold"), vallTitle = document.getElementById("vall-title");
+  var vallOpen = false, VL_CHUNK = 240;
+  function renderVall(){
+    var wt = wordTrack();
+    vallEl.hidden = !wt;
+    document.querySelector(".allcards:not(.vall)").hidden = wt;
+    if(!wt) return;
+    var lvs = levels(), n = lvs.reduce(function(t, lv){ return t + vList(lv).length; }, 0);
+    vallTitle.textContent = "單詞表" + (n ? "（" + n.toLocaleString("en-US") + " 字）" : "");
+    vallEl.classList.toggle("folded", !vallOpen);
+    vallFold.setAttribute("aria-expanded", vallOpen ? "true" : "false");
+    if(!vallOpen) return;
+    var sig = lvs.join(",");
+    if(vallList.dataset.sig === sig) return;
+    vallList.dataset.sig = sig;
+    var frag = document.createDocumentFragment(), sub = null, i = 0, chunks = [];
+    lvs.forEach(function(lv){
+      vList(lv).forEach(function(w){
+        if(i % VL_CHUNK === 0){
+          var box = document.createElement("li"); box.className = "vl-chunk";
+          sub = document.createElement("ol"); sub.className = "vl-list";
+          box.appendChild(sub); frag.appendChild(box); chunks.push([box, 0]);
+        }
+        chunks[chunks.length - 1][1]++;
+        var li = document.createElement("li");
+        li.className = "vl-item"; li.dataset.say = w[1];
+        var no = document.createElement("span"); no.className = "an"; no.textContent = (++i) + ".";
+        var a = document.createElement("span"); a.className = "aw"; a.textContent = w[0];
+        li.appendChild(no); li.appendChild(a);
+        if(w[1] !== w[0]){ var y = document.createElement("span"); y.className = "ay"; y.textContent = w[1]; li.appendChild(y); }
+        var z = document.createElement("span"); z.className = "az"; z.textContent = w[2]; li.appendChild(z);
+        sub.appendChild(li);
+      });
+    });
+    vallList.classList.add("chunked");
+    vallList.textContent = "";
+    vallList.appendChild(frag);
+    // 還沒排版的段先給估計高度（跟 eng-study 一樣）：量第一列的高度，照現在的欄數算
+    var first = vallList.querySelector(".vl-item"), rowPx = first ? first.getBoundingClientRect().height : 0;
+    if(!rowPx) return;
+    var rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    var cols = Math.max(1, Math.floor((vallList.clientWidth + 18) / (15 * rem + 18)));
+    chunks.forEach(function(ch){ ch[0].style.containIntrinsicSize = "auto " + Math.round(Math.ceil(ch[1] / cols) * rowPx) + "px"; });
+  }
+  vallFold.addEventListener("click", function(){ vallOpen = !vallOpen; renderVall(); });
+  vallList.addEventListener("click", function(e){        // 點一列唸那個單詞
+    var li = e.target.closest && e.target.closest(".vl-item");
+    if(li) speak(li.dataset.say, true);
+  });
 
   /* ---------- 事件 ---------- */
   // 兩種模式都靠下面四個選項作答，卡片不再用左右滑動評分
