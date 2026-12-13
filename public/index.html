@@ -697,7 +697,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
     <div class="userbar">
       <button class="utext" id="acct" type="button" aria-label="登入和設定"><span class="uname" id="acct-label">登入</span></button>
       <span class="usep" aria-hidden="true"></span>
-      <button class="utext umode" id="script-toggle" type="button" title="點一下切換平假名／片假名">平假名</button>
+      <button class="utext umode" id="script-toggle" type="button" title="點一下選練習內容：平假名、片假名或單詞">平假名</button>
     </div>
     <div class="filters-head">
       <div class="presets seg presetseg" role="group" aria-label="練哪些假名">   <!-- 五顆併成一條，跟練習內容那條一樣（使用者 2026-12-13 「合併」） -->
@@ -758,6 +758,21 @@ catch(e){ document.documentElement.classList.add("locked"); }
     </div>
     <div class="lvbtns">
       <button class="lvreset lvclose" id="mix-close" type="button">確定</button>
+    </div>
+  </dialog>
+
+  <!-- 練習內容（使用者 2026-12-13）：點最上面一排的「平假名／片假名／單詞」跳出來選，點一列就換、對話框關掉 -->
+  <dialog class="lvstats" id="kinddlg" aria-label="練習內容" tabindex="-1">
+    <button class="lvx" id="kind-x" type="button" title="關閉" aria-label="關閉">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <div class="rfsec">
+      <div class="rfh">練習內容</div>
+    </div>
+    <div class="setrows" id="kind-rows">
+      <button class="setrow" type="button" role="radio" aria-checked="false" data-k="hira"><span>平假名</span><span class="chk"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button>
+      <button class="setrow" type="button" role="radio" aria-checked="false" data-k="kata"><span>片假名</span><span class="chk"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button>
+      <button class="setrow" type="button" role="radio" aria-checked="false" data-k="word"><span>單詞</span><span class="chk"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button>
     </div>
   </dialog>
 
@@ -3433,7 +3448,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
       var tot = state.weak ? vWeakCount() : levels().reduce(function(t, lv){ return t + vList(lv).length; }, 0);   // 複習：清單裡的字數
       if(tot){ var tc = document.createElement("span"); tc.className = "cnt"; tc.textContent = tot.toLocaleString("en-US"); el.scriptToggle.appendChild(tc); }
     }
-    el.scriptToggle.setAttribute("aria-label", "目前練" + sName + "，點一下換成" + KIND_NAME[nextKind(k)]);
+    el.scriptToggle.setAttribute("aria-label", "目前練" + sName + "，點一下選練習內容");
     Array.prototype.forEach.call(el.kindOpts.children, function(b){   // 帳號對話框裡的「假名種類」三選一
       b.setAttribute("aria-pressed", b.dataset.k === k ? "true" : "false");
     });
@@ -3824,8 +3839,36 @@ catch(e){ document.documentElement.classList.add("locked"); }
     }
     setScript(k);
   }
-  // 最上面一排的名字：點一下輪流換 平假名 → 片假名 → 單詞
-  el.scriptToggle.addEventListener("click", function(){ setKind(nextKind(kindNow())); });
+  // 最上面一排的名字：點了跳出「練習內容」對話框選平假名／片假名／單詞（使用者 2026-12-13；原本是點一下輪流換）
+  var kindDlg = document.getElementById("kinddlg");
+  function showKind(open){
+    if(open){
+      Array.prototype.forEach.call(kindDlg.querySelectorAll("[data-k]"), function(b){
+        b.setAttribute("aria-checked", b.dataset.k === kindNow() ? "true" : "false");
+      });
+      if(!kindDlg.open){
+        if(kindDlg.showModal) kindDlg.showModal(); else kindDlg.setAttribute("open", "");
+        kindDlg.focus();
+      }
+    }else if(kindDlg.open){
+      if(kindDlg.close) kindDlg.close(); else kindDlg.removeAttribute("open");
+    }
+  }
+  el.scriptToggle.addEventListener("click", function(){ showKind(true); });
+  document.getElementById("kind-x").addEventListener("click", function(){ showKind(false); });
+  document.getElementById("kind-rows").addEventListener("click", function(e){
+    var b = e.target.closest && e.target.closest("[data-k]");
+    if(!b) return;
+    showKind(false);
+    setKind(b.dataset.k);
+  });
+  kindDlg.addEventListener("click", function(e){          // 點對話框外面的暗色區域：關掉
+    if(e.target === kindDlg){
+      var r = kindDlg.getBoundingClientRect();
+      if(e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) showKind(false);
+    }
+  });
+  kindDlg.addEventListener("keydown", function(e){ e.stopPropagation(); });   // 對話框裡按鍵不要動到後面的字卡
   el.kindOpts.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("button");
     if(b && b.dataset.k) setKind(b.dataset.k);
