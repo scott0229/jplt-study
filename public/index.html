@@ -784,21 +784,14 @@ header{display:flex;flex-direction:column;gap:14px}
 /* 一行一個字，撐滿整個寬度：名次、假名＋羅馬字，最右邊 ✗ 不熟＋✓ 記得；全部垂直置中 */
 .weak-list{list-style:none;margin:0;padding:0}
 .weak-list.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px}   /* 平假名、片假名：一列兩個（使用者 2026-12-13）；單詞一列一個 */
-/* 往左滑（跟 eng-study 一樣）：字列（.wrow）往左移，露出後面紅色的「刪除」；點一下是發音 */
+/* 點一下是發音，長按是刪除（跟 eng-study 一樣） */
 .weak-item{position:relative;overflow:hidden;min-width:0;border-bottom:1px solid var(--rule)}
 .weak-item .wrow{
   position:relative;z-index:1;display:flex;align-items:center;gap:.35em;
   padding:.25em .1em;background:var(--paper);cursor:pointer;
-  touch-action:pan-y;              /* 直向交給捲動，橫向給滑動 */
   -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;   /* 長按刪除時不要選到字、不要跳系統選單 */
-  transition:transform .2s ease-out;
 }
 .weak-item .wrow:active{opacity:.5}
-.weak-item .wdel{
-  position:absolute;top:0;right:0;bottom:0;width:72px;
-  appearance:none;border:0;background:var(--shu);color:#fff;
-  font:inherit;font-size:.85rem;font-weight:700;cursor:pointer;
-}
 .weak-top{display:flex;align-items:center;gap:.7em;flex:1;min-width:0}   /* 假名跟羅馬字之間 */
 .weak-stats{display:flex;gap:.45em;flex:none}
 .weak-item .wi{font-size:.875rem;color:var(--ink-soft);font-variant-numeric:tabular-nums;min-width:1.1em;text-align:right;flex:none;margin-right:.7em}   /* 名次跟假名之間多空一點 */
@@ -812,6 +805,8 @@ header{display:flex;flex-direction:column;gap:14px}
 .weak-item .wy{color:var(--matcha);font-weight:700}
 .weak-item .wn,.weak-item .wy{display:none}   /* ✗／✓ 次數先不顯示（使用者 2026-12-13，跟 eng-study 一樣）：元素和排序都還在，拿掉這一行就回來 */
 .weak-empty{margin:0;font-size:.8rem;color:var(--ink-faint)}
+/* 標題下面第二行的說明（清單有東西時才顯示）：點擊發音，長按刪除（跟 eng-study 一樣） */
+.weak-hint{margin:-8px 0 -4px;font-size:calc(.8rem + 1px);color:var(--ink-soft)}
 
 /* ---- 單詞表（跟 eng-study 的單字表一樣）：收合鈕、一列一個字、分段排版 ---- */
 .fold{appearance:none;display:inline-flex;align-items:center;gap:4px;margin:0;padding:2px 4px 2px 0;border:0;border-radius:4px;background:none;
@@ -1329,9 +1324,10 @@ catch(e){ document.documentElement.classList.add("locked"); }
   <section class="weak folded" id="weak-sec" aria-labelledby="weak-title">   <!-- 收合跟 eng-study 一樣：整個標題是一顆按鈕，預設收起來（使用者 2026-12-13） -->
     <div class="weak-head">
       <h2><button class="fold" id="weak-fold" type="button" aria-expanded="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span id="weak-title">加強練習</span></button></h2>
-      <button class="weak-clear" id="weak-clear" type="button" hidden title="把這個清單的字全部刪除">刪除</button>
+      <button class="weak-clear" id="weak-clear" type="button" hidden title="把這個清單的字全部刪除">刪除全部</button>
       <button class="weakchip" id="weak-toggle" type="button" aria-pressed="false" title="只練這個清單裡的字，再點一次回到選行">加強練習<span class="cnt" id="weak-cnt">0</span></button>
     </div>
+    <p class="weak-hint" id="weak-hint" hidden>點擊發音，長按刪除</p>   <!-- 跟 eng-study 一樣（使用者 2026-12-14） -->
     <ol class="weak-list" id="weak-list"></ol>
     <p class="weak-empty" id="weak-empty" hidden>還沒有不熟的字。</p>
   </section>
@@ -3957,6 +3953,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
     weakCnt:document.getElementById("weak-cnt"),
     weakList:document.getElementById("weak-list"),
     weakEmpty:document.getElementById("weak-empty"),
+    weakHint:document.getElementById("weak-hint"),
     allCards:document.getElementById("all-cards"),
     resetCount:document.getElementById("reset-count"), lvDlg:document.getElementById("lvdlg"), lvRows:document.getElementById("lvrows"), lvTotal:document.getElementById("lvtotal"), lvReset:document.getElementById("lvreset"), lvClose:document.getElementById("lvclose"), lvX:document.getElementById("lvx"),
     countWrong:document.getElementById("count-wrong"),
@@ -4294,6 +4291,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
     el.weakCnt.textContent = list.length;
     el.weakEmpty.hidden = list.length > 0;
     el.weakClear.hidden = !list.length;
+    el.weakHint.hidden = !list.length;
     el.weakList.hidden = !list.length;
     el.weakList.classList.toggle("two", !wordList());
 
@@ -4305,7 +4303,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
       li.dataset.say = it.say;            // 音檔只有平假名，片假名也唸同一個
       if(it.vk) li.dataset.vk = it.vk;    // 單詞：刪除時用「寫法|讀音」找
       if(it.vk) li.className += " vw";
-      li.title = "點一下發音，往左滑刪除";
+      li.title = "點一下發音，長按刪除";
       var no = document.createElement("span"); no.className = "wi"; no.textContent = (i + 1) + ".";
       var k = document.createElement("span"); k.className = "wk"; k.textContent = it.kana;
       var ro = document.createElement("span"); ro.className = "wr"; ro.textContent = it.romaji;
@@ -4319,14 +4317,11 @@ catch(e){ document.documentElement.classList.add("locked"); }
       stats.appendChild(n); stats.appendChild(y);
       var row = document.createElement("div"); row.className = "wrow";
       row.appendChild(no); row.appendChild(top); row.appendChild(stats);
-      var x = document.createElement("button"); x.className = "wdel"; x.type = "button";
-      x.textContent = "刪除"; x.setAttribute("aria-label", "把 " + it.kana + " 從加強練習刪除");
-      li.appendChild(x); li.appendChild(row);
+      li.appendChild(row);
       frag.appendChild(li);
     });
     el.weakList.innerHTML = "";
     el.weakList.appendChild(frag);
-    openRow = null;                       // 列都重建了，原本滑開的那一列也不在了
   }
 
   // 全部字卡：清音、濁音・半濁音、拗音各一塊。清音／濁音照母音放欄（や ゆ よ、わ を 留空位），
@@ -4505,106 +4500,56 @@ catch(e){ document.documentElement.classList.add("locked"); }
     litTimer = setTimeout(function(){ row.classList.remove("lit"); }, 450);
   });
 
-  /* ---- 加強練習：往左滑出現「刪除」，點一列＝發音（跟 eng-study 一樣） ----
-     滑超過一半就停在打開（露出刪除），不到一半彈回。一次只開一列；點別的地方就收回。
-     按「刪除」直接移除（滑開＋按下已經是兩個動作，不再跳確認）。之後再答錯會重新出現。 */
-  var DEL_W = 72, swipe = null, openRow = null, swallowWeakClick = false;
-
-  function setRowX(row, x, animate){
-    row.style.transition = animate ? "" : "none";
-    row.style.transform = x ? "translateX(" + x + "px)" : "";
-  }
-  function closeOpenRow(){
-    if(openRow){ setRowX(openRow, 0, true); openRow = null; }
-  }
-
-  el.weakList.addEventListener("pointerdown", function(e){
-    swallowWeakClick = false;
-    var row = e.target.closest && e.target.closest(".wrow");
-    if(!row) return;
-    swipe = {row:row, id:e.pointerId, x:e.clientX, y:e.clientY, base:row === openRow ? -DEL_W : 0, dx:0, moved:false};
-  });
-  el.weakList.addEventListener("pointermove", function(e){
-    if(!swipe || e.pointerId !== swipe.id) return;
-    var dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
-    if(!swipe.moved){
-      if(Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)){
-        swipe.moved = true;
-        try{ swipe.row.setPointerCapture(e.pointerId); }catch(err){}
-        if(openRow && openRow !== swipe.row) closeOpenRow();
-      }else if(Math.abs(dy) > 8){ swipe = null; return; }   // 在捲動頁面
-      else return;
-    }
-    swipe.dx = dx;
-    setRowX(swipe.row, Math.max(-DEL_W, Math.min(0, swipe.base + dx)), false);
-  });
-  function endSwipe(e){
-    if(!swipe || (e && e.pointerId !== swipe.id)) return;
-    var sw = swipe; swipe = null;
-    if(!sw.moved) return;                 // 單純點一下：交給 click
-    swallowWeakClick = true;              // 滑過之後的 click 不算點一下
-    var x = Math.max(-DEL_W, Math.min(0, sw.base + sw.dx));
-    if(x < -DEL_W / 2){ setRowX(sw.row, -DEL_W, true); openRow = sw.row; }
-    else{ setRowX(sw.row, 0, true); if(openRow === sw.row) openRow = null; }
-  }
-  el.weakList.addEventListener("pointerup", endSwipe);
-  el.weakList.addEventListener("pointercancel", endSwipe);
-
-  /* 長按一列＝確認後從清單刪除（使用者 2026-12-13，跟 eng-study 一樣）；往左滑出「刪除」也還可以用 */
+  /* ---- 加強練習：點一列＝發音；長按一列＝確認後從清單刪除（跟 eng-study 一樣，使用者 2026-12-14）。
+     以前還有往左滑出紅色「刪除」，但紅鈕藏在字列後面，手機點一下時字列變半透明就會透出來，拿掉了。
+     刪掉的字之後再答錯會重新出現。 */
   var LONG_MS = 600, lp = {timer:null, li:null, x:0, y:0, firedAt:0};
   function lpCancel(){ clearTimeout(lp.timer); lp.timer = null; lp.li = null; }
+  function removeFromWeak(li){
+    var k = li.dataset.kana, vk = li.dataset.vk;
+    if(!k) return;
+    var name = li.querySelector(".wk") ? li.querySelector(".wk").textContent : k;
+    if(vk){                                       // 單詞
+      if(!state.vmarks[vk]) return;
+      if(!confirm("要把「" + name + "」從加強練習刪除嗎？")) return;
+      unlist(vk, state.vmarks);
+      if(state.weak) vqueue = vqueue.filter(function(c){ return vkey(c.w) !== vk; });
+    }else{
+      if(!state.marks[k]) return;
+      if(!confirm("要把「" + name + "」從加強練習刪除嗎？")) return;
+      unlist(k);                                  // 從清單拿掉（✗ 次數留著），之後再答錯會重新出現
+      if(state.weak) state.queue = state.queue.filter(function(c){ return cardKey(c) !== k; });
+    }
+    save(); render(); scheduleSync();
+  }
   el.weakList.addEventListener("pointerdown", function(e){
     if(e.pointerType === "mouse" && e.button !== 0) return;
     var li = e.target.closest && e.target.closest(".weak-item");
-    if(!li || e.target.closest(".wdel")) return;
+    if(!li) return;
     lpCancel();
     lp.li = li; lp.x = e.clientX; lp.y = e.clientY;
     lp.timer = setTimeout(function(){
       var target = lp.li;
       lp.timer = null; lp.li = null;
       if(!target) return;
-      swipe = null;
       lp.firedAt = Date.now();                    // 放開手指時那一下 click 不要再發音
-      var name = target.querySelector(".wk") ? target.querySelector(".wk").textContent : target.dataset.kana;
-      if(confirm("要把「" + name + "」從加強練習刪除嗎？")) target.querySelector(".wdel").click();
-      lp.firedAt = Date.now();
+      removeFromWeak(target);                     // 裡面會先跳確認
+      lp.firedAt = Date.now();                    // 確認視窗關掉之後才放開手指的，也一樣不算點擊
     }, LONG_MS);
   });
   el.weakList.addEventListener("pointermove", function(e){
-    if(lp.timer && (Math.abs(e.clientX - lp.x) > 10 || Math.abs(e.clientY - lp.y) > 10)) lpCancel();   // 在捲動或滑動
+    if(lp.timer && (Math.abs(e.clientX - lp.x) > 10 || Math.abs(e.clientY - lp.y) > 10)) lpCancel();   // 在捲動
   });
   ["pointerup", "pointercancel", "pointerleave"].forEach(function(t){ el.weakList.addEventListener(t, lpCancel); });
   el.weakList.addEventListener("contextmenu", function(e){   // Android 長按會跳選單：這幾列不要
     if(e.target.closest && e.target.closest(".weak-item")) e.preventDefault();
   });
 
-  // 點加強練習以外的地方：收回滑開的那一列
-  document.addEventListener("pointerdown", function(e){
-    if(openRow && !(e.target.closest && e.target.closest(".weak-item") === openRow.parentNode)) closeOpenRow();
-  }, true);
-
   el.weakList.addEventListener("click", function(e){
-    if(swallowWeakClick){ swallowWeakClick = false; return; }
-    if(Date.now() - lp.firedAt < 700 && !e.target.closest(".wdel")) return;   // 剛剛是長按，不是點一下
+    if(Date.now() - lp.firedAt < 700) return;     // 剛剛是長按，不是點一下
     var li = e.target.closest && e.target.closest(".weak-item");
     var k = li && li.dataset.kana;
     if(!k) return;
-    if(e.target.closest(".wdel")){
-      var vk = li.dataset.vk;
-      if(vk){                                     // 單詞
-        if(!state.vmarks[vk]) return;
-        unlist(vk, state.vmarks);
-        if(state.weak) vqueue = vqueue.filter(function(c){ return vkey(c.w) !== vk; });
-        save(); render(); scheduleSync();
-        return;
-      }
-      if(!state.marks[k]) return;
-      unlist(k);                                  // 從清單拿掉（✗ 次數留著），之後再答錯會重新出現
-      if(state.weak) state.queue = state.queue.filter(function(c){ return cardKey(c) !== k; });
-      save(); render(); scheduleSync();
-      return;
-    }
-    if(openRow){ var was = openRow.parentNode === li; closeOpenRow(); if(was) return; }   // 點開著的那列＝收回
     speak(li.dataset.say || k, true);
   });
 
