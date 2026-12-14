@@ -125,6 +125,13 @@ header{display:flex;flex-direction:column;gap:14px}
 #mode-play .mset{display:inline-flex;align-items:center;justify-content:center;align-self:stretch;box-sizing:border-box;min-width:48px;margin-left:.6em;padding:0 1.15em 0 1em;border-left:1px solid currentColor;border-left-color:color-mix(in srgb,currentColor 35%,transparent);cursor:pointer}
 #mode-play .mset svg{width:17px;height:17px;transition:transform .25s ease}
 @media (hover:hover){#mode-play .mset:hover svg{transform:rotate(60deg)}}
+/* 滑過播放鈕：底色變一點，播放中也有（使用者 2026-12-14，跟 eng-study 一樣）；滑到右邊的設定圖示時不變，那邊是齒輪轉 */
+#mode-play{transition:background-color .15s ease,color .15s ease}
+@media (hover:hover){
+  .seg #mode-play:not([aria-pressed="true"]):hover:has(.mset:hover){color:var(--ink-soft);background:none}
+  .seg #mode-play:not([aria-pressed="true"]):hover:not(:has(.mset:hover)){color:var(--ink);background:color-mix(in srgb,var(--ink) 10%,transparent)}
+  .seg #mode-play[aria-pressed="true"]:hover:not(:has(.mset:hover)){color:var(--paper);background:color-mix(in srgb,var(--ink) 78%,var(--paper))}
+}
 #playdlg .playn{flex-direction:row;align-items:center;justify-content:space-between;padding-bottom:10px}
 #playdlg .playn .rfh{padding-right:0;font-weight:400}
 #playdlg .playn .rfopts{margin:0;flex-wrap:nowrap}
