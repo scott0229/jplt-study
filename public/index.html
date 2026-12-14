@@ -5742,8 +5742,10 @@ catch(e){ document.documentElement.classList.add("locked"); }
     var sent = $("fr-sent"); sent.innerHTML = "";
     $("fr-sent-sec").hidden = !fr.data.sent.length;
     if($("frqs").open && $(fr.list === "fr-sent" ? "fr-sent-sec" : "fr-inbox-sec").hidden) dlgShow($("frqs"), false);   // 清單刪到空了：視窗自己關掉
-    $("fr-sent-n").textContent = fr.data.sent.length;
-    $("fr-sent-n").classList.toggle("frcnt-q", !fr.data.sent.some(function(x){ return x.ok === null; }));   // 還有對方沒答的題目：數字標色；都答完了才是灰底（使用者 2026-12-13）
+    /* 送出的題目右邊的數字（使用者 2026-12-14）：還有人沒答＝紅底的未答題數；全都答了＝灰底的總題數。 */
+    var pend = fr.data.sent.filter(function(x){ return x.ok === null; }).length;
+    $("fr-sent-n").textContent = pend || fr.data.sent.length;
+    $("fr-sent-n").classList.toggle("frcnt-q", !pend);
     fr.data.sent.forEach(function(x){
       var r = document.createElement("div"); r.className = "setrow static frrow";
       var l = document.createElement("span"); l.className = "frname";
