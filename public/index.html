@@ -118,7 +118,16 @@ header{display:flex;flex-direction:column;gap:14px}
   white-space:nowrap;
 }
 .rfsw{padding:0;border:0}   /* 複習頻率對話框裡的開關那一列：標題在左、開關在右（跟 eng-study 一樣） */
-#mode-play svg{vertical-align:-3px;margin-right:.25em}   /* 播放鈕的 ▶／❚❚ 圖示跟後面的字對齊 */
+#mode-play > svg{vertical-align:-3px;margin-right:.25em}   /* 播放鈕的 ▶／❚❚ 圖示跟後面的字對齊 */
+/* 播放｜設定圖示（跟 eng-study 一樣，使用者 2026-12-14）：點圖示開播放設定。那一塊做寬一點，免得按成播放 */
+#mode-play{display:inline-flex;align-items:center;padding-right:0}
+#mode-play[hidden]{display:none}
+#mode-play .mset{display:inline-flex;align-items:center;justify-content:center;align-self:stretch;box-sizing:border-box;min-width:48px;margin-left:.6em;padding:0 1.15em 0 1em;border-left:1px solid currentColor;border-left-color:color-mix(in srgb,currentColor 35%,transparent);cursor:pointer}
+#mode-play .mset svg{width:17px;height:17px;transition:transform .25s ease}
+@media (hover:hover){#mode-play .mset:hover svg{transform:rotate(60deg)}}
+#playdlg .playn{flex-direction:row;align-items:center;justify-content:space-between;padding-bottom:10px}
+#playdlg .playn .rfh{padding-right:0;font-weight:400}
+#playdlg .playn .rfopts{margin:0;flex-wrap:nowrap}
 .seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper);font-weight:500}
 .kindseg{flex:none}
 .kindseg button{padding:.35em .85em}
@@ -201,7 +210,7 @@ header{display:flex;flex-direction:column;gap:14px}
 /* 選了混合時，練習方式下面的一行提示；開始作答就收起來 */
 .mixhint{margin:-8px 0;font-size:.82rem;color:var(--ink-soft)}
 /* 混合鈕要能長按：手機上長按不要跳出選字、複製那些選單 */
-#mode-mix,.seg,.mixhint,#mixdlg{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#mode-mix,.seg,.mixhint,#mixdlg,#playdlg{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 /* 數字跟名稱一樣大、同色、粗一點（跟 eng-study 的「多益 7,434」一樣，使用者 2026-12-13） */
 .umode .cnt,.lvrow .cnt,.presets .cnt{margin-left:.4em;font-size:.95em;font-weight:inherit;font-variant-numeric:tabular-nums}
 .seg .cnt{margin-left:.4em;font-size:.95em;font-variant-numeric:tabular-nums}   /* 混合沒有全選時，後面寫選了幾種（「混合 2」） */
@@ -1190,6 +1199,24 @@ catch(e){ document.documentElement.classList.add("locked"); }
   </dialog>
   <!-- 混合的類型：長按（電腦上也可以按右鍵）混合鈕打開。勾選的類型混著出題，可以多選，至少一種；點了馬上生效，只記在這台裝置 -->
   <!-- 複習頻率的對話框（跟 eng-study 一樣）：兩個設定，點了馬上生效 -->
+  <!-- 播放設定（跟 eng-study 一樣，使用者 2026-12-14）：唸幾次。點了馬上生效，跟著帳號同步 -->
+  <dialog class="lvstats rfdlg" id="playdlg" aria-label="播放設定" tabindex="-1">
+    <button class="lvx" id="play-x" type="button" title="關閉" aria-label="關閉">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <div class="rfsec"><div class="rfh fxdlg-h">播放設定</div></div>
+    <div class="rfsec playn">
+      <div class="rfh">唸幾次</div>
+      <div class="rfopts" id="play-n" role="group" aria-label="唸幾次">
+        <button class="rfopt" type="button" data-v="1">1</button>
+        <button class="rfopt" type="button" data-v="2">2</button>
+        <button class="rfopt" type="button" data-v="3">3</button>
+      </div>
+    </div>
+    <div class="lvbtns">
+      <button class="lvreset lvclose" id="play-close" type="button">確定</button>
+    </div>
+  </dialog>
   <dialog class="lvstats rfdlg" id="rfdlg" aria-label="複習頻率" tabindex="-1">
     <button class="lvx" id="rf-x" type="button" title="關閉" aria-label="關閉">
       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
@@ -1535,6 +1562,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
     right:0, wrong:0, streak:0,                  // streak＝現在連續答對幾題（連對特效用，存起來，重新整理不會斷）
     fxEvery:5,                                   // 連對特效：連續答對幾題放一次（0＝關）
     auto:1,                                      // 答對後唸完停幾秒自動換下一題（0＝關）
+    playN:2,                                     // 複習的播放：每個字唸幾次（1–3，使用者 2026-12-14）
     again:10, retention:0.9,                     // 複習頻率：剛答錯的字隔幾題再出、FSRS 目標記憶保留率
     prefsT:0,                                    // 上面三個設定最後一次改的時間（毫秒）：跟著帳號同步，後改的贏
     level:"n5",                                  // 日→中、中→日的單詞範圍：n5…n1＝JLPT 那一級的單詞（2026-12-13 起「例詞」拿掉了，使用者：「單詞只留 N5～N1」）
@@ -1623,6 +1651,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
         if(FX_OPTS.indexOf(d.fxEvery) !== -1) state.fxEvery = d.fxEvery;
         if(AUTO_OPTS.indexOf(autoOpt(d.auto1)) !== -1) state.auto = autoOpt(d.auto1);   // auto1：預設改成 1 秒時換了名字，之前存的（預設的 2 秒）不再沿用
         if(AGAINS.indexOf(d.again) !== -1) state.again = d.again;
+        if([1, 2, 3].indexOf(d.playN) !== -1) state.playN = d.playN;
         if(RETENTIONS.indexOf(d.retention) !== -1) state.retention = d.retention;
         if(typeof d.prefsT === "number") state.prefsT = d.prefsT;
         if(d.fsrs && typeof d.fsrs === "object") state.fsrs = d.fsrs;
@@ -1640,7 +1669,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
         right:state.right, wrong:state.wrong, rightBase:state.rightBase, wrongBase:state.wrongBase, answered:state.answered, lvs:state.lvs, othersLv:state.othersLv, statK:state.statK,
         owner:state.owner, account:state.account, nick:state.nick, statE:state.statE, others:state.others,
         statAdopt:state.statAdopt, rev:state.rev,
-        streak:state.streak, ptsMine:state.ptsMine, ptsOther:state.ptsOther, ptsPot:state.ptsPot, ptsEpoch:state.ptsEpoch, ptsAdopt:state.ptsAdopt, rtFsrs:state.rtFsrs, hard:state.hard, rt:state.rt, learnReset:state.learnReset, lrDirty:state.lrDirty, lrAdopt:state.lrAdopt, fxEvery:state.fxEvery, auto1:state.auto, again:state.again, retention:state.retention, prefsT:state.prefsT, fsrs:state.fsrs,
+        streak:state.streak, ptsMine:state.ptsMine, ptsOther:state.ptsOther, ptsPot:state.ptsPot, ptsEpoch:state.ptsEpoch, ptsAdopt:state.ptsAdopt, rtFsrs:state.rtFsrs, hard:state.hard, rt:state.rt, learnReset:state.learnReset, lrDirty:state.lrDirty, lrAdopt:state.lrAdopt, fxEvery:state.fxEvery, auto1:state.auto, again:state.again, retention:state.retention, playN:state.playN, prefsT:state.prefsT, fsrs:state.fsrs,
         vfsrs:state.vfsrs, vmarks:state.vmarks, level:state.level
       }));
     }catch(e){}
@@ -4189,12 +4218,13 @@ catch(e){ document.documentElement.classList.add("locked"); }
     // 播放鈕：只有複習時出現；沒在播、暫停中＝▶ 播放，播放中＝❚❚ 暫停。播放時其他模式都不亮
     el.mPlay.hidden = !state.weak;
     el.mPlay.setAttribute("aria-pressed", playOn ? "true" : "false");
+    var PLAY_GEAR = '<span class="mset" role="button" aria-label="播放設定" title="播放設定"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>';
     var pIcon = playOn && !playPaused ? "pause" : "play";
     if(el.mPlay.dataset.icon !== pIcon){
       el.mPlay.dataset.icon = pIcon;
       el.mPlay.innerHTML = pIcon === "pause"
-        ? '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>暫停'
-        : '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>播放';
+        ? '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>暫停' + PLAY_GEAR
+        : '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>播放' + PLAY_GEAR;
     }
     el.mPlay.setAttribute("aria-label", !playOn ? "播放" : playPaused ? "繼續" : "暫停");
     // 字卡上淡淡的大 ▶：只有複習的播放暫停時才有，按它（或點字卡）繼續（跟 eng-study 一樣，使用者 2026-12-14）
@@ -4773,14 +4803,14 @@ catch(e){ document.documentElement.classList.add("locked"); }
     var c = state.current;
     if(!c){ stopPlay(); return; }                  // 加強練習清單是空的
     if(!state.revealed){ state.revealed = true; state.picked = null; renderCard(); renderChoices(); }   // 第一次唸就亮出答案
-    sayCurrent(true);
-    playWait(c, function(){
-      playTimer = setTimeout(function(){
-        if(!playOn || playPaused || state.current !== c) return;
-        sayCurrent(true);
-        playWait(c, function(){ playTimer = setTimeout(function(){ if(playOn && !playPaused && state.current === c) nextCard(); }, PLAY_HOLD); });
-      }, PLAY_GAP);
-    });
+    // 唸 N 次（播放設定，預設 2）：兩次之間停 PLAY_GAP，唸完停 PLAY_HOLD 換下一個
+    var n = [1, 2, 3].indexOf(state.playN) !== -1 ? state.playN : 2;
+    var say = function(k){ sayCurrent(true); playWait(c, function(){ step(k + 1); }); };
+    var step = function(k){
+      if(k >= n){ playTimer = setTimeout(function(){ if(playOn && !playPaused && state.current === c) nextCard(); }, PLAY_HOLD); return; }
+      playTimer = setTimeout(function(){ if(!playOn || playPaused || state.current !== c) return; say(k); }, PLAY_GAP);
+    };
+    say(0);                                        // 第一次馬上唸（在點擊當下，手機才准出聲）
   }
   function playWake(on){
     try{
@@ -4792,6 +4822,24 @@ catch(e){ document.documentElement.classList.add("locked"); }
     playOn = false; playPaused = false; clearTimeout(playTimer); playWake(false);
     renderScript(); renderChoices();   // 選項放回四格（播放時只放正確的那一格）
   }
+  // 播放設定的對話框。點設定圖示＝開設定，不動播放／暫停；分隔線右邊整塊（含圖示上下的留白）都算
+  var playDlg = document.getElementById("playdlg"), playNEl = document.getElementById("play-n");
+  function renderPlaySet(){
+    Array.prototype.forEach.call(playNEl.querySelectorAll(".rfopt"), function(b){ b.setAttribute("aria-pressed", Number(b.dataset.v) === state.playN ? "true" : "false"); });
+  }
+  function showPlaySet(open){ if(open) renderPlaySet(); showDlg(playDlg, open); }
+  el.mPlay.addEventListener("click", function(e){
+    var g = el.mPlay.querySelector(".mset"), gr = g && g.getBoundingClientRect();
+    if((e.target.closest && e.target.closest(".mset")) || (gr && e.clientX && e.clientX >= gr.left)){ e.stopImmediatePropagation(); showPlaySet(true); }
+  }, true);
+  playNEl.addEventListener("click", function(e){
+    var b = e.target.closest && e.target.closest(".rfopt");
+    if(!b) return;
+    state.playN = Number(b.dataset.v) || 2; prefsChanged(); save(); renderPlaySet();
+  });
+  outsideClose(playDlg, function(){ showPlaySet(false); });
+  document.getElementById("play-x").addEventListener("click", function(){ showPlaySet(false); });
+  document.getElementById("play-close").addEventListener("click", function(){ showPlaySet(false); });
   el.mPlay.addEventListener("click", function(){
     // 暫停：聲音也馬上停（剛送出去還在下載的發音不會在暫停後才唸出來，eng-study 遇過）
     if(playOn && !playPaused){ playPaused = true; clearTimeout(playTimer); playWake(false); stopSpeak(); renderScript(); return; }
@@ -5379,7 +5427,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
     body.lr = state.learnReset;                            // 這台上次清除學習紀錄的時間：比帳號的舊，伺服器就不收這台的答對次數和 FSRS
     if(state.lrDirty) body.lrNew = 1;                      // 這台剛清除：請伺服器把帳號裡的也清掉
     body.pts = state.ptsMine; body.ptsE = state.ptsEpoch;  // 這台拿到的分數，和上次歸零的時間
-    if(state.prefsT) body.prefs = {again:state.again, retention:state.retention, fx:state.fxEvery, au:state.auto, rt:state.rtFsrs ? 1 : 0, hard:state.hard ? 1 : 0, t:state.prefsT};   // 改過設定才送
+    if(state.prefsT) body.prefs = {again:state.again, retention:state.retention, fx:state.fxEvery, au:state.auto, rt:state.rtFsrs ? 1 : 0, hard:state.hard ? 1 : 0, pn:state.playN, t:state.prefsT};   // 改過設定才送
     return body;
   }
   function syncNow(pull){
@@ -5504,6 +5552,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
       if(AUTO_OPTS.indexOf(autoOpt(rp.au)) !== -1) state.auto = autoOpt(rp.au);
       if(rp.rt === 0 || rp.rt === 1) state.rtFsrs = !!rp.rt;
       if(rp.hard === 0 || rp.hard === 1) state.hard = !!rp.hard;
+      if([1, 2, 3].indexOf(rp.pn) !== -1) state.playN = rp.pn;
       state.prefsT = rt; renderSettings(); if(el.rfDlg.open) renderFreq();
     }else if(state.prefsT > rt) again = true;
     if(fsrsChanged && !state.weak){ if(state.current) rebuildQueue(); changed = true; }   // 到期的字變了：後面的牌重新排

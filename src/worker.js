@@ -720,6 +720,7 @@ function cleanUser(body) {
   out.lrNew = !!body.lrNew;
   if (out.prefs && (p.rt === 0 || p.rt === 1)) out.prefs.rt = p.rt;
   if (out.prefs && (p.hard === 0 || p.hard === 1)) out.prefs.hard = p.hard;   // 提高答題難度
+  if (out.prefs && [1, 2, 3].includes(p.pn)) out.prefs.pn = p.pn;   // 複習的播放：唸幾次（2026-12-14）
   const nk = body.nick;                                 // 自己設定的名字
   if (nk && typeof nk === "object" && stamp(nk.t)) out.nick = { v: str(nk.v, 20).trim(), t: stamp(nk.t) };
   return out;
