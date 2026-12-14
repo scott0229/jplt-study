@@ -247,6 +247,13 @@ header{display:flex;flex-direction:column;gap:14px}
 #auto-opts{margin-left:auto}
 .setrow.static:has(#auto-opts){flex-wrap:wrap;row-gap:8px}   /* 再窄（320px）放不下就把選項換到下一行，不擠出框外 */
 /* 連續答對的特效（煙火、彩帶、星星）：畫在字卡上面一層，不擋點擊 */
+/* 複習的播放：暫停時字卡上淡淡的大 ▶（跟 eng-study 一樣，使用者 2026-12-14） */
+.playov{position:absolute;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;pointer-events:none;color:var(--ink);opacity:.09;z-index:1}
+.playov[hidden]{display:none}
+.playov svg{width:min(150px,46%);height:auto;pointer-events:auto;cursor:pointer}
+.playov.pop{animation:playov-pop .45s ease-out}
+@keyframes playov-pop{0%{opacity:.4;transform:scale(1.3)}100%{opacity:.09;transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.playov.pop{animation:none}}
 .fxcanvas{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;border-radius:inherit}   /* 不用 inset：舊一點的 iPhone 不認得 */
 /* 特效一起跳出來的「連對 N 題」：字卡上緣中間，彈一下再淡掉（使用者 2026-12-08 指定，簡單、困難模式都要有） */
 .fxtxt{position:absolute;top:8px;left:50%;white-space:nowrap;font-size:1.3rem;font-weight:700;color:#A87410;opacity:0;transform:translateX(-50%) scale(.5);transition:opacity .18s,transform .28s cubic-bezier(.2,1.6,.4,1);pointer-events:none}
@@ -1225,6 +1232,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
 
   <section class="stage">
     <div class="card" id="card" tabindex="0" role="button" aria-live="polite" aria-label="字卡，按一下顯示答案">
+      <div class="playov" id="playov" aria-hidden="true" hidden></div>   <!-- 複習的播放：暫停時字卡上有淡淡的大 ▶，點字卡＝暫停／繼續（跟 eng-study 一樣） -->
       <div class="guide-v"></div>
       <div class="guide-h"></div>
       <button class="card-next prev" id="card-prev" type="button" title="上一題" aria-label="上一題" hidden>
@@ -1756,6 +1764,11 @@ catch(e){ document.documentElement.classList.add("locked"); }
   /* iPhone 主畫面 App 切到背景再回來，舊的 AudioContext 常常卡住：resume() 沒反應，
      或狀態顯示 running 卻沒聲音，只有重開 App 才會好。所以離開畫面就把它關掉，
      下次點擊時重建一個新的（等於重開 App 時做的事）。已解碼的音檔可以沿用。 */
+  function stopSpeak(){                  // 馬上停掉正在唸的（和還在下載、等一下才會唸的）
+    speakSeq++;
+    try{ if(synth) synth.cancel(); }catch(e){}
+    if(playing){ try{ playing.stop(); }catch(e){} playing = null; }
+  }
   function dropAudio(){
     if(playing){ try{ playing.stop(); }catch(e){} playing = null; }
     if(actx){
@@ -3883,7 +3896,7 @@ catch(e){ document.documentElement.classList.add("locked"); }
     mListen:document.getElementById("mode-listen"),
     mWord:document.getElementById("mode-word"),
     mZh:document.getElementById("mode-zh"),
-    mVmix:document.getElementById("mode-vmix"), mPlay:document.getElementById("mode-play"),
+    mVmix:document.getElementById("mode-vmix"), mPlay:document.getElementById("mode-play"), playov:document.getElementById("playov"),
     mMix:document.getElementById("mode-mix"),
     mixHint:document.getElementById("mixhint"),
     mixDlg:document.getElementById("mixdlg"),
@@ -4184,6 +4197,14 @@ catch(e){ document.documentElement.classList.add("locked"); }
         : '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>播放';
     }
     el.mPlay.setAttribute("aria-label", !playOn ? "播放" : playPaused ? "繼續" : "暫停");
+    // 字卡上淡淡的大 ▶：只有複習的播放暫停時才有，按它（或點字卡）繼續（跟 eng-study 一樣，使用者 2026-12-14）
+    var pov = playOn && playPaused ? "play" : "";
+    if(el.playov.dataset.icon !== pov){
+      el.playov.dataset.icon = pov; el.playov.hidden = !pov;
+      el.playov.innerHTML = !pov ? "" : '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z"/></svg>';
+      el.playov.classList.remove("pop");
+      if(pov){ void el.playov.offsetWidth; el.playov.classList.add("pop"); }   // 剛暫停時亮一下、放大再縮回去
+    }
     if(playOn) [el.mCard, el.mEn, el.mListen, el.mMix, el.mWord, el.mZh, el.mVmix].forEach(function(b){ b.setAttribute("aria-pressed", "false"); });
     // 混合鈕：沒有三種全選時，後面寫選了幾種（「混合 2」，跟 eng-study 一樣），三種全選就只寫「混合」
     var mixN = mixList().length, mixCnt = el.mMix.querySelector(".cnt");
@@ -4383,12 +4404,15 @@ catch(e){ document.documentElement.classList.add("locked"); }
   // 點卡片、按空白鍵（跟 eng-study 一樣）：唸這一題（聽音、日→中唸出來不會洩漏答案，作答前也唸）；
   // 字卡、中→日作答前不唸（唸出來就等於答案），作答後＝再聽一次。不會換題（換題用左右的 < >）
   function tapCard(){
+    if(playOn){ el.mPlay.click(); return; }        // 複習的播放中：點字卡＝暫停／繼續（字卡上有淡淡的大 ▶）
     if(!state.current) return;
     var m = qMode();
     if((m === "card" || m === "zh") && !state.revealed) return;
     sayCurrent(true);
   }
   el.card.addEventListener("click", tapCard);
+  // 字卡上的大 ▶（播放暫停時才有）：按它＝繼續
+  el.playov.addEventListener("click", function(e){ e.stopPropagation(); el.mPlay.click(); });
   el.card.addEventListener("keydown", function(e){
     if(e.key === "Enter"){ e.preventDefault(); e.stopPropagation(); spaceKey(); }
   });
@@ -4426,12 +4450,14 @@ catch(e){ document.documentElement.classList.add("locked"); }
 
   el.cardanswer.addEventListener("click", function(e){
     e.stopPropagation();                       // 點答案只重播，不當成「記得」
+    if(playOn){ el.mPlay.click(); return; }    // 播放中：點答案跟點字卡其他地方一樣＝暫停／繼續
     sayCurrent();
   });
 
   var litTimer = null;
   el.cardwords.addEventListener("click", function(e){
     var row = e.target.closest && e.target.closest(".card-word");
+    if(playOn){ e.stopPropagation(); el.mPlay.click(); return; }   // 播放中：點例詞也＝暫停／繼續
     if(!row || !state.current) return;
     e.stopPropagation();                       // 點例詞唸整個詞，不當成「記得」
     var w = wordsFor(state.current.kana)[+row.dataset.idx];
@@ -4767,7 +4793,8 @@ catch(e){ document.documentElement.classList.add("locked"); }
     renderScript(); renderChoices();   // 選項放回四格（播放時只放正確的那一格）
   }
   el.mPlay.addEventListener("click", function(){
-    if(playOn && !playPaused){ playPaused = true; clearTimeout(playTimer); playWake(false); renderScript(); return; }
+    // 暫停：聲音也馬上停（剛送出去還在下載的發音不會在暫停後才唸出來，eng-study 遇過）
+    if(playOn && !playPaused){ playPaused = true; clearTimeout(playTimer); playWake(false); stopSpeak(); renderScript(); return; }
     if(playOn){ touched = true; ensureAudio(); playPaused = false; playWake(true); renderScript(); playRun(); return; }
     touched = true; ensureAudio();
     playOn = true; playWake(true);
