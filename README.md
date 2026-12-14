@@ -41,6 +41,11 @@ py scripts/make_audio.py        # 只產生還沒有的
   那個用戶端在 Google Cloud Console 要有：已授權的 JavaScript 來源 `https://jplt.scottlee.app`、
   已授權的重新導向 URI `https://jplt.scottlee.app/api/auth/callback`。
 
+## 推播通知
+
+- 帳號對話框裡的「推播通知」開關：朋友傳題目、邀請當朋友時手機跳通知（`public/sw.js`、`src/push.js`、`/api/push`）。iPhone 要先加入主畫面、從主畫面打開才支援。
+- 第一次登入問要不要開（2026-12-14 使用者要的，跟 eng-study 一樣；瀏覽器規定一定要使用者自己點才能要通知權限，沒辦法預設打開）：登入後跳一個小視窗「要開啟推播提醒嗎？」，「不用」「開啟」兩顆鈕；按「開啟」跳系統的允許通知視窗，允許後「推播通知」開關就是開的。只在還沒決定過通知權限、瀏覽器支援推播時問（iPhone 沒加入主畫面時不問），每台裝置每個帳號只問一次（本機 `jplt-pushask`）；有別的視窗開著就等下次。（`pushAsk`、`#pushask`）
+
 ## 開發與部署
 
 push 到 `main` 就會自動部署（Cloudflare Workers Builds，執行 `npx wrangler deploy`）。
