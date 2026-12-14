@@ -1157,6 +1157,11 @@ catch(e){ document.documentElement.classList.add("locked"); }
       <div class="setrows" id="frinv-list"></div>
       <div class="setrows" id="frinv-q"></div>   <!-- 朋友出給我的題目也列在這裡（使用者 2026-12-13 指定） -->
     </dialog>
+    <!-- 第一次登入時問要不要開推播（使用者 2026-12-14 要的，跟 eng-study 一樣）：瀏覽器不准網頁自己打開，一定要使用者點；每台裝置每個帳號只問一次 -->
+    <dialog class="lvstats rfdlg" id="pushask" aria-label="要開啟推播提醒嗎？" tabindex="-1">
+      <div class="rfsec"><div class="rfh fxdlg-h">要開啟推播提醒嗎？</div></div>
+      <div class="lvbtns"><button class="lvreset" id="pushask-no" type="button">不用</button><button class="lvreset frgo" id="pushask-yes" type="button">開啟</button></div>
+    </dialog>
     <!-- 發給朋友：字卡左上角的紙飛機打開。勾選朋友後按「發送」 -->
     <dialog class="lvstats rfdlg" id="frsend" aria-label="出題給朋友" tabindex="-1">
       <button class="lvx" id="frsend-x" type="button" title="關閉" aria-label="關閉"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
@@ -6027,6 +6032,22 @@ catch(e){ document.documentElement.classList.add("locked"); }
     var b = $("pushsw"); if(!b) return;
     b.hidden = !pushOk || !account.user;
     b.setAttribute("aria-checked", pushSub ? "true" : "false");
+    pushAsk();
+  }
+  /* 第一次登入時問一次「要開啟推播提醒嗎？」（使用者 2026-12-14 要的；瀏覽器規定要使用者自己點才能問權限，沒辦法預設打開）。
+     只在還沒決定過（permission 是 default）、瀏覽器支援時問；問過記在這台裝置（jplt-pushask＝帳號代號），同一個帳號不再問。
+     iPhone 沒加入主畫面時沒有 PushManager，不問。按「開啟」＝跳系統的允許通知視窗，允許了就訂閱、開關打開。 */
+  var PUSHASK_KEY = "jplt-pushask", pushAskT = 0;
+  function pushAsk(){
+    if(!pushOk || !account.user || pushSub || pushAskT || Notification.permission !== "default") return;
+    try{ if(localStorage.getItem(PUSHASK_KEY) === account.user.id) return; }catch(e){ return; }
+    pushAskT = setTimeout(function(){
+      pushAskT = 0;
+      if(!account.user || pushSub || Notification.permission !== "default") return;
+      if(document.querySelector("dialog[open]") || document.documentElement.classList.contains("locked")) return;
+      try{ localStorage.setItem(PUSHASK_KEY, account.user.id); }catch(e){}
+      dlgShow($("pushask"), true);
+    }, 1200);
   }
   function pushReg(){ return navigator.serviceWorker.register("/sw.js").then(function(){ return navigator.serviceWorker.ready; }); }
   function pushPost(body){
@@ -6064,6 +6085,8 @@ catch(e){ document.documentElement.classList.add("locked"); }
   }
   if(pushOk){
     $("pushsw").addEventListener("click", pushToggle);
+    $("pushask-no").addEventListener("click", function(){ dlgShow($("pushask"), false); });
+    $("pushask-yes").addEventListener("click", function(){ dlgShow($("pushask"), false); if(!pushSub) pushToggle(); });
     // 打開網站時：這台已經訂閱過就再送一次（換帳號登入、伺服器那邊被清掉都會補回來）
     navigator.serviceWorker.getRegistration("/sw.js").then(function(reg){
       if(!reg) return null;
